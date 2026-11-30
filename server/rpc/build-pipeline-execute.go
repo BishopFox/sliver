@@ -13,11 +13,11 @@ import (
 
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/server/assets"
-	"github.com/bishopfox/sliver/server/buildcore"
-	"github.com/bishopfox/sliver/server/buildcore/artifactaccept"
-	"github.com/bishopfox/sliver/server/buildcore/workspace"
-	"github.com/bishopfox/sliver/server/buildplan"
-	"github.com/bishopfox/sliver/server/buildtransform"
+	buildcore "github.com/bishopfox/sliver/server/build/core"
+	"github.com/bishopfox/sliver/server/build/core/artifactaccept"
+	"github.com/bishopfox/sliver/server/build/core/workspace"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
+	buildtransform "github.com/bishopfox/sliver/server/build/transform"
 	"github.com/bishopfox/sliver/server/db"
 	"github.com/bishopfox/sliver/server/generate"
 )
@@ -65,7 +65,7 @@ func (rpc *Server) executeResolvedPlan(ctx context.Context, plan buildplan.Plan,
 		}()
 	}
 	if run.err != nil {
-		var planErr *buildplan.PlanError
+		var planErr *buildplan.Error
 		if errors.As(run.err, &planErr) && len(run.steps) == 0 {
 			return buildcore.Result{}, buildplan.Record{}, run.err
 		}
@@ -174,7 +174,7 @@ func runResolvedPlan(ctx context.Context, plan buildplan.Plan, adapter buildcore
 		run.err = errors.New("missing core adapter")
 		return
 	}
-	var product buildcore.CoreProduct
+	var product buildcore.Product
 	var err error
 	if config != nil {
 		sliver, ok := adapter.(generate.SliverCoreAdapter)
@@ -183,7 +183,7 @@ func runResolvedPlan(ctx context.Context, plan buildplan.Plan, adapter buildcore
 			return
 		}
 		product, err = sliver.BuildCoreWithConfig(ctx, plan, config)
-	} else if stepAdapter, ok := adapter.(buildcore.CoreStepAdapter); ok {
+	} else if stepAdapter, ok := adapter.(buildcore.StepAdapter); ok {
 		product, err = stepAdapter.BuildCore(ctx, plan)
 	} else {
 		corePlan := plan
@@ -312,7 +312,7 @@ func directFormatForCore(artifact buildplan.Artifact) string {
 //nolint:gocyclo // All installed-step and input checks complete before work starts.
 func preflightLocalSteps(plan buildplan.Plan, resolve buildtransform.ResolveInput) error {
 	unsupported := func(step, detail string) error {
-		return &buildplan.PlanError{Code: buildplan.CodeUnsupportedExecution, Step: step, Detail: detail}
+		return &buildplan.Error{Code: buildplan.CodeUnsupportedExecution, Step: step, Detail: detail}
 	}
 	if len(plan.Steps) == 0 || plan.Steps[0].Kind != "core" || plan.Steps[0].Provider == "" {
 		return unsupported("core", "core step has no local execution adapter")

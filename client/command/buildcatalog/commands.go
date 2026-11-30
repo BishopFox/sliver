@@ -148,16 +148,20 @@ func listSpecs(cmd *cobra.Command, kind clientpb.BuildSpecKind, con *console.Sli
 	if flag := cmd.Flag("show-digests"); flag != nil {
 		showDigests = flag.Value.String() == "true"
 	}
-	appendSpecTable(tw, result.Specs, showDigests)
+	appendSpecTable(tw, result.Specs, kind, showDigests)
 	con.Printf("%s\n", tw.Render())
 }
 
-func appendSpecTable(tw table.Writer, specs []*clientpb.BuildSpec, showDigests bool) {
+func appendSpecTable(tw table.Writer, specs []*clientpb.BuildSpec, kind clientpb.BuildSpecKind, showDigests bool) {
 	header := table.Row{"Name", "Version"}
 	if showDigests {
 		header = append(header, "Digest")
 	}
-	header = append(header, "Source", "Available", "Providers")
+	header = append(header, "Source", "Available")
+	if kind == clientpb.BuildSpecKind_BUILD_SPEC_CORE {
+		header = append(header, "Toolchain")
+	}
+	header = append(header, "Providers")
 	tw.AppendHeader(header)
 	for _, spec := range specs {
 		providers := make([]string, 0, len(spec.Providers))
@@ -178,9 +182,26 @@ func appendSpecTable(tw table.Writer, specs []*clientpb.BuildSpec, showDigests b
 		if showDigests {
 			row = append(row, spec.Ref.Digest)
 		}
-		row = append(row, strings.Join(sources, ", "), spec.Available, strings.Join(providers, ", "))
+		row = append(row, strings.Join(sources, ", "), spec.Available)
+		if kind == clientpb.BuildSpecKind_BUILD_SPEC_CORE {
+			row = append(row, specToolchains(spec))
+		}
+		row = append(row, strings.Join(providers, ", "))
 		tw.AppendRow(row)
 	}
+}
+
+func specToolchains(spec *clientpb.BuildSpec) string {
+	drivers := make(map[string]struct{})
+	for _, capability := range spec.GetCapabilities() {
+		if driver := capability.GetToolchainDriver(); driver != "" {
+			drivers[driver] = struct{}{}
+		}
+	}
+	if len(drivers) == 0 {
+		return "—"
+	}
+	return strings.Join(slices.Sorted(maps.Keys(drivers)), ", ")
 }
 
 func infoSpec(cmd *cobra.Command, kind clientpb.BuildSpecKind, name string, con *console.SliverClient) {

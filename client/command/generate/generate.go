@@ -124,6 +124,17 @@ func GenerateCmd(cmd *cobra.Command, con *console.SliverClient, args []string) {
 			return
 		}
 	}
+	core, err := selectedGenerateCore(cmd)
+	if err != nil {
+		con.PrintErrorf("%s\n", err)
+		return
+	}
+	if core != "builtin/sliver" {
+		if err := generateWithCore(cmd, con, false, retainWorkspace); err != nil {
+			con.PrintErrorf("%s\n", err)
+		}
+		return
+	}
 	name, config := parseCompileFlags(cmd, con)
 	if config == nil {
 		return

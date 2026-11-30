@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"github.com/bishopfox/sliver/protobuf/clientpb"
-	"github.com/bishopfox/sliver/server/buildcore"
-	"github.com/bishopfox/sliver/server/buildplan"
+	buildcore "github.com/bishopfox/sliver/server/build/core"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
 )
 
 func TestSliverCoreAdapterRegistered(t *testing.T) {

@@ -4,7 +4,7 @@ M5 lets the server assign a resolved core or transform step to a connected
 builder. The server remains responsible for planning, Sliver build identity and
 cryptographic material, accepting each typed artifact, running any following
 steps, and storing the final bytes. M5's two-process remote core exercise used
-`builtin/sliver`. M7 adds an installed `fixture/minimal-sliver-v1` core and
+`builtin/sliver`. M7 adds an installed `builtin/zerg` core and
 tests both an in-process worker and a separate worker process connected over
 authenticated gRPC; see the [acceptance matrix](m7-acceptance.md).
 

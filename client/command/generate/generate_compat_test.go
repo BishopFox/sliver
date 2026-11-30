@@ -23,6 +23,7 @@ import (
 type generateCompatibilityRPC struct {
 	rpcpb.SliverRPCClient
 	generateReq    *clientpb.GenerateReq
+	generateErr    error
 	generateName   string
 	workspacePath  string
 	regenerateName string
@@ -30,6 +31,7 @@ type generateCompatibilityRPC struct {
 	encodeReq      *clientpb.ShellcodeEncodeReq
 	regenerate     bool
 	record         *clientpb.BuildRecord
+	recordRef      *clientpb.BuildRecordRef
 	recordErr      error
 	spoofErr       error
 	encodeErr      error
@@ -37,6 +39,9 @@ type generateCompatibilityRPC struct {
 
 func (rpc *generateCompatibilityRPC) Generate(_ context.Context, req *clientpb.GenerateReq, _ ...grpc.CallOption) (*clientpb.Generate, error) {
 	rpc.generateReq = req
+	if rpc.generateErr != nil {
+		return nil, rpc.generateErr
+	}
 	name := rpc.generateName
 	if name == "" {
 		name = "payload.exe"
@@ -45,7 +50,8 @@ func (rpc *generateCompatibilityRPC) Generate(_ context.Context, req *clientpb.G
 		ImplantName: "payload", ImplantBuildID: "build-id", WorkspacePath: rpc.workspacePath}, nil
 }
 
-func (rpc *generateCompatibilityRPC) GetBuildRecord(_ context.Context, _ *clientpb.BuildRecordRef, _ ...grpc.CallOption) (*clientpb.BuildRecord, error) {
+func (rpc *generateCompatibilityRPC) GetBuildRecord(_ context.Context, ref *clientpb.BuildRecordRef, _ ...grpc.CallOption) (*clientpb.BuildRecord, error) {
+	rpc.recordRef = ref
 	if rpc.recordErr != nil {
 		return nil, rpc.recordErr
 	}

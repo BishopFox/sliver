@@ -24,6 +24,24 @@ func TestGenerateSaveFlagCompletionRegistered(t *testing.T) {
 	assertFlagHasDefaultFileCompletion(t, beaconCmd, "save")
 }
 
+func TestGenerateCoreFlagRegistered(t *testing.T) {
+	cmds := Commands(&console.SliverClient{})
+	generateCmd := commandByUse(cmds, consts.GenerateStr)
+	if generateCmd == nil {
+		t.Fatal("missing generate command")
+	}
+	beaconCmd := commandByUse(generateCmd.Commands(), consts.BeaconStr)
+	for _, cmd := range []*cobra.Command{generateCmd, beaconCmd} {
+		if cmd == nil {
+			t.Fatal("missing generate command variant")
+		}
+		flag := cmd.Flags().Lookup("core")
+		if flag == nil || flag.DefValue != "builtin/sliver" {
+			t.Fatalf("%s core flag = %+v", cmd.CommandPath(), flag)
+		}
+	}
+}
+
 func TestProfilesGenerateRemoteBuilderFlagRegistered(t *testing.T) {
 	cmds := Commands(&console.SliverClient{})
 

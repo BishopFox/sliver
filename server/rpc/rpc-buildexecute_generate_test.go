@@ -44,7 +44,7 @@ func TestExecuteBuildSliverNativeExecutable(t *testing.T) {
 	name := fmt.Sprintf("m3-native-rpc-%d", time.Now().UnixNano())
 	t.Cleanup(func() {
 		_ = RemoveBuildByName(name)
-		_ = os.RemoveAll(filepath.Join(generate.GetSliversDir(), runtime.GOOS, runtime.GOARCH, name))
+		_ = os.RemoveAll(testBuildWorkspaceParent(runtime.GOOS, runtime.GOARCH, name))
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
 	defer cancel()
@@ -71,7 +71,7 @@ func TestExecuteBuildSliverNativeExecutable(t *testing.T) {
 	if record.State != clientpb.BuildRecordState_BUILD_RECORD_SUCCEEDED {
 		t.Fatalf("Sliver build did not succeed: %+v", record)
 	}
-	workspaceParent := filepath.Join(generate.GetSliversDir(), runtime.GOOS, runtime.GOARCH, name)
+	workspaceParent := testBuildWorkspaceParent(runtime.GOOS, runtime.GOARCH, name)
 	entries, err := os.ReadDir(workspaceParent)
 	if err != nil && !os.IsNotExist(err) {
 		t.Fatalf("inspect private build workspace: %v", err)
@@ -150,7 +150,7 @@ func TestGenerateRetainedWorkspace(t *testing.T) {
 		}
 		t.Run(label, func(t *testing.T) {
 			name := fmt.Sprintf("m7-workspace-%s-%d", label, time.Now().UnixNano())
-			parent := filepath.Join(generate.GetSliversDir(), runtime.GOOS, runtime.GOARCH, name)
+			parent := testBuildWorkspaceParent(runtime.GOOS, runtime.GOARCH, name)
 			t.Cleanup(func() {
 				_ = RemoveBuildByName(name)
 				_ = os.RemoveAll(parent)
@@ -268,7 +268,7 @@ func TestM4GenerateShellcodeFinalParity(t *testing.T) {
 			name := fmt.Sprintf("m4-shellcode-%s-%d", target.os, time.Now().UnixNano())
 			t.Cleanup(func() {
 				_ = RemoveBuildByName(name)
-				_ = os.RemoveAll(filepath.Join(generate.GetSliversDir(), target.os, target.arch, name))
+				_ = os.RemoveAll(testBuildWorkspaceParent(target.os, target.arch, name))
 			})
 			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
 			defer cancel()
@@ -322,7 +322,7 @@ func TestM4GenerateStageFinalParity(t *testing.T) {
 	t.Cleanup(func() {
 		_ = RemoveBuildByName(buildName)
 		_, _ = rpc.DeleteImplantProfile(context.Background(), &clientpb.DeleteReq{Name: profileName})
-		_ = os.RemoveAll(filepath.Join(generate.GetSliversDir(), "windows", "amd64", buildName))
+		_ = os.RemoveAll(testBuildWorkspaceParent("windows", "amd64", buildName))
 	})
 	_, err := rpc.SaveImplantProfile(ctx, &clientpb.ImplantProfile{
 		Name: profileName,

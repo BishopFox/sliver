@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/bishopfox/sliver/implant/sliver/wasmnet"
+	"github.com/bishopfox/sliver/implant/sliver/source/wasmnet"
 	"github.com/tetratelabs/wazero"
 	"github.com/tetratelabs/wazero/api"
 	wasi "github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"

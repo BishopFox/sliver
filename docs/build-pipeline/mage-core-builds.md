@@ -100,3 +100,59 @@ reports that it did not confirm workspace retention.
 Legacy direct build helpers continue to return a file path. The RPC build
 path removes its private workspace after saving the output unless the caller
 explicitly requests retention.
+
+## Local native Rust CLI fixture
+
+The Go and Rust fixtures use the same Mage runner. Go compiles the Magefile
+for the host in both cases. The Go fixture reads its existing `goConfig`.
+The Rust fixture reads a version 1 manifest containing `sourceDir`,
+`destination`, `resultPath`, and `rustConfig`. The Rust configuration records the
+absolute `cargo` and `rustc` paths, their respective `cargoVersion` and
+`rustcVersion` releases, and the native `host` triple.
+
+The test requires Cargo and rustc on the builder's `PATH` and a working
+native linker. Discovery resolves rustup proxies to the installed executables.
+Mage receives an explicit environment with `RUSTC` set to the selected
+compiler, `RUSTUP_AUTO_INSTALL=0`, and `CARGO_NET_OFFLINE=true`. The Rust
+Magefile checks both tools' releases and host triples before building the
+dependency-free crate with `cargo build --frozen`.
+
+The following command runs the offline build-pipeline suite and treats a
+missing Rust installation as a failure.
+
+```sh
+SLIVER_REQUIRE_RUST_TEST=1 ./go-tests.sh --offline-build-pipeline
+```
+
+On supported hosts, the test passes the binary through artifact acceptance and
+checks its name, size, and SHA-256. It runs the native CLI with `ping`, checks
+for `pong`, and checks the exit status for an unknown command. A stale compiler
+release or mismatched host triple must fail before publishing an artifact.
+This fixture exercises the local Mage handoff.
+
+## Installed zerg Rust core
+
+`builtin/zerg` version 2.2.0 declares a Rust toolchain and an
+executable without `goBuildMode`. Its Magefile receives a versioned
+`rustConfig` with the selected Cargo and rustc paths, releases, and native
+target triple. rustc must be version 1.95 or newer. It checks those tools again
+before building. The Rust crate lives in `implant/zerg/source` and is embedded
+through the `implant/zerg` Go package; its Magefile stays in
+`server/build/core/minimal/magefiles`. The installed executor embeds a
+compressed, locked Cargo
+dependency archive and expands it into the private build workspace. Cargo
+builds with `--frozen --release`
+using the staged vendored sources. The core's mTLS cryptography is written
+in Rust and compiles no C or C++ dependencies. A native linker is still needed.
+The generated `config.json`
+contains private implant material and is removed with the workspace.
+
+The native build matrix tests compile session and beacon executables on each
+advertised host. Live integration tests run Zerg against an mTLS listener and
+verify operator Ping (plus basic filesystem RPCs for sessions) through local,
+assigned worker, and separate process worker paths. The Rust unit tests and
+built-in Go core build run in the same focused selection.
+
+```sh
+SLIVER_REQUIRE_RUST_TEST=1 ./go-tests.sh --generate-only --run 'Test(Zerg|ExecuteBuildSliverNativeExecutable|M7MinimalCore|M7RemoteMinimalCore)'
+```

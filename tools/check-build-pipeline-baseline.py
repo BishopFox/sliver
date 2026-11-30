@@ -62,9 +62,9 @@ def check_source():
     pipeline = source("server/rpc/build-pipeline-execute.go")
     legacy_plan = source("server/rpc/legacy-build-plan.go")
     rpc = source("server/rpc/rpc-generate.go")
-    runner = source("implant/sliver/runner/runner.go")
+    runner = source("implant/sliver/source/runner/runner.go")
     encoder = source("server/encoders/shellcode/shellcode.go")
-    transport = source("implant/sliver/transports/beacon.go")
+    transport = source("implant/sliver/source/transports/beacon.go")
 
     expected = {
         ("darwin", "amd64"), ("darwin", "arm64"),

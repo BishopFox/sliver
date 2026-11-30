@@ -19,8 +19,10 @@ package builders
 */
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -42,9 +44,16 @@ func BuildersCmd(cmd *cobra.Command, con *console.SliverClient, args []string) {
 	}
 	if len(builders.Builders) == 0 {
 		con.PrintInfof("No external builders connected to server\n")
-	} else {
-		PrintBuilders(builders.Builders, con)
+		return
 	}
+	showToolchains, _ := cmd.Flags().GetBool("toolchains")
+	if showToolchains {
+		tw := builderToolchainTable(builders.Builders, time.Now())
+		tw.SetStyle(settings.GetTableStyle(con))
+		con.Printf("%s\n", tw.Render())
+		return
+	}
+	PrintBuilders(builders.Builders, con)
 }
 
 func PrintBuilders(externalBuilders []*clientpb.Builder, con *console.SliverClient) {
@@ -79,6 +88,58 @@ func PrintBuilders(externalBuilders []*clientpb.Builder, con *console.SliverClie
 		tw.AppendRow(table.Row(row))
 	}
 	con.Printf("%s\n", tw.Render())
+}
+
+func builderToolchainTable(builders []*clientpb.Builder, now time.Time) table.Writer {
+	type toolchainRow struct{ driver, target, requirements, identity, availability string }
+	tw := table.NewWriter()
+	tw.AppendHeader(table.Row{
+		"Builder", "Builder Status", "Report Age", "Driver", "Target", "Requirements", "Identity", "Reported Availability",
+	})
+	tw.SortBy([]table.SortBy{
+		{Name: "Builder"}, {Name: "Driver"}, {Name: "Target"}, {Name: "Requirements"}, {Name: "Identity"}, {Name: "Reported Availability"},
+	})
+	for _, builder := range builders {
+		if builder == nil {
+			continue
+		}
+		status := builder.GetStatus()
+		_, _, age, builderState := builderStatusColumns(status, now)
+		// Multiple spec capabilities can report the same toolchain tuple.
+		seen := make(map[toolchainRow]bool)
+		for _, tool := range status.GetToolchains() {
+			if tool == nil {
+				continue
+			}
+			target := tool.GetTarget()
+			platform := "unreported"
+			if target != nil {
+				platform = cmp.Or(target.GOOS, "?") + "/" + cmp.Or(target.GOARCH, "?")
+			}
+			requirements := slices.Clone(tool.Requirements)
+			slices.Sort(requirements)
+			row := toolchainRow{
+				driver:       cmp.Or(tool.Driver, "unreported"),
+				target:       platform,
+				requirements: cmp.Or(strings.Join(requirements, ", "), "-"),
+				identity:     cmp.Or(tool.Identity, "unreported"),
+				availability: "unavailable",
+			}
+			if tool.Available {
+				row.availability = "available"
+			}
+			if !seen[row] {
+				seen[row] = true
+				tw.AppendRow(table.Row{
+					builder.Name, builderState, age, row.driver, row.target, row.requirements, row.identity, row.availability,
+				})
+			}
+		}
+		if len(seen) == 0 {
+			tw.AppendRow(table.Row{builder.Name, builderState, age, "-", "-", "-", "-", "unreported"})
+		}
+	}
+	return tw
 }
 
 // Decimal MB matches the scheduler's memory ordering unit. The status age is

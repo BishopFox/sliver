@@ -13,9 +13,9 @@ import (
 
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/protobuf/commonpb"
-	"github.com/bishopfox/sliver/server/buildcatalog"
-	"github.com/bishopfox/sliver/server/buildplan"
-	"github.com/bishopfox/sliver/server/buildscheduler"
+	buildcatalog "github.com/bishopfox/sliver/server/build/catalog"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
+	buildscheduler "github.com/bishopfox/sliver/server/build/scheduler"
 	"github.com/bishopfox/sliver/server/core"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
@@ -45,12 +45,12 @@ func TestBuilderRegisterRejectsStepClaimsBeforeCatalogPublish(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			builtin, err := catalog.Get(buildcatalog.Reference{Name: "fixture/minimal-sliver-v1"})
+			builtin, err := catalog.Get(buildcatalog.Reference{Name: "builtin/zerg"})
 			if err != nil {
 				t.Fatal(err)
 			}
 			name := "test/rejected-step"
-			raw := bytes.Replace(builtin.RawYAML, []byte("name: fixture/minimal-sliver-v1"), []byte("name: "+name), 1)
+			raw := bytes.Replace(builtin.RawYAML, []byte("name: builtin/zerg"), []byte("name: "+name), 1)
 			var document map[string]any
 			if err := yaml.Unmarshal(raw, &document); err != nil {
 				t.Fatal(err)

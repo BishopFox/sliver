@@ -9,14 +9,12 @@ import (
 	"encoding/hex"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/server/db"
-	"github.com/bishopfox/sliver/server/generate"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -28,7 +26,7 @@ func TestOnDemandShellcodeBuildRecord(t *testing.T) {
 	t.Cleanup(func() {
 		if generatedName != "" {
 			_ = RemoveBuildByName(generatedName)
-			_ = os.RemoveAll(filepath.Join(generate.GetSliversDir(), "windows", "amd64", generatedName))
+			_ = os.RemoveAll(testBuildWorkspaceParent("windows", "amd64", generatedName))
 		}
 	})
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Minute)

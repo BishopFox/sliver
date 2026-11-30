@@ -15,11 +15,11 @@ import (
 
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/server/assets"
-	"github.com/bishopfox/sliver/server/buildcompiler"
-	"github.com/bishopfox/sliver/server/buildcore"
-	"github.com/bishopfox/sliver/server/buildcore/artifactaccept"
-	"github.com/bishopfox/sliver/server/buildcore/workspace"
-	"github.com/bishopfox/sliver/server/buildplan"
+	buildcompiler "github.com/bishopfox/sliver/server/build/compiler"
+	buildcore "github.com/bishopfox/sliver/server/build/core"
+	"github.com/bishopfox/sliver/server/build/core/artifactaccept"
+	"github.com/bishopfox/sliver/server/build/core/workspace"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
 	"github.com/bishopfox/sliver/server/codenames"
 	"github.com/bishopfox/sliver/server/db"
 	"github.com/bishopfox/sliver/server/gogo"
@@ -30,10 +30,10 @@ const maxSliverFinalBytes = 512 << 20
 
 // BuildCore compiles the first frozen Sliver step and leaves the accepted
 // compiler output available to the ordered server-owned transform pipeline.
-func (adapter SliverCoreAdapter) BuildCore(ctx context.Context, plan buildplan.Plan) (buildcore.CoreProduct, error) {
+func (adapter SliverCoreAdapter) BuildCore(ctx context.Context, plan buildplan.Plan) (buildcore.Product, error) {
 	config, err := adapter.ConfigFromPlan(plan)
 	if err != nil {
-		return buildcore.CoreProduct{}, err
+		return buildcore.Product{}, err
 	}
 	return adapter.BuildCoreWithConfig(ctx, plan, config)
 }
@@ -44,70 +44,70 @@ func (adapter SliverCoreAdapter) BuildCore(ctx context.Context, plan buildplan.P
 // are saved to the legacy build database.
 //
 //nolint:gocyclo // Output acceptance and the save and close callbacks share one workspace lifecycle.
-func (adapter SliverCoreAdapter) BuildCoreWithConfig(ctx context.Context, plan buildplan.Plan, config *clientpb.ImplantConfig) (product buildcore.CoreProduct, buildErr error) {
+func (adapter SliverCoreAdapter) BuildCoreWithConfig(ctx context.Context, plan buildplan.Plan, config *clientpb.ImplantConfig) (product buildcore.Product, buildErr error) {
 	if ctx == nil || config == nil {
-		return buildcore.CoreProduct{}, errors.New("missing Sliver core context or config")
+		return buildcore.Product{}, errors.New("missing Sliver core context or config")
 	}
 	if err := ctx.Err(); err != nil {
-		return buildcore.CoreProduct{}, err
+		return buildcore.Product{}, err
 	}
 	if len(plan.Steps) == 0 || plan.Steps[0].Kind != "core" || plan.Steps[0].Provider != "server" ||
 		plan.Steps[0].Spec.Name != "builtin/sliver" {
-		return buildcore.CoreProduct{}, errors.New("plan has no local Sliver core step")
+		return buildcore.Product{}, errors.New("plan has no local Sliver core step")
 	}
 	coreArtifact := plan.Steps[0].Output
 	if coreArtifact.Target != plan.Request.Target || config.GOOS != coreArtifact.Target.OS || config.GOARCH != coreArtifact.Target.Arch {
-		return buildcore.CoreProduct{}, errors.New("Sliver config does not match frozen core target") //nolint:staticcheck // Preserve the existing error text and proper noun.
+		return buildcore.Product{}, errors.New("Sliver config does not match frozen core target") //nolint:staticcheck // Preserve the existing error text and proper noun.
 	}
 	name := plan.Request.Name
 	if name == "" {
 		generated, err := codenames.GetCodename()
 		if err != nil {
-			return buildcore.CoreProduct{}, err
+			return buildcore.Product{}, err
 		}
 		name = generated
 	} else if err := util.AllowedName(name); err != nil {
-		return buildcore.CoreProduct{}, err
+		return buildcore.Product{}, err
 	}
 	if err := adapter.Normalize(config); err != nil {
-		return buildcore.CoreProduct{}, err
+		return buildcore.Product{}, err
 	}
 	build, err := adapter.Prepare(name, config)
 	if err != nil {
-		return buildcore.CoreProduct{}, err
+		return buildcore.Product{}, err
 	}
 	if err := ctx.Err(); err != nil {
-		return buildcore.CoreProduct{}, err
+		return buildcore.Product{}, err
 	}
 	httpConfig, err := db.LoadHTTPC2ConfigByName(config.HTTPC2ConfigName)
 	if err != nil {
-		return buildcore.CoreProduct{}, err
+		return buildcore.Product{}, err
 	}
 	if httpConfig == nil || httpConfig.ImplantConfig == nil {
-		return buildcore.CoreProduct{}, errors.New("Sliver HTTP C2 configuration is unavailable") //nolint:staticcheck // Preserve the existing error text and proper noun.
+		return buildcore.Product{}, errors.New("Sliver HTTP C2 configuration is unavailable") //nolint:staticcheck // Preserve the existing error text and proper noun.
 	}
 
 	var output string
 	if config.Format == clientpb.OutputFormat_SHELLCODE {
 		if err := validateShellcodeCoreArtifact(coreArtifact); err != nil {
-			return buildcore.CoreProduct{}, err
+			return buildcore.Product{}, err
 		}
 		if len(coreArtifact.EntrySymbols) != 0 && !slices.Equal(coreArtifact.EntrySymbols, config.Exports) {
-			return buildcore.CoreProduct{}, errors.New("Sliver shellcode exports differ from frozen core artifact") //nolint:staticcheck // Preserve the existing error text and proper noun.
+			return buildcore.Product{}, errors.New("Sliver shellcode exports differ from frozen core artifact") //nolint:staticcheck // Preserve the existing error text and proper noun.
 		}
 		output, err = compileShellcodeCore(ctx, name, build, config, httpConfig.ImplantConfig)
 	} else {
 		expected, artifactErr := sliverOutputArtifact(config)
 		if artifactErr != nil {
-			return buildcore.CoreProduct{}, artifactErr
+			return buildcore.Product{}, artifactErr
 		}
 		if !compatibleDirectSliverArtifact(coreArtifact, expected) {
-			return buildcore.CoreProduct{}, errors.New("Sliver direct compiler output differs from frozen core artifact") //nolint:staticcheck // Preserve the existing error text and proper noun.
+			return buildcore.Product{}, errors.New("Sliver direct compiler output differs from frozen core artifact") //nolint:staticcheck // Preserve the existing error text and proper noun.
 		}
 		output, err = adapter.Compile(ctx, name, build, config, httpConfig.ImplantConfig)
 	}
 	if err != nil {
-		return buildcore.CoreProduct{}, err
+		return buildcore.Product{}, err
 	}
 	defer func() {
 		if buildErr == nil {
@@ -118,16 +118,16 @@ func (adapter SliverCoreAdapter) BuildCoreWithConfig(ctx context.Context, plan b
 		}
 	}()
 	if err := writeSliverResult(output); err != nil {
-		return buildcore.CoreProduct{}, err
+		return buildcore.Product{}, err
 	}
 	coreBytes, artifact, err := artifactaccept.Accept(filepath.Dir(output), coreArtifact)
 	if err != nil {
-		return buildcore.CoreProduct{}, fmt.Errorf("accept Sliver core output: %w", err)
+		return buildcore.Product{}, fmt.Errorf("accept Sliver core output: %w", err)
 	}
 	workspacePath := filepath.Dir(filepath.Dir(output))
 	if adapter.KeepWorkspace {
 		if err := writeRetainedBuildScript(workspacePath, runtime.GOOS); err != nil {
-			return buildcore.CoreProduct{}, fmt.Errorf("prepare retained Sliver workspace: %w", err)
+			return buildcore.Product{}, fmt.Errorf("prepare retained Sliver workspace: %w", err)
 		}
 	}
 
@@ -203,7 +203,7 @@ func (adapter SliverCoreAdapter) BuildCoreWithConfig(ctx context.Context, plan b
 	if adapter.KeepWorkspace {
 		result.WorkspacePath = workspacePath
 	}
-	return buildcore.CoreProduct{
+	return buildcore.Product{
 		Result:    result,
 		SaveFinal: saveFinal, Close: closeProduct,
 	}, nil

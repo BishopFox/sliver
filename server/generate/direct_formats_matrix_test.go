@@ -78,7 +78,7 @@ func buildExecutableForTarget(t *testing.T, target *clientpb.CompilerTarget, bea
 		extension = ".exe"
 	}
 	name := fmt.Sprintf("m3_exe_%s_%s_%s", target.GOOS, target.GOARCH, mode)
-	t.Cleanup(func() { _ = os.RemoveAll(filepath.Join(GetSliversDir(), target.GOOS, target.GOARCH, name)) })
+	t.Cleanup(func() { _ = os.RemoveAll(generatedProjectDir(target.GOOS, target.GOARCH, name)) })
 
 	config := &clientpb.ImplantConfig{
 		GOOS: target.GOOS, GOARCH: target.GOARCH,
@@ -148,7 +148,7 @@ func buildDirectFormatForTarget(t *testing.T, format clientpb.OutputFormat, targ
 		}
 	}
 	name := fmt.Sprintf("m3_%s_%s_%s_%s", kind, target.GOOS, target.GOARCH, mode)
-	t.Cleanup(func() { _ = os.RemoveAll(filepath.Join(GetSliversDir(), target.GOOS, target.GOARCH, name)) })
+	t.Cleanup(func() { _ = os.RemoveAll(generatedProjectDir(target.GOOS, target.GOARCH, name)) })
 
 	config := &clientpb.ImplantConfig{
 		GOOS: target.GOOS, GOARCH: target.GOARCH,
@@ -221,7 +221,7 @@ func assertDirectFormatBinary(t *testing.T, path, goos string) {
 
 func assertServiceEntrypoint(t *testing.T, binaryPath string) {
 	t.Helper()
-	runnerPath := filepath.Join(filepath.Dir(filepath.Dir(binaryPath)), "src", "implant", "sliver", "runner", "runner.go")
+	runnerPath := filepath.Join(filepath.Dir(filepath.Dir(binaryPath)), "src", "implant", "sliver", "source", "runner", "runner.go")
 	runner, err := os.ReadFile(runnerPath)
 	if err != nil {
 		t.Fatalf("read generated service runner: %v", err)

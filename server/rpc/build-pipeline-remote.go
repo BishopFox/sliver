@@ -13,11 +13,11 @@ import (
 
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/server/assets"
-	"github.com/bishopfox/sliver/server/buildcatalog"
-	"github.com/bishopfox/sliver/server/buildcore"
-	"github.com/bishopfox/sliver/server/buildcore/artifactaccept"
-	"github.com/bishopfox/sliver/server/buildplan"
-	"github.com/bishopfox/sliver/server/buildtransform"
+	buildcatalog "github.com/bishopfox/sliver/server/build/catalog"
+	buildcore "github.com/bishopfox/sliver/server/build/core"
+	"github.com/bishopfox/sliver/server/build/core/artifactaccept"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
+	buildtransform "github.com/bishopfox/sliver/server/build/transform"
 	"github.com/bishopfox/sliver/server/db"
 	"github.com/bishopfox/sliver/server/db/models"
 	"github.com/bishopfox/sliver/server/encoders"
@@ -64,7 +64,7 @@ func (rpc *Server) runMixedPlan(ctx context.Context, plan *buildplan.Plan, adapt
 		run.err = errors.New("legacy configuration cannot execute a remote step")
 		return
 	}
-	var product buildcore.CoreProduct
+	var product buildcore.Product
 	defer func() {
 		if product.Close == nil {
 			return
@@ -85,7 +85,7 @@ func (rpc *Server) runMixedPlan(ctx context.Context, plan *buildplan.Plan, adapt
 			return
 		}
 		var err error
-		if coreAdapter, ok := adapter.(buildcore.CoreStepAdapter); ok {
+		if coreAdapter, ok := adapter.(buildcore.StepAdapter); ok {
 			product, err = coreAdapter.BuildCore(ctx, *plan)
 		} else {
 			corePlan := *plan

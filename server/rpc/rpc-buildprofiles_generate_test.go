@@ -8,13 +8,12 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"os"
-	"path/filepath"
 	"runtime"
 	"testing"
 	"time"
 
 	"github.com/bishopfox/sliver/protobuf/clientpb"
-	"github.com/bishopfox/sliver/server/buildprofile"
+	buildprofile "github.com/bishopfox/sliver/server/build/profile"
 	"github.com/bishopfox/sliver/server/db"
 	"github.com/bishopfox/sliver/server/db/models"
 	"github.com/bishopfox/sliver/server/generate"
@@ -44,7 +43,7 @@ func TestM6AuthoredProfileBuildFreezesSnapshot(t *testing.T) {
 	t.Cleanup(func() {
 		_, _ = rpc.DeleteBuildProfile(context.Background(), &clientpb.BuildProfileRef{Name: profileName})
 		_ = RemoveBuildByName(buildName)
-		_ = os.RemoveAll(filepath.Join(generate.GetSliversDir(), runtime.GOOS, runtime.GOARCH, buildName))
+		_ = os.RemoveAll(testBuildWorkspaceParent(runtime.GOOS, runtime.GOARCH, buildName))
 	})
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Minute)
 	defer cancel()
@@ -122,7 +121,7 @@ func TestM6MigratedProfileBuildPreservesLegacyConfig(t *testing.T) {
 		_, _ = rpc.DeleteBuildProfile(context.Background(), &clientpb.BuildProfileRef{Name: profileName})
 		_ = db.Session().Where("id = ?", saved.Config.ID).Delete(&models.ImplantConfig{}).Error
 		_ = RemoveBuildByName(buildName)
-		_ = os.RemoveAll(filepath.Join(generate.GetSliversDir(), runtime.GOOS, runtime.GOARCH, buildName))
+		_ = os.RemoveAll(testBuildWorkspaceParent(runtime.GOOS, runtime.GOARCH, buildName))
 	})
 	document, err := rpc.GetBuildProfile(t.Context(), &clientpb.BuildProfileRef{Name: profileName})
 	if err != nil || !document.Migrated || document.MigrationError != "" || document.FinalArtifact.GOOS != runtime.GOOS {

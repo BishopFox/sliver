@@ -60,3 +60,5 @@ dist/
 
 # Flag to show that go-assets.sh has been run
 .downloaded_assets
+/server/build/core/minimal/vendor.tar.gz
+/server/build/core/minimal/vendor.tar.gz.inputs

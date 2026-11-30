@@ -22,7 +22,7 @@ Defaults come from `server/rpc/rpc-jobs.go`:
 
 ## Implant Connection Sequence
 
-Implant-side transport is implemented in `implant/sliver/transports/wireguard/wireguard.go`:
+Implant-side transport is implemented in `implant/sliver/source/transports/wireguard/wireguard.go`:
 
 1. The implant is generated with embedded WireGuard values:
    - initial implant private key
@@ -101,7 +101,7 @@ Like mTLS, WireGuard C2 signs each envelope payload in addition to transport-lay
 
 ### Implant -> Server
 
-- Implant signs marshaled envelope payloads in `implant/sliver/transports/wireguard/wireguard.go` (`WriteEnvelope`).
+- Implant signs marshaled envelope payloads in `implant/sliver/source/transports/wireguard/wireguard.go` (`WriteEnvelope`).
 - Signing key derivation is deterministic from implant `PeerPrivateKey`:
   - seed = `sha256("env-signing-v1:" + peerPrivateKey)`
   - ed25519 keypair from that seed
@@ -114,7 +114,7 @@ Like mTLS, WireGuard C2 signs each envelope payload in addition to transport-lay
 ### Server -> Implant
 
 - Server signs payloads in `server/c2/wireguard.go` (`socketWGWriteEnvelope`) using server minisign private key.
-- Implant verifies in `implant/sliver/transports/wireguard/wireguard.go` (`ReadEnvelope`) using embedded server minisign public key (`MinisignVerifyRaw`).
+- Implant verifies in `implant/sliver/source/transports/wireguard/wireguard.go` (`ReadEnvelope`) using embedded server minisign public key (`MinisignVerifyRaw`).
 
 ## Runtime Behavior
 

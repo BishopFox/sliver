@@ -39,7 +39,7 @@ target, mode, protocol, and output as a Cartesian set.
 
 An integration implements `buildcore.Adapter` and registers a stable executor
 ID with `buildcore.RegisterDefault`. An installed core may implement
-`buildcore.CoreStepAdapter` for the ordered step pipeline. `MageCoreAdapter`
+`buildcore.StepAdapter` for the ordered step pipeline. `MageCoreAdapter`
 provides a reusable copy, optional render, private input, Mage execution,
 and typed artifact handoff. The installed binding must match the CoreSpec's
 source and builder declarations. The Magefile path is a relative directory
@@ -52,7 +52,7 @@ Place a `CoreSpec` YAML file in `$SLIVER_ROOT_DIR/catalog/cores/` or a
 `TransformSpec` YAML file in `$SLIVER_ROOT_DIR/catalog/transforms/`, then restart
 the server. The catalog rejects a spec in the wrong directory, an unknown
 executor ID, or a name/version conflict. Built-in specs
-ship in `server/buildcatalog/builtin/`; administrator and remote snapshots
+ship in `server/build/catalog/builtin/`; administrator and remote snapshots
 persist in `<SLIVER_ROOT_DIR>/build-catalog/snapshots.json`. The console shows
 definition and availability separately:
 
@@ -65,7 +65,8 @@ transforms info builtin/malasada
 
 The `cores` and `transforms` list tables omit digests by default. Add
 `--show-digests` to include the `Digest` column; `info` continues to show the
-selected spec's digest.
+selected spec's digest. The `cores` list shows each core's toolchain drivers
+in its `Toolchain` column.
 
 An offline remote spec remains visible. Availability on the catalog means an
 executor/provider is present; planning still checks the requested compiler,
@@ -78,6 +79,33 @@ operator-provided Magefile or a source bundle to the worker. The server
 assigns one frozen step; the worker returns a typed artifact that is checked
 again before another step starts. See [remote execution](m5-remote-execution.md).
 
+## Select a core with generate
+
+`generate --core` selects an installed CoreSpec for a direct session build.
+Without the flag, `generate` uses `builtin/sliver`. For a macOS arm64 server
+with Cargo and rustc installed, this builds the Rust core against a local mTLS
+listener:
+
+```text
+mtls -l 8888
+generate --mtls localhost --save ./payloads/ --os mac --arch arm64 --cleanup false --core builtin/zerg
+```
+
+`--os mac` resolves to `darwin`, and `--mtls localhost` resolves to
+`mtls://localhost:8888`. `--save` writes the executable on the client host.
+`--cleanup false` prints and retains the private source and build workspace
+on the server; the default cleanup setting removes it after the build.
+The selected core must advertise the requested target, mode, C2 protocol,
+and output format. `builtin/zerg` supports session and beacon executables over
+one mTLS endpoint on Darwin/arm64, Linux/amd64 or arm64, and Windows/amd64. It handles Ping,
+directory navigation and listing, directory creation and removal, file copy
+and move, and bounded gzip file and directory upload and download.
+Download wildcards and byte offsets are unsupported; directory downloads
+reject byte and line limits.
+Newly generated Zerg sessions and beacons report the host OS release, kernel
+or build, and architecture in `info`. Existing implants keep the version
+reported by their already-running binary.
+
 ## Author and run a profile
 
 A `BuildProfile` fixes the target, session or beacon mode, C2 endpoints, exact
@@ -87,12 +115,39 @@ changed profile requires a higher `metadata.revision`; a build stores its
 resolved YAML, revision, step graph, spec digests, provider decisions, and
 final artifact separately.
 
-The [minimal core profile example](examples/profile-minimal-sliver-v1.yaml)
-selects the installed alternate core for a Linux/amd64 session. Replace its
-example mTLS address with a reachable listener before generating. This core
-accepts one mTLS endpoint, sequential connection order, a positive reconnect
-interval, the default HTTP profile, and zero polling timeout and connection
-error cap; it rejects other C2 settings during execution.
+The server ships the `zerg` profile with the installed Rust core.
+It selects the server's native target when the core supports it (Darwin/arm64,
+Linux/amd64 or arm64, or Windows/amd64), otherwise Linux/amd64. Its mTLS endpoint is
+`mtls://127.0.0.1:8888`, so these commands build a payload for a listener on
+the same machine as the payload:
+
+```text
+mtls -l 8888
+profiles
+profiles info zerg
+profiles generate zerg --name rust-ping --save ./payloads/
+```
+
+To use another C2 address, export the shipped profile, edit `c2.endpoints[0].address`
+to a reachable `mtls://HOST:PORT`, increase `metadata.revision` above the
+exported value, then import and generate it:
+
+```text
+profiles export zerg --save ./rust-mtls.yaml
+profiles import ./rust-mtls.yaml
+profiles generate zerg --name rust-ping --save ./payloads/
+```
+
+The [zerg session profile example](examples/profile-zerg.yaml) and
+[zerg beacon profile example](examples/profile-zerg-beacon.yaml)
+show Linux/amd64 profiles for editing. A builder needs Cargo and rustc 1.95
+or newer for the native target, plus the Go compiler used to compile Mage. A
+native linker and target platform SDK must also be available. The Rust core's
+dependencies use pure Rust cryptography. This core accepts one mTLS endpoint,
+sequential connection order, a positive reconnect interval, the default HTTP
+profile, and zero polling timeout and connection error cap; it rejects other
+C2 settings during execution. Beacon profiles also set a positive interval
+and optional jitter in seconds.
 
 ```text
 profiles validate profile.yaml

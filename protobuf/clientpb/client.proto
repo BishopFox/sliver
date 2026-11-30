@@ -543,6 +543,8 @@ message GenerateReq {
   SpoofMetadataConfig SpoofMetadata = 3;
   // Opt out of cleanup of secret-bearing files on the server build host.
   bool RetainWorkspace = 4;
+  // Explicit CoreSpec builds use the neutral request instead of ImplantConfig.
+  BuildRequest BuildRequest = 5;
 }
 
 message GenerateStageReq {

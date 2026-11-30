@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	implantWG "github.com/bishopfox/sliver/implant/sliver/transports/wireguard"
+	implantWG "github.com/bishopfox/sliver/implant/sliver/source/transports/wireguard"
 	"github.com/bishopfox/sliver/protobuf/commonpb"
 	"github.com/bishopfox/sliver/protobuf/rpcpb"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"

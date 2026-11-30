@@ -10,14 +10,15 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/bishopfox/sliver/protobuf/clientpb"
-	"github.com/bishopfox/sliver/server/buildcatalog"
-	"github.com/bishopfox/sliver/server/buildcore"
-	"github.com/bishopfox/sliver/server/buildplan"
+	buildcatalog "github.com/bishopfox/sliver/server/build/catalog"
+	buildcore "github.com/bishopfox/sliver/server/build/core"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
 	"github.com/bishopfox/sliver/server/generate"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -55,34 +56,34 @@ func testCorePE() []byte {
 	return data
 }
 
-func TestBuildCatalogRPCFiltersAndExactSpec(t *testing.T) {
+func TestBuildCatalogRPCFiltersByTargetAndAvailability(t *testing.T) {
 	t.Setenv("SLIVER_ROOT_DIR", t.TempDir())
 	rpc := &Server{}
-	list, err := rpc.ListBuildSpecs(context.Background(), &clientpb.BuildSpecQuery{
-		Kind: clientpb.BuildSpecKind_BUILD_SPEC_CORE, TargetGOOS: "windows", TargetGOARCH: "amd64",
-		Availability: clientpb.BuildSpecAvailability_BUILD_SPEC_AVAILABLE,
-	})
-	if err != nil {
-		t.Fatal(err)
+	for _, tc := range []struct {
+		arch string
+		want []string
+	}{
+		{"amd64", []string{"builtin/sliver", "builtin/zerg"}},
+		{"arm64", []string{"builtin/sliver"}},
+	} {
+		t.Run(tc.arch, func(t *testing.T) {
+			list, err := rpc.ListBuildSpecs(t.Context(), &clientpb.BuildSpecQuery{
+				Kind: clientpb.BuildSpecKind_BUILD_SPEC_CORE, TargetGOOS: "windows", TargetGOARCH: tc.arch,
+				Availability: clientpb.BuildSpecAvailability_BUILD_SPEC_AVAILABLE,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			names := make([]string, 0, len(list.Specs))
+			for _, spec := range list.Specs {
+				names = append(names, spec.GetRef().GetName())
+			}
+			if !slices.Equal(names, tc.want) {
+				t.Fatalf("windows/%s core names = %v, want %v", tc.arch, names, tc.want)
+			}
+		})
 	}
-	if len(list.Specs) != 1 || list.Specs[0].Ref.Name != "builtin/sliver" {
-		t.Fatalf("unexpected core catalog result: %+v", list.Specs)
-	}
-	got, err := rpc.GetBuildSpec(context.Background(), &clientpb.BuildSpecRequest{
-		Kind: clientpb.BuildSpecKind_BUILD_SPEC_CORE, Ref: list.Specs[0].Ref,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.Ref.Digest != list.Specs[0].Ref.Digest || !bytes.Contains(got.YAML, []byte("kind: CoreSpec")) {
-		t.Fatalf("exact spec lost immutable identity or YAML: %+v", got.Ref)
-	}
-	for _, capability := range got.Capabilities {
-		if capability.Output == nil || capability.ToolchainDriver == "" {
-			t.Fatalf("capability missing typed output or compiler requirements: %+v", capability)
-		}
-	}
-	unavailable, err := rpc.ListBuildSpecs(context.Background(), &clientpb.BuildSpecQuery{
+	unavailable, err := rpc.ListBuildSpecs(t.Context(), &clientpb.BuildSpecQuery{
 		Kind:         clientpb.BuildSpecKind_BUILD_SPEC_CORE,
 		Availability: clientpb.BuildSpecAvailability_BUILD_SPEC_UNAVAILABLE,
 	})
@@ -91,6 +92,67 @@ func TestBuildCatalogRPCFiltersAndExactSpec(t *testing.T) {
 	}
 	if len(unavailable.Specs) != 0 {
 		t.Fatalf("available builtin appeared in unavailable filter: %+v", unavailable.Specs)
+	}
+}
+
+func TestBuildCatalogRPCGetsExactSnapshot(t *testing.T) {
+	t.Setenv("SLIVER_ROOT_DIR", t.TempDir())
+	rpc := &Server{}
+	catalog, err := rpc.buildCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"builtin/sliver", "builtin/zerg"} {
+		t.Run(name, func(t *testing.T) {
+			stored, err := catalog.Get(buildcatalog.Reference{Name: name})
+			if err != nil {
+				t.Fatal(err)
+			}
+			ref := &clientpb.BuildSpecRef{Name: name, Version: stored.Reference.Version, Digest: stored.Reference.Digest}
+			got, err := rpc.GetBuildSpec(t.Context(), &clientpb.BuildSpecRequest{
+				Kind: clientpb.BuildSpecKind_BUILD_SPEC_CORE, Ref: ref,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			assertBuildSpecSnapshot(t, got, ref, stored.RawYAML)
+			for _, tc := range []struct {
+				label   string
+				version string
+				digest  string
+			}{
+				{"wrong version", "999.0.0", ref.Digest},
+				{"wrong digest", ref.Version, "sha256:" + strings.Repeat("0", 64)},
+			} {
+				t.Run(tc.label, func(t *testing.T) {
+					_, err := rpc.GetBuildSpec(t.Context(), &clientpb.BuildSpecRequest{
+						Kind: clientpb.BuildSpecKind_BUILD_SPEC_CORE,
+						Ref:  &clientpb.BuildSpecRef{Name: name, Version: tc.version, Digest: tc.digest},
+					})
+					if status.Code(err) != codes.NotFound {
+						t.Fatalf("exact lookup returned %v, want NotFound", err)
+					}
+				})
+			}
+		})
+	}
+}
+
+func assertBuildSpecSnapshot(t *testing.T, got *clientpb.BuildSpec, ref *clientpb.BuildSpecRef, rawYAML []byte) {
+	t.Helper()
+	gotRef := got.GetRef()
+	if got.GetKind() != clientpb.BuildSpecKind_BUILD_SPEC_CORE ||
+		gotRef.GetName() != ref.Name || gotRef.GetVersion() != ref.Version || gotRef.GetDigest() != ref.Digest ||
+		!bytes.Equal(got.GetYAML(), rawYAML) {
+		t.Fatalf("exact lookup did not return the stored snapshot for %+v: got ref %+v", ref, gotRef)
+	}
+	if len(got.Capabilities) == 0 {
+		t.Fatal("exact lookup returned no capabilities")
+	}
+	for _, capability := range got.Capabilities {
+		if capability.GetOutput() == nil || capability.GetToolchainDriver() == "" {
+			t.Fatalf("capability missing typed output or compiler requirements: %+v", capability)
+		}
 	}
 }
 

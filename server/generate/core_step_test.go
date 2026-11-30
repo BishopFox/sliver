@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/bishopfox/sliver/protobuf/clientpb"
-	"github.com/bishopfox/sliver/server/buildplan"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
 )
 
 func TestSliverCoreAdapterCoreStepRejectsBeforeCredentialGeneration(t *testing.T) {

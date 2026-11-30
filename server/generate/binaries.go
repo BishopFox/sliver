@@ -38,11 +38,11 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/bishopfox/sliver/implant"
+	"github.com/bishopfox/sliver/implant/sliver"
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/server/assets"
-	"github.com/bishopfox/sliver/server/buildcompiler"
-	"github.com/bishopfox/sliver/server/buildcore/workspace"
+	buildcompiler "github.com/bishopfox/sliver/server/build/compiler"
+	"github.com/bishopfox/sliver/server/build/core/workspace"
 	"github.com/bishopfox/sliver/server/certs"
 	"github.com/bishopfox/sliver/server/configs"
 	"github.com/bishopfox/sliver/server/cryptography"
@@ -949,7 +949,7 @@ func sliverStagedPath(pkgDir, fsPath, name string, config *clientpb.ImplantConfi
 	if name == "main.go" || name == "main.c" || name == "main.h" {
 		return filepath.Join(pkgDir, name), true
 	}
-	return filepath.Join(pkgDir, "implant", fsPath), true
+	return filepath.Join(pkgDir, "implant", "sliver", fsPath), true
 }
 
 func sliverMaterialPath(config *gogo.GoConfig) string {
@@ -1203,7 +1203,7 @@ func renderSliverGoCode(name string, build *clientpb.ImplantBuild, config *clien
 
 		// Rename Import Paths
 		buildLog.Infof("Renaming import paths ...")
-		oldImportPrefix := path.Join(modResult.NewModule, "implant", "sliver")
+		oldImportPrefix := path.Join(modResult.NewModule, "implant", "sliver", "source")
 		newImportPrefix := path.Join(modResult.NewModule, "runc", "cgroup")
 		importResult, err := goname.RenameImport(sliverPkgDir, oldImportPrefix, newImportPrefix)
 		if err != nil {
@@ -1220,7 +1220,7 @@ func renderSliverGoCode(name string, build *clientpb.ImplantBuild, config *clien
 // renderTrafficEncoderAssets - Copies and compresses any enabled WASM traffic encoders
 func renderTrafficEncoderAssets(_ *clientpb.ImplantBuild, config *clientpb.ImplantConfig, sliverPkgDir string) {
 	buildLog.Infof("Rendering traffic encoder assets ...")
-	encoderAssetsPath := filepath.Join(sliverPkgDir, "implant", "sliver", "encoders", "assets")
+	encoderAssetsPath := filepath.Join(sliverPkgDir, "implant", "sliver", "source", "encoders", "assets")
 	for _, asset := range config.Assets {
 		if !strings.HasSuffix(asset.Name, ".wasm") {
 			continue
@@ -1245,7 +1245,7 @@ func renderTrafficEncoderAssets(_ *clientpb.ImplantBuild, config *clientpb.Impla
 // renderNativeEncoderAssets - Render native encoder assets such as the english dictionary file
 func renderNativeEncoderAssets(_ *clientpb.ImplantBuild, _ *clientpb.ImplantConfig, sliverPkgDir string) {
 	buildLog.Infof("Rendering native encoder assets ...")
-	encoderAssetsPath := filepath.Join(sliverPkgDir, "implant", "sliver", "encoders", "assets")
+	encoderAssetsPath := filepath.Join(sliverPkgDir, "implant", "sliver", "source", "encoders", "assets")
 
 	// English assets
 	dictionary := renderImplantEnglish()

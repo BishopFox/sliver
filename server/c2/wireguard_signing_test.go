@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	implantWG "github.com/bishopfox/sliver/implant/sliver/transports/wireguard"
+	implantWG "github.com/bishopfox/sliver/implant/sliver/source/transports/wireguard"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
 	"github.com/bishopfox/sliver/util/minisign"
 )

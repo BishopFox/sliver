@@ -15,7 +15,7 @@ selects wazero's native compiler or portable interpreter automatically.
 ## Go WASI traffic encoders
 
 The server and implant runtimes use the same networking ABI from
-`implant/sliver/wasmnet`. A Go traffic encoder can therefore use standard
+`implant/sliver/source/wasmnet`. A Go traffic encoder can therefore use standard
 library TCP, UDP, DNS, and HTTP calls when built with Sliver's wrapper:
 
 ```text

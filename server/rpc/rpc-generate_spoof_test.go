@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"net"
 	"os"
-	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -22,7 +21,6 @@ import (
 	"github.com/bishopfox/sliver/server/certs"
 	"github.com/bishopfox/sliver/server/configs"
 	"github.com/bishopfox/sliver/server/db"
-	generatePkg "github.com/bishopfox/sliver/server/generate"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/test/bufconn"
@@ -46,7 +44,7 @@ func TestGenerateSpoofMetadataAppliesPETimestampOverBufnet(t *testing.T) {
 	buildName := fmt.Sprintf("rpc-spoof-metadata-%d", time.Now().UnixNano())
 	t.Cleanup(func() {
 		_ = RemoveBuildByName(buildName)
-		_ = os.RemoveAll(filepath.Join(generatePkg.GetSliversDir(), "windows", "amd64", buildName))
+		_ = os.RemoveAll(testBuildWorkspaceParent("windows", "amd64", buildName))
 	})
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
@@ -137,7 +135,7 @@ func TestGenerateSpoofMetadataAppliesPETimestampOverBufnet(t *testing.T) {
 	orderedName := fmt.Sprintf("rpc-ordered-metadata-%d", time.Now().UnixNano())
 	t.Cleanup(func() {
 		_ = RemoveBuildByName(orderedName)
-		_ = os.RemoveAll(filepath.Join(generatePkg.GetSliversDir(), "windows", "amd64", orderedName))
+		_ = os.RemoveAll(testBuildWorkspaceParent("windows", "amd64", orderedName))
 	})
 	ordered, err := client.Generate(ctx, &clientpb.GenerateReq{
 		Name: orderedName,

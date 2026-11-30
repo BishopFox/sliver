@@ -7558,8 +7558,10 @@ type GenerateReq struct {
 	SpoofMetadata *SpoofMetadataConfig `protobuf:"bytes,3,opt,name=SpoofMetadata,proto3" json:"SpoofMetadata,omitempty"`
 	// Opt out of cleanup of secret-bearing files on the server build host.
 	RetainWorkspace bool `protobuf:"varint,4,opt,name=RetainWorkspace,proto3" json:"RetainWorkspace,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Explicit CoreSpec builds use the neutral request instead of ImplantConfig.
+	BuildRequest  *BuildRequest `protobuf:"bytes,5,opt,name=BuildRequest,proto3" json:"BuildRequest,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GenerateReq) Reset() {
@@ -7618,6 +7620,13 @@ func (x *GenerateReq) GetRetainWorkspace() bool {
 		return x.RetainWorkspace
 	}
 	return false
+}
+
+func (x *GenerateReq) GetBuildRequest() *BuildRequest {
+	if x != nil {
+		return x.BuildRequest
+	}
+	return nil
 }
 
 type GenerateStageReq struct {
@@ -20471,12 +20480,13 @@ const file_clientpb_client_proto_rawDesc = "" +
 	"\tRenameReq\x12\x1c\n" +
 	"\tSessionID\x18\x01 \x01(\tR\tSessionID\x12\x1a\n" +
 	"\bBeaconID\x18\x02 \x01(\tR\bBeaconID\x12\x12\n" +
-	"\x04Name\x18\x03 \x01(\tR\x04Name\"\xc1\x01\n" +
+	"\x04Name\x18\x03 \x01(\tR\x04Name\"\xfd\x01\n" +
 	"\vGenerateReq\x12/\n" +
 	"\x06Config\x18\x01 \x01(\v2\x17.clientpb.ImplantConfigR\x06Config\x12\x12\n" +
 	"\x04Name\x18\x02 \x01(\tR\x04Name\x12C\n" +
 	"\rSpoofMetadata\x18\x03 \x01(\v2\x1d.clientpb.SpoofMetadataConfigR\rSpoofMetadata\x12(\n" +
-	"\x0fRetainWorkspace\x18\x04 \x01(\bR\x0fRetainWorkspace\"\x8c\x02\n" +
+	"\x0fRetainWorkspace\x18\x04 \x01(\bR\x0fRetainWorkspace\x12:\n" +
+	"\fBuildRequest\x18\x05 \x01(\v2\x16.clientpb.BuildRequestR\fBuildRequest\"\x8c\x02\n" +
 	"\x10GenerateStageReq\x12\x18\n" +
 	"\aProfile\x18\x01 \x01(\tR\aProfile\x12\x12\n" +
 	"\x04Name\x18\x02 \x01(\tR\x04Name\x12$\n" +
@@ -22810,201 +22820,202 @@ var file_clientpb_client_proto_depIdxs = []int32{
 	27,  // 45: clientpb.Sessions.Sessions:type_name -> clientpb.Session
 	35,  // 46: clientpb.GenerateReq.Config:type_name -> clientpb.ImplantConfig
 	42,  // 47: clientpb.GenerateReq.SpoofMetadata:type_name -> clientpb.SpoofMetadataConfig
-	236, // 48: clientpb.Generate.File:type_name -> commonpb.File
-	42,  // 49: clientpb.GenerateSpoofMetadataReq.SpoofMetadata:type_name -> clientpb.SpoofMetadataConfig
-	237, // 50: clientpb.MSFReq.Request:type_name -> commonpb.Request
-	237, // 51: clientpb.MSFRemoteReq.Request:type_name -> commonpb.Request
-	1,   // 52: clientpb.StagerListenerReq.Protocol:type_name -> clientpb.StageProtocol
-	35,  // 53: clientpb.GetSystemReq.Config:type_name -> clientpb.ImplantConfig
-	237, // 54: clientpb.GetSystemReq.Request:type_name -> commonpb.Request
-	35,  // 55: clientpb.MigrateReq.Config:type_name -> clientpb.ImplantConfig
-	3,   // 56: clientpb.MigrateReq.Encoder:type_name -> clientpb.ShellcodeEncoder
-	237, // 57: clientpb.MigrateReq.Request:type_name -> commonpb.Request
-	237, // 58: clientpb.CreateTunnelReq.Request:type_name -> commonpb.Request
-	237, // 59: clientpb.CloseTunnelReq.Request:type_name -> commonpb.Request
-	27,  // 60: clientpb.PivotGraphEntry.Session:type_name -> clientpb.Session
-	93,  // 61: clientpb.PivotGraphEntry.Children:type_name -> clientpb.PivotGraphEntry
-	93,  // 62: clientpb.PivotGraph.Children:type_name -> clientpb.PivotGraphEntry
-	98,  // 63: clientpb.Client.Operator:type_name -> clientpb.Operator
-	27,  // 64: clientpb.Event.Session:type_name -> clientpb.Session
-	61,  // 65: clientpb.Event.Job:type_name -> clientpb.Job
-	95,  // 66: clientpb.Event.Client:type_name -> clientpb.Client
-	98,  // 67: clientpb.Operators.Operators:type_name -> clientpb.Operator
-	226, // 68: clientpb.WebsiteAddContent.Contents:type_name -> clientpb.WebsiteAddContent.ContentsEntry
-	227, // 69: clientpb.Website.Contents:type_name -> clientpb.Website.ContentsEntry
-	102, // 70: clientpb.Websites.Websites:type_name -> clientpb.Website
-	2,   // 71: clientpb.Loot.FileType:type_name -> clientpb.FileType
-	236, // 72: clientpb.Loot.File:type_name -> commonpb.File
-	105, // 73: clientpb.AllLoot.Loot:type_name -> clientpb.Loot
-	107, // 74: clientpb.Host.IOCs:type_name -> clientpb.IOC
-	228, // 75: clientpb.Host.ExtensionData:type_name -> clientpb.Host.ExtensionDataEntry
-	109, // 76: clientpb.AllHosts.Hosts:type_name -> clientpb.Host
-	237, // 77: clientpb.DllHijackReq.Request:type_name -> commonpb.Request
-	238, // 78: clientpb.DllHijack.Response:type_name -> commonpb.Response
-	237, // 79: clientpb.BackdoorReq.Request:type_name -> commonpb.Request
-	238, // 80: clientpb.Backdoor.Response:type_name -> commonpb.Response
-	3,   // 81: clientpb.ShellcodeEncodeReq.Encoder:type_name -> clientpb.ShellcodeEncoder
-	237, // 82: clientpb.ShellcodeEncodeReq.Request:type_name -> commonpb.Request
-	238, // 83: clientpb.ShellcodeEncode.Response:type_name -> commonpb.Response
-	229, // 84: clientpb.ShellcodeEncoderArchMap.Encoders:type_name -> clientpb.ShellcodeEncoderArchMap.EncodersEntry
-	230, // 85: clientpb.ShellcodeEncoderArchMap.Descriptions:type_name -> clientpb.ShellcodeEncoderArchMap.DescriptionsEntry
-	231, // 86: clientpb.ShellcodeEncoderMap.Encoders:type_name -> clientpb.ShellcodeEncoderMap.EncodersEntry
-	120, // 87: clientpb.Builders.Builders:type_name -> clientpb.Builder
-	51,  // 88: clientpb.Builder.Targets:type_name -> clientpb.CompilerTarget
-	52,  // 89: clientpb.Builder.CrossCompilers:type_name -> clientpb.CrossCompiler
-	187, // 90: clientpb.Builder.SpecRefs:type_name -> clientpb.BuildSpecRef
-	121, // 91: clientpb.Builder.Capabilities:type_name -> clientpb.BuilderCapability
-	123, // 92: clientpb.Builder.Status:type_name -> clientpb.BuilderStatus
-	187, // 93: clientpb.BuilderCapability.Spec:type_name -> clientpb.BuildSpecRef
-	189, // 94: clientpb.BuilderCapability.Capability:type_name -> clientpb.BuildSpecCapability
-	186, // 95: clientpb.BuilderToolchainStatus.Target:type_name -> clientpb.BuildTarget
-	122, // 96: clientpb.BuilderStatus.Toolchains:type_name -> clientpb.BuilderToolchainStatus
-	122, // 97: clientpb.BuilderStatusReport.Toolchains:type_name -> clientpb.BuilderToolchainStatus
-	188, // 98: clientpb.BuildArtifactPayload.Type:type_name -> clientpb.BuildArtifactType
-	209, // 99: clientpb.BuilderStepRequest.Step:type_name -> clientpb.BuildPlanStep
-	201, // 100: clientpb.BuilderStepRequest.Request:type_name -> clientpb.BuildRequest
-	126, // 101: clientpb.BuilderStepRequest.Input:type_name -> clientpb.BuildArtifactPayload
-	47,  // 102: clientpb.BuilderStepRequest.SliverConfig:type_name -> clientpb.ExternalImplantConfig
-	200, // 103: clientpb.BuilderStepRequest.Inputs:type_name -> clientpb.BuildInput
-	187, // 104: clientpb.BuilderStepResult.Spec:type_name -> clientpb.BuildSpecRef
-	186, // 105: clientpb.BuilderStepResult.Target:type_name -> clientpb.BuildTarget
-	126, // 106: clientpb.BuilderStepResult.Output:type_name -> clientpb.BuildArtifactPayload
-	211, // 107: clientpb.BuilderStepResult.Failure:type_name -> clientpb.BuildFailure
-	132, // 108: clientpb.HTTPC2Configs.configs:type_name -> clientpb.HTTPC2Config
-	132, // 109: clientpb.HTTPC2ConfigReq.C2Config:type_name -> clientpb.HTTPC2Config
-	133, // 110: clientpb.HTTPC2Config.ServerConfig:type_name -> clientpb.HTTPC2ServerConfig
-	134, // 111: clientpb.HTTPC2Config.ImplantConfig:type_name -> clientpb.HTTPC2ImplantConfig
-	136, // 112: clientpb.HTTPC2ServerConfig.Headers:type_name -> clientpb.HTTPC2Header
-	135, // 113: clientpb.HTTPC2ServerConfig.Cookies:type_name -> clientpb.HTTPC2Cookie
-	137, // 114: clientpb.HTTPC2ImplantConfig.ExtraURLParameters:type_name -> clientpb.HTTPC2URLParameter
-	136, // 115: clientpb.HTTPC2ImplantConfig.Headers:type_name -> clientpb.HTTPC2Header
-	138, // 116: clientpb.HTTPC2ImplantConfig.PathSegments:type_name -> clientpb.HTTPC2PathSegment
-	5,   // 117: clientpb.Credential.HashType:type_name -> clientpb.HashType
-	139, // 118: clientpb.Credentials.Credentials:type_name -> clientpb.Credential
-	146, // 119: clientpb.Crackstations.Crackstations:type_name -> clientpb.Crackstation
-	6,   // 120: clientpb.CrackstationStatus.State:type_name -> clientpb.States
-	143, // 121: clientpb.CrackstationStatus.Syncing:type_name -> clientpb.CrackSyncStatus
-	232, // 122: clientpb.CrackSyncStatus.Progress:type_name -> clientpb.CrackSyncStatus.ProgressEntry
-	233, // 123: clientpb.CrackBenchmark.Benchmarks:type_name -> clientpb.CrackBenchmark.BenchmarksEntry
-	151, // 124: clientpb.CrackTask.Command:type_name -> clientpb.CrackCommand
-	8,   // 125: clientpb.CrackTask.Kind:type_name -> clientpb.CrackTaskKind
-	9,   // 126: clientpb.CrackTask.State:type_name -> clientpb.CrackTaskState
-	234, // 127: clientpb.Crackstation.Benchmarks:type_name -> clientpb.Crackstation.BenchmarksEntry
-	142, // 128: clientpb.Crackstation.Status:type_name -> clientpb.CrackstationStatus
-	147, // 129: clientpb.Crackstation.CUDA:type_name -> clientpb.CUDABackendInfo
-	149, // 130: clientpb.Crackstation.Metal:type_name -> clientpb.MetalBackendInfo
-	148, // 131: clientpb.Crackstation.OpenCL:type_name -> clientpb.OpenCLBackendInfo
-	150, // 132: clientpb.Crackstation.HIP:type_name -> clientpb.HIPBackendInfo
-	10,  // 133: clientpb.CrackCommand.AttackMode:type_name -> clientpb.CrackAttackMode
-	5,   // 134: clientpb.CrackCommand.HashType:type_name -> clientpb.HashType
-	12,  // 135: clientpb.CrackCommand.OutfileFormat:type_name -> clientpb.CrackOutfileFormat
-	11,  // 136: clientpb.CrackCommand.EncodingFrom:type_name -> clientpb.CrackEncoding
-	11,  // 137: clientpb.CrackCommand.EncodingTo:type_name -> clientpb.CrackEncoding
-	13,  // 138: clientpb.CrackCommand.WorkloadProfile:type_name -> clientpb.CrackWorkloadProfile
-	7,   // 139: clientpb.CrackJob.Status:type_name -> clientpb.CrackJobStatus
-	151, // 140: clientpb.CrackJob.Command:type_name -> clientpb.CrackCommand
-	145, // 141: clientpb.CrackJob.Tasks:type_name -> clientpb.CrackTask
-	159, // 142: clientpb.CrackJob.Results:type_name -> clientpb.CrackResult
-	152, // 143: clientpb.CrackJobs.Jobs:type_name -> clientpb.CrackJob
-	8,   // 144: clientpb.CrackTopTask.Kind:type_name -> clientpb.CrackTaskKind
-	9,   // 145: clientpb.CrackTopTask.State:type_name -> clientpb.CrackTaskState
-	154, // 146: clientpb.CrackTopTask.Devices:type_name -> clientpb.CrackTopDevice
-	7,   // 147: clientpb.CrackTopJob.Status:type_name -> clientpb.CrackJobStatus
-	10,  // 148: clientpb.CrackTopJob.AttackMode:type_name -> clientpb.CrackAttackMode
-	5,   // 149: clientpb.CrackTopJob.HashType:type_name -> clientpb.HashType
-	155, // 150: clientpb.CrackTopJob.Tasks:type_name -> clientpb.CrackTopTask
-	6,   // 151: clientpb.CrackTopStation.State:type_name -> clientpb.States
-	156, // 152: clientpb.CrackTopSnapshot.Jobs:type_name -> clientpb.CrackTopJob
-	157, // 153: clientpb.CrackTopSnapshot.Crackstations:type_name -> clientpb.CrackTopStation
-	152, // 154: clientpb.CrackResponse.Job:type_name -> clientpb.CrackJob
-	183, // 155: clientpb.CrackResponse.Query:type_name -> clientpb.CrackQueryResult
-	163, // 156: clientpb.CrackFiles.Files:type_name -> clientpb.CrackFile
-	14,  // 157: clientpb.CrackFile.Type:type_name -> clientpb.CrackFileType
-	164, // 158: clientpb.CrackFile.Chunks:type_name -> clientpb.CrackFileChunk
-	166, // 159: clientpb.AIProviderConfigs.Providers:type_name -> clientpb.AIProviderConfig
-	167, // 160: clientpb.AIProviderConfigs.Config:type_name -> clientpb.AIConfigSummary
-	171, // 161: clientpb.AIConversations.Conversations:type_name -> clientpb.AIConversation
-	173, // 162: clientpb.AIConversation.Messages:type_name -> clientpb.AIConversationMessage
-	15,  // 163: clientpb.AIConversation.TurnState:type_name -> clientpb.AIConversationTurnState
-	170, // 164: clientpb.AIConversation.ContextWindowUsage:type_name -> clientpb.AIContextWindowUsage
-	173, // 165: clientpb.AIConversationMessages.Messages:type_name -> clientpb.AIConversationMessage
-	16,  // 166: clientpb.AIConversationMessage.Kind:type_name -> clientpb.AIConversationMessageKind
-	17,  // 167: clientpb.AIConversationMessage.Visibility:type_name -> clientpb.AIConversationMessageVisibility
-	18,  // 168: clientpb.AIConversationMessage.State:type_name -> clientpb.AIConversationMessageState
-	19,  // 169: clientpb.AIConversationEvent.EventType:type_name -> clientpb.AIConversationEventType
-	171, // 170: clientpb.AIConversationEvent.Conversation:type_name -> clientpb.AIConversation
-	173, // 171: clientpb.AIConversationEvent.Message:type_name -> clientpb.AIConversationMessage
-	176, // 172: clientpb.MonitoringProviders.providers:type_name -> clientpb.MonitoringProvider
-	179, // 173: clientpb.CertificateInfo.info:type_name -> clientpb.CertificateData
-	181, // 174: clientpb.CertificateAuthorityInfo.info:type_name -> clientpb.CertificateAuthorityData
-	20,  // 175: clientpb.CrackQueryResult.Mode:type_name -> clientpb.CrackQueryMode
-	235, // 176: clientpb.CrackBenchmarkSnapshot.Benchmarks:type_name -> clientpb.CrackBenchmarkSnapshot.BenchmarksEntry
-	184, // 177: clientpb.CrackBenchmarkSnapshots.Snapshots:type_name -> clientpb.CrackBenchmarkSnapshot
-	186, // 178: clientpb.BuildSpecCapability.Targets:type_name -> clientpb.BuildTarget
-	188, // 179: clientpb.BuildSpecCapability.Input:type_name -> clientpb.BuildArtifactType
-	188, // 180: clientpb.BuildSpecCapability.Output:type_name -> clientpb.BuildArtifactType
-	21,  // 181: clientpb.BuildSpec.Kind:type_name -> clientpb.BuildSpecKind
-	187, // 182: clientpb.BuildSpec.Ref:type_name -> clientpb.BuildSpecRef
-	189, // 183: clientpb.BuildSpec.Capabilities:type_name -> clientpb.BuildSpecCapability
-	190, // 184: clientpb.BuildSpec.Origins:type_name -> clientpb.BuildSpecOrigin
-	191, // 185: clientpb.BuildSpec.Providers:type_name -> clientpb.BuildSpecProvider
-	21,  // 186: clientpb.BuildSpecQuery.Kind:type_name -> clientpb.BuildSpecKind
-	22,  // 187: clientpb.BuildSpecQuery.Availability:type_name -> clientpb.BuildSpecAvailability
-	21,  // 188: clientpb.BuildSpecRequest.Kind:type_name -> clientpb.BuildSpecKind
-	187, // 189: clientpb.BuildSpecRequest.Ref:type_name -> clientpb.BuildSpecRef
-	192, // 190: clientpb.BuildSpecList.Specs:type_name -> clientpb.BuildSpec
-	187, // 191: clientpb.BuildTransformRequest.Spec:type_name -> clientpb.BuildSpecRef
-	196, // 192: clientpb.BuildTransformRequest.Options:type_name -> clientpb.BuildOption
-	186, // 193: clientpb.BuildRequest.Target:type_name -> clientpb.BuildTarget
-	197, // 194: clientpb.BuildRequest.C2:type_name -> clientpb.BuildEndpoint
-	187, // 195: clientpb.BuildRequest.Core:type_name -> clientpb.BuildSpecRef
-	188, // 196: clientpb.BuildRequest.CoreOutput:type_name -> clientpb.BuildArtifactType
-	196, // 197: clientpb.BuildRequest.CoreOptions:type_name -> clientpb.BuildOption
-	198, // 198: clientpb.BuildRequest.Transforms:type_name -> clientpb.BuildTransformRequest
-	199, // 199: clientpb.BuildRequest.Provider:type_name -> clientpb.BuildProviderPolicy
-	200, // 200: clientpb.BuildRequest.Inputs:type_name -> clientpb.BuildInput
-	202, // 201: clientpb.BuildRequest.C2Settings:type_name -> clientpb.BuildC2Settings
-	203, // 202: clientpb.BuildRequest.BeaconSettings:type_name -> clientpb.BuildBeaconSettings
-	188, // 203: clientpb.BuildProfileDocument.FinalArtifact:type_name -> clientpb.BuildArtifactType
-	204, // 204: clientpb.BuildProfileList.Profiles:type_name -> clientpb.BuildProfileDocument
-	199, // 205: clientpb.BuildProfileExecuteRequest.Provider:type_name -> clientpb.BuildProviderPolicy
-	200, // 206: clientpb.BuildProfileExecuteRequest.Inputs:type_name -> clientpb.BuildInput
-	187, // 207: clientpb.BuildPlanStep.Spec:type_name -> clientpb.BuildSpecRef
-	188, // 208: clientpb.BuildPlanStep.Input:type_name -> clientpb.BuildArtifactType
-	188, // 209: clientpb.BuildPlanStep.Output:type_name -> clientpb.BuildArtifactType
-	196, // 210: clientpb.BuildPlanStep.Options:type_name -> clientpb.BuildOption
-	201, // 211: clientpb.BuildPlan.Request:type_name -> clientpb.BuildRequest
-	209, // 212: clientpb.BuildPlan.Steps:type_name -> clientpb.BuildPlanStep
-	188, // 213: clientpb.BuildPlan.FinalArtifact:type_name -> clientpb.BuildArtifactType
-	188, // 214: clientpb.BuildArtifactMetadata.Type:type_name -> clientpb.BuildArtifactType
-	212, // 215: clientpb.BuildArtifactRevision.Artifact:type_name -> clientpb.BuildArtifactMetadata
-	214, // 216: clientpb.BuildStepSelection.Candidates:type_name -> clientpb.BuildStepCandidate
-	23,  // 217: clientpb.BuildStepProgress.State:type_name -> clientpb.BuildStepState
-	212, // 218: clientpb.BuildStepProgress.Artifact:type_name -> clientpb.BuildArtifactMetadata
-	211, // 219: clientpb.BuildStepProgress.Failure:type_name -> clientpb.BuildFailure
-	215, // 220: clientpb.BuildStepProgress.Selection:type_name -> clientpb.BuildStepSelection
-	24,  // 221: clientpb.BuildRecord.State:type_name -> clientpb.BuildRecordState
-	210, // 222: clientpb.BuildRecord.Plan:type_name -> clientpb.BuildPlan
-	216, // 223: clientpb.BuildRecord.Steps:type_name -> clientpb.BuildStepProgress
-	212, // 224: clientpb.BuildRecord.FinalArtifact:type_name -> clientpb.BuildArtifactMetadata
-	211, // 225: clientpb.BuildRecord.Failure:type_name -> clientpb.BuildFailure
-	213, // 226: clientpb.BuildRecord.FinalHistory:type_name -> clientpb.BuildArtifactRevision
-	236, // 227: clientpb.BuildArtifactResponse.File:type_name -> commonpb.File
-	212, // 228: clientpb.BuildArtifactResponse.Metadata:type_name -> clientpb.BuildArtifactMetadata
-	43,  // 229: clientpb.TrafficEncoderMap.EncodersEntry.value:type_name -> clientpb.TrafficEncoder
-	35,  // 230: clientpb.ImplantBuilds.ConfigsEntry.value:type_name -> clientpb.ImplantConfig
-	177, // 231: clientpb.ImplantBuilds.ResourceIDsEntry.value:type_name -> clientpb.ResourceID
-	187, // 232: clientpb.ImplantBuilds.CoreSpecsEntry.value:type_name -> clientpb.BuildSpecRef
-	99,  // 233: clientpb.WebsiteAddContent.ContentsEntry.value:type_name -> clientpb.WebContent
-	99,  // 234: clientpb.Website.ContentsEntry.value:type_name -> clientpb.WebContent
-	108, // 235: clientpb.Host.ExtensionDataEntry.value:type_name -> clientpb.ExtensionData
-	3,   // 236: clientpb.ShellcodeEncoderArchMap.EncodersEntry.value:type_name -> clientpb.ShellcodeEncoder
-	117, // 237: clientpb.ShellcodeEncoderMap.EncodersEntry.value:type_name -> clientpb.ShellcodeEncoderArchMap
-	238, // [238:238] is the sub-list for method output_type
-	238, // [238:238] is the sub-list for method input_type
-	238, // [238:238] is the sub-list for extension type_name
-	238, // [238:238] is the sub-list for extension extendee
-	0,   // [0:238] is the sub-list for field type_name
+	201, // 48: clientpb.GenerateReq.BuildRequest:type_name -> clientpb.BuildRequest
+	236, // 49: clientpb.Generate.File:type_name -> commonpb.File
+	42,  // 50: clientpb.GenerateSpoofMetadataReq.SpoofMetadata:type_name -> clientpb.SpoofMetadataConfig
+	237, // 51: clientpb.MSFReq.Request:type_name -> commonpb.Request
+	237, // 52: clientpb.MSFRemoteReq.Request:type_name -> commonpb.Request
+	1,   // 53: clientpb.StagerListenerReq.Protocol:type_name -> clientpb.StageProtocol
+	35,  // 54: clientpb.GetSystemReq.Config:type_name -> clientpb.ImplantConfig
+	237, // 55: clientpb.GetSystemReq.Request:type_name -> commonpb.Request
+	35,  // 56: clientpb.MigrateReq.Config:type_name -> clientpb.ImplantConfig
+	3,   // 57: clientpb.MigrateReq.Encoder:type_name -> clientpb.ShellcodeEncoder
+	237, // 58: clientpb.MigrateReq.Request:type_name -> commonpb.Request
+	237, // 59: clientpb.CreateTunnelReq.Request:type_name -> commonpb.Request
+	237, // 60: clientpb.CloseTunnelReq.Request:type_name -> commonpb.Request
+	27,  // 61: clientpb.PivotGraphEntry.Session:type_name -> clientpb.Session
+	93,  // 62: clientpb.PivotGraphEntry.Children:type_name -> clientpb.PivotGraphEntry
+	93,  // 63: clientpb.PivotGraph.Children:type_name -> clientpb.PivotGraphEntry
+	98,  // 64: clientpb.Client.Operator:type_name -> clientpb.Operator
+	27,  // 65: clientpb.Event.Session:type_name -> clientpb.Session
+	61,  // 66: clientpb.Event.Job:type_name -> clientpb.Job
+	95,  // 67: clientpb.Event.Client:type_name -> clientpb.Client
+	98,  // 68: clientpb.Operators.Operators:type_name -> clientpb.Operator
+	226, // 69: clientpb.WebsiteAddContent.Contents:type_name -> clientpb.WebsiteAddContent.ContentsEntry
+	227, // 70: clientpb.Website.Contents:type_name -> clientpb.Website.ContentsEntry
+	102, // 71: clientpb.Websites.Websites:type_name -> clientpb.Website
+	2,   // 72: clientpb.Loot.FileType:type_name -> clientpb.FileType
+	236, // 73: clientpb.Loot.File:type_name -> commonpb.File
+	105, // 74: clientpb.AllLoot.Loot:type_name -> clientpb.Loot
+	107, // 75: clientpb.Host.IOCs:type_name -> clientpb.IOC
+	228, // 76: clientpb.Host.ExtensionData:type_name -> clientpb.Host.ExtensionDataEntry
+	109, // 77: clientpb.AllHosts.Hosts:type_name -> clientpb.Host
+	237, // 78: clientpb.DllHijackReq.Request:type_name -> commonpb.Request
+	238, // 79: clientpb.DllHijack.Response:type_name -> commonpb.Response
+	237, // 80: clientpb.BackdoorReq.Request:type_name -> commonpb.Request
+	238, // 81: clientpb.Backdoor.Response:type_name -> commonpb.Response
+	3,   // 82: clientpb.ShellcodeEncodeReq.Encoder:type_name -> clientpb.ShellcodeEncoder
+	237, // 83: clientpb.ShellcodeEncodeReq.Request:type_name -> commonpb.Request
+	238, // 84: clientpb.ShellcodeEncode.Response:type_name -> commonpb.Response
+	229, // 85: clientpb.ShellcodeEncoderArchMap.Encoders:type_name -> clientpb.ShellcodeEncoderArchMap.EncodersEntry
+	230, // 86: clientpb.ShellcodeEncoderArchMap.Descriptions:type_name -> clientpb.ShellcodeEncoderArchMap.DescriptionsEntry
+	231, // 87: clientpb.ShellcodeEncoderMap.Encoders:type_name -> clientpb.ShellcodeEncoderMap.EncodersEntry
+	120, // 88: clientpb.Builders.Builders:type_name -> clientpb.Builder
+	51,  // 89: clientpb.Builder.Targets:type_name -> clientpb.CompilerTarget
+	52,  // 90: clientpb.Builder.CrossCompilers:type_name -> clientpb.CrossCompiler
+	187, // 91: clientpb.Builder.SpecRefs:type_name -> clientpb.BuildSpecRef
+	121, // 92: clientpb.Builder.Capabilities:type_name -> clientpb.BuilderCapability
+	123, // 93: clientpb.Builder.Status:type_name -> clientpb.BuilderStatus
+	187, // 94: clientpb.BuilderCapability.Spec:type_name -> clientpb.BuildSpecRef
+	189, // 95: clientpb.BuilderCapability.Capability:type_name -> clientpb.BuildSpecCapability
+	186, // 96: clientpb.BuilderToolchainStatus.Target:type_name -> clientpb.BuildTarget
+	122, // 97: clientpb.BuilderStatus.Toolchains:type_name -> clientpb.BuilderToolchainStatus
+	122, // 98: clientpb.BuilderStatusReport.Toolchains:type_name -> clientpb.BuilderToolchainStatus
+	188, // 99: clientpb.BuildArtifactPayload.Type:type_name -> clientpb.BuildArtifactType
+	209, // 100: clientpb.BuilderStepRequest.Step:type_name -> clientpb.BuildPlanStep
+	201, // 101: clientpb.BuilderStepRequest.Request:type_name -> clientpb.BuildRequest
+	126, // 102: clientpb.BuilderStepRequest.Input:type_name -> clientpb.BuildArtifactPayload
+	47,  // 103: clientpb.BuilderStepRequest.SliverConfig:type_name -> clientpb.ExternalImplantConfig
+	200, // 104: clientpb.BuilderStepRequest.Inputs:type_name -> clientpb.BuildInput
+	187, // 105: clientpb.BuilderStepResult.Spec:type_name -> clientpb.BuildSpecRef
+	186, // 106: clientpb.BuilderStepResult.Target:type_name -> clientpb.BuildTarget
+	126, // 107: clientpb.BuilderStepResult.Output:type_name -> clientpb.BuildArtifactPayload
+	211, // 108: clientpb.BuilderStepResult.Failure:type_name -> clientpb.BuildFailure
+	132, // 109: clientpb.HTTPC2Configs.configs:type_name -> clientpb.HTTPC2Config
+	132, // 110: clientpb.HTTPC2ConfigReq.C2Config:type_name -> clientpb.HTTPC2Config
+	133, // 111: clientpb.HTTPC2Config.ServerConfig:type_name -> clientpb.HTTPC2ServerConfig
+	134, // 112: clientpb.HTTPC2Config.ImplantConfig:type_name -> clientpb.HTTPC2ImplantConfig
+	136, // 113: clientpb.HTTPC2ServerConfig.Headers:type_name -> clientpb.HTTPC2Header
+	135, // 114: clientpb.HTTPC2ServerConfig.Cookies:type_name -> clientpb.HTTPC2Cookie
+	137, // 115: clientpb.HTTPC2ImplantConfig.ExtraURLParameters:type_name -> clientpb.HTTPC2URLParameter
+	136, // 116: clientpb.HTTPC2ImplantConfig.Headers:type_name -> clientpb.HTTPC2Header
+	138, // 117: clientpb.HTTPC2ImplantConfig.PathSegments:type_name -> clientpb.HTTPC2PathSegment
+	5,   // 118: clientpb.Credential.HashType:type_name -> clientpb.HashType
+	139, // 119: clientpb.Credentials.Credentials:type_name -> clientpb.Credential
+	146, // 120: clientpb.Crackstations.Crackstations:type_name -> clientpb.Crackstation
+	6,   // 121: clientpb.CrackstationStatus.State:type_name -> clientpb.States
+	143, // 122: clientpb.CrackstationStatus.Syncing:type_name -> clientpb.CrackSyncStatus
+	232, // 123: clientpb.CrackSyncStatus.Progress:type_name -> clientpb.CrackSyncStatus.ProgressEntry
+	233, // 124: clientpb.CrackBenchmark.Benchmarks:type_name -> clientpb.CrackBenchmark.BenchmarksEntry
+	151, // 125: clientpb.CrackTask.Command:type_name -> clientpb.CrackCommand
+	8,   // 126: clientpb.CrackTask.Kind:type_name -> clientpb.CrackTaskKind
+	9,   // 127: clientpb.CrackTask.State:type_name -> clientpb.CrackTaskState
+	234, // 128: clientpb.Crackstation.Benchmarks:type_name -> clientpb.Crackstation.BenchmarksEntry
+	142, // 129: clientpb.Crackstation.Status:type_name -> clientpb.CrackstationStatus
+	147, // 130: clientpb.Crackstation.CUDA:type_name -> clientpb.CUDABackendInfo
+	149, // 131: clientpb.Crackstation.Metal:type_name -> clientpb.MetalBackendInfo
+	148, // 132: clientpb.Crackstation.OpenCL:type_name -> clientpb.OpenCLBackendInfo
+	150, // 133: clientpb.Crackstation.HIP:type_name -> clientpb.HIPBackendInfo
+	10,  // 134: clientpb.CrackCommand.AttackMode:type_name -> clientpb.CrackAttackMode
+	5,   // 135: clientpb.CrackCommand.HashType:type_name -> clientpb.HashType
+	12,  // 136: clientpb.CrackCommand.OutfileFormat:type_name -> clientpb.CrackOutfileFormat
+	11,  // 137: clientpb.CrackCommand.EncodingFrom:type_name -> clientpb.CrackEncoding
+	11,  // 138: clientpb.CrackCommand.EncodingTo:type_name -> clientpb.CrackEncoding
+	13,  // 139: clientpb.CrackCommand.WorkloadProfile:type_name -> clientpb.CrackWorkloadProfile
+	7,   // 140: clientpb.CrackJob.Status:type_name -> clientpb.CrackJobStatus
+	151, // 141: clientpb.CrackJob.Command:type_name -> clientpb.CrackCommand
+	145, // 142: clientpb.CrackJob.Tasks:type_name -> clientpb.CrackTask
+	159, // 143: clientpb.CrackJob.Results:type_name -> clientpb.CrackResult
+	152, // 144: clientpb.CrackJobs.Jobs:type_name -> clientpb.CrackJob
+	8,   // 145: clientpb.CrackTopTask.Kind:type_name -> clientpb.CrackTaskKind
+	9,   // 146: clientpb.CrackTopTask.State:type_name -> clientpb.CrackTaskState
+	154, // 147: clientpb.CrackTopTask.Devices:type_name -> clientpb.CrackTopDevice
+	7,   // 148: clientpb.CrackTopJob.Status:type_name -> clientpb.CrackJobStatus
+	10,  // 149: clientpb.CrackTopJob.AttackMode:type_name -> clientpb.CrackAttackMode
+	5,   // 150: clientpb.CrackTopJob.HashType:type_name -> clientpb.HashType
+	155, // 151: clientpb.CrackTopJob.Tasks:type_name -> clientpb.CrackTopTask
+	6,   // 152: clientpb.CrackTopStation.State:type_name -> clientpb.States
+	156, // 153: clientpb.CrackTopSnapshot.Jobs:type_name -> clientpb.CrackTopJob
+	157, // 154: clientpb.CrackTopSnapshot.Crackstations:type_name -> clientpb.CrackTopStation
+	152, // 155: clientpb.CrackResponse.Job:type_name -> clientpb.CrackJob
+	183, // 156: clientpb.CrackResponse.Query:type_name -> clientpb.CrackQueryResult
+	163, // 157: clientpb.CrackFiles.Files:type_name -> clientpb.CrackFile
+	14,  // 158: clientpb.CrackFile.Type:type_name -> clientpb.CrackFileType
+	164, // 159: clientpb.CrackFile.Chunks:type_name -> clientpb.CrackFileChunk
+	166, // 160: clientpb.AIProviderConfigs.Providers:type_name -> clientpb.AIProviderConfig
+	167, // 161: clientpb.AIProviderConfigs.Config:type_name -> clientpb.AIConfigSummary
+	171, // 162: clientpb.AIConversations.Conversations:type_name -> clientpb.AIConversation
+	173, // 163: clientpb.AIConversation.Messages:type_name -> clientpb.AIConversationMessage
+	15,  // 164: clientpb.AIConversation.TurnState:type_name -> clientpb.AIConversationTurnState
+	170, // 165: clientpb.AIConversation.ContextWindowUsage:type_name -> clientpb.AIContextWindowUsage
+	173, // 166: clientpb.AIConversationMessages.Messages:type_name -> clientpb.AIConversationMessage
+	16,  // 167: clientpb.AIConversationMessage.Kind:type_name -> clientpb.AIConversationMessageKind
+	17,  // 168: clientpb.AIConversationMessage.Visibility:type_name -> clientpb.AIConversationMessageVisibility
+	18,  // 169: clientpb.AIConversationMessage.State:type_name -> clientpb.AIConversationMessageState
+	19,  // 170: clientpb.AIConversationEvent.EventType:type_name -> clientpb.AIConversationEventType
+	171, // 171: clientpb.AIConversationEvent.Conversation:type_name -> clientpb.AIConversation
+	173, // 172: clientpb.AIConversationEvent.Message:type_name -> clientpb.AIConversationMessage
+	176, // 173: clientpb.MonitoringProviders.providers:type_name -> clientpb.MonitoringProvider
+	179, // 174: clientpb.CertificateInfo.info:type_name -> clientpb.CertificateData
+	181, // 175: clientpb.CertificateAuthorityInfo.info:type_name -> clientpb.CertificateAuthorityData
+	20,  // 176: clientpb.CrackQueryResult.Mode:type_name -> clientpb.CrackQueryMode
+	235, // 177: clientpb.CrackBenchmarkSnapshot.Benchmarks:type_name -> clientpb.CrackBenchmarkSnapshot.BenchmarksEntry
+	184, // 178: clientpb.CrackBenchmarkSnapshots.Snapshots:type_name -> clientpb.CrackBenchmarkSnapshot
+	186, // 179: clientpb.BuildSpecCapability.Targets:type_name -> clientpb.BuildTarget
+	188, // 180: clientpb.BuildSpecCapability.Input:type_name -> clientpb.BuildArtifactType
+	188, // 181: clientpb.BuildSpecCapability.Output:type_name -> clientpb.BuildArtifactType
+	21,  // 182: clientpb.BuildSpec.Kind:type_name -> clientpb.BuildSpecKind
+	187, // 183: clientpb.BuildSpec.Ref:type_name -> clientpb.BuildSpecRef
+	189, // 184: clientpb.BuildSpec.Capabilities:type_name -> clientpb.BuildSpecCapability
+	190, // 185: clientpb.BuildSpec.Origins:type_name -> clientpb.BuildSpecOrigin
+	191, // 186: clientpb.BuildSpec.Providers:type_name -> clientpb.BuildSpecProvider
+	21,  // 187: clientpb.BuildSpecQuery.Kind:type_name -> clientpb.BuildSpecKind
+	22,  // 188: clientpb.BuildSpecQuery.Availability:type_name -> clientpb.BuildSpecAvailability
+	21,  // 189: clientpb.BuildSpecRequest.Kind:type_name -> clientpb.BuildSpecKind
+	187, // 190: clientpb.BuildSpecRequest.Ref:type_name -> clientpb.BuildSpecRef
+	192, // 191: clientpb.BuildSpecList.Specs:type_name -> clientpb.BuildSpec
+	187, // 192: clientpb.BuildTransformRequest.Spec:type_name -> clientpb.BuildSpecRef
+	196, // 193: clientpb.BuildTransformRequest.Options:type_name -> clientpb.BuildOption
+	186, // 194: clientpb.BuildRequest.Target:type_name -> clientpb.BuildTarget
+	197, // 195: clientpb.BuildRequest.C2:type_name -> clientpb.BuildEndpoint
+	187, // 196: clientpb.BuildRequest.Core:type_name -> clientpb.BuildSpecRef
+	188, // 197: clientpb.BuildRequest.CoreOutput:type_name -> clientpb.BuildArtifactType
+	196, // 198: clientpb.BuildRequest.CoreOptions:type_name -> clientpb.BuildOption
+	198, // 199: clientpb.BuildRequest.Transforms:type_name -> clientpb.BuildTransformRequest
+	199, // 200: clientpb.BuildRequest.Provider:type_name -> clientpb.BuildProviderPolicy
+	200, // 201: clientpb.BuildRequest.Inputs:type_name -> clientpb.BuildInput
+	202, // 202: clientpb.BuildRequest.C2Settings:type_name -> clientpb.BuildC2Settings
+	203, // 203: clientpb.BuildRequest.BeaconSettings:type_name -> clientpb.BuildBeaconSettings
+	188, // 204: clientpb.BuildProfileDocument.FinalArtifact:type_name -> clientpb.BuildArtifactType
+	204, // 205: clientpb.BuildProfileList.Profiles:type_name -> clientpb.BuildProfileDocument
+	199, // 206: clientpb.BuildProfileExecuteRequest.Provider:type_name -> clientpb.BuildProviderPolicy
+	200, // 207: clientpb.BuildProfileExecuteRequest.Inputs:type_name -> clientpb.BuildInput
+	187, // 208: clientpb.BuildPlanStep.Spec:type_name -> clientpb.BuildSpecRef
+	188, // 209: clientpb.BuildPlanStep.Input:type_name -> clientpb.BuildArtifactType
+	188, // 210: clientpb.BuildPlanStep.Output:type_name -> clientpb.BuildArtifactType
+	196, // 211: clientpb.BuildPlanStep.Options:type_name -> clientpb.BuildOption
+	201, // 212: clientpb.BuildPlan.Request:type_name -> clientpb.BuildRequest
+	209, // 213: clientpb.BuildPlan.Steps:type_name -> clientpb.BuildPlanStep
+	188, // 214: clientpb.BuildPlan.FinalArtifact:type_name -> clientpb.BuildArtifactType
+	188, // 215: clientpb.BuildArtifactMetadata.Type:type_name -> clientpb.BuildArtifactType
+	212, // 216: clientpb.BuildArtifactRevision.Artifact:type_name -> clientpb.BuildArtifactMetadata
+	214, // 217: clientpb.BuildStepSelection.Candidates:type_name -> clientpb.BuildStepCandidate
+	23,  // 218: clientpb.BuildStepProgress.State:type_name -> clientpb.BuildStepState
+	212, // 219: clientpb.BuildStepProgress.Artifact:type_name -> clientpb.BuildArtifactMetadata
+	211, // 220: clientpb.BuildStepProgress.Failure:type_name -> clientpb.BuildFailure
+	215, // 221: clientpb.BuildStepProgress.Selection:type_name -> clientpb.BuildStepSelection
+	24,  // 222: clientpb.BuildRecord.State:type_name -> clientpb.BuildRecordState
+	210, // 223: clientpb.BuildRecord.Plan:type_name -> clientpb.BuildPlan
+	216, // 224: clientpb.BuildRecord.Steps:type_name -> clientpb.BuildStepProgress
+	212, // 225: clientpb.BuildRecord.FinalArtifact:type_name -> clientpb.BuildArtifactMetadata
+	211, // 226: clientpb.BuildRecord.Failure:type_name -> clientpb.BuildFailure
+	213, // 227: clientpb.BuildRecord.FinalHistory:type_name -> clientpb.BuildArtifactRevision
+	236, // 228: clientpb.BuildArtifactResponse.File:type_name -> commonpb.File
+	212, // 229: clientpb.BuildArtifactResponse.Metadata:type_name -> clientpb.BuildArtifactMetadata
+	43,  // 230: clientpb.TrafficEncoderMap.EncodersEntry.value:type_name -> clientpb.TrafficEncoder
+	35,  // 231: clientpb.ImplantBuilds.ConfigsEntry.value:type_name -> clientpb.ImplantConfig
+	177, // 232: clientpb.ImplantBuilds.ResourceIDsEntry.value:type_name -> clientpb.ResourceID
+	187, // 233: clientpb.ImplantBuilds.CoreSpecsEntry.value:type_name -> clientpb.BuildSpecRef
+	99,  // 234: clientpb.WebsiteAddContent.ContentsEntry.value:type_name -> clientpb.WebContent
+	99,  // 235: clientpb.Website.ContentsEntry.value:type_name -> clientpb.WebContent
+	108, // 236: clientpb.Host.ExtensionDataEntry.value:type_name -> clientpb.ExtensionData
+	3,   // 237: clientpb.ShellcodeEncoderArchMap.EncodersEntry.value:type_name -> clientpb.ShellcodeEncoder
+	117, // 238: clientpb.ShellcodeEncoderMap.EncodersEntry.value:type_name -> clientpb.ShellcodeEncoderArchMap
+	239, // [239:239] is the sub-list for method output_type
+	239, // [239:239] is the sub-list for method input_type
+	239, // [239:239] is the sub-list for extension type_name
+	239, // [239:239] is the sub-list for extension extendee
+	0,   // [0:239] is the sub-list for field type_name
 }
 
 func init() { file_clientpb_client_proto_init() }

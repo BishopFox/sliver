@@ -26,10 +26,10 @@ Existing profiles contain one `ImplantConfig`. Remote builders advertise a `sliv
 | --- | --- |
 | Generate RPC and external build dispatch | [`server/rpc/rpc-generate.go`](server/rpc/rpc-generate.go) |
 | Sliver compilation, source rendering, and shellcode conversion | [`server/generate/binaries.go`](server/generate/binaries.go), [`server/generate/donut.go`](server/generate/donut.go) |
-| Embedded Sliver source and dependencies | [`implant/implant.go`](implant/implant.go), [`implant/sliver/`](implant/sliver/) |
+| Embedded Sliver source and dependencies | [`implant/sliver/implant.go`](implant/sliver/implant.go), [`implant/sliver/`](implant/sliver/) |
 | Console generation and profiles | [`client/command/generate/`](client/command/generate/) |
 | Shellcode encoder implementations | [`server/encoders/shellcode/`](server/encoders/shellcode/) |
-| Remote builder registration and execution | [`server/core/builders.go`](server/core/builders.go), [`server/builder/builder.go`](server/builder/builder.go) |
+| Remote builder registration and execution | [`server/core/builders.go`](server/core/builders.go), [`server/build/builder/builder.go`](server/build/builder/builder.go) |
 | Protobuf and persistent models | [`protobuf/clientpb/client.proto`](protobuf/clientpb/client.proto), [`protobuf/rpcpb/services.proto`](protobuf/rpcpb/services.proto), [`server/db/models/implant.go`](server/db/models/implant.go), [`server/db/sql.go`](server/db/sql.go) |
 
 ## Target contracts
@@ -84,7 +84,7 @@ Existing profiles contain one `ImplantConfig`. Remote builders advertise a `sliv
 
 **Exit:** The console can inspect every built-in and registered spec; an offline remote spec remains visible and cannot be selected for a build. Restarting the server preserves administrator and remote snapshots.
 
-**M1 evidence (2026-11-19, local):** `server/buildcatalog` embeds one Sliver core and six transforms; package tests pass for malformed/unknown spec rejection, immutable digest and conflict checks, atomic remote registration, administrator reload, and offline remote snapshots after restart. Catalog RPC tests pass for exact YAML, target/availability filtering, and online/offline remote inventory. The `cores` and `transforms` console commands and server-backed completions compile and their filter tests pass. See the [implementation guide](docs/build-pipeline/m1-m2-implementation.md). No connected live builder or console session was exercised.
+**M1 evidence (2026-11-19, local):** `server/build/catalog` embeds one Sliver core and six transforms; package tests pass for malformed/unknown spec rejection, immutable digest and conflict checks, atomic remote registration, administrator reload, and offline remote snapshots after restart. Catalog RPC tests pass for exact YAML, target/availability filtering, and online/offline remote inventory. The `cores` and `transforms` console commands and server-backed completions compile and their filter tests pass. See the [implementation guide](docs/build-pipeline/m1-m2-implementation.md). No connected live builder or console session was exercised.
 
 ### M2 — Planner and build records
 

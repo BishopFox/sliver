@@ -5,9 +5,9 @@ import (
 	"errors"
 
 	"github.com/bishopfox/sliver/protobuf/clientpb"
-	"github.com/bishopfox/sliver/server/buildcatalog"
-	"github.com/bishopfox/sliver/server/buildcore"
-	"github.com/bishopfox/sliver/server/buildplan"
+	buildcatalog "github.com/bishopfox/sliver/server/build/catalog"
+	buildcore "github.com/bishopfox/sliver/server/build/core"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -41,7 +41,7 @@ func (rpc *Server) ExecuteBuild(ctx context.Context, req *clientpb.BuildRequest)
 		if ctx.Err() != nil {
 			return nil, status.FromContextError(ctx.Err()).Err()
 		}
-		var planErr *buildplan.PlanError
+		var planErr *buildplan.Error
 		if errors.As(err, &planErr) {
 			return nil, buildPlanRPCError(err)
 		}
@@ -55,7 +55,7 @@ func (rpc *Server) ExecuteBuild(ctx context.Context, req *clientpb.BuildRequest)
 
 func (rpc *Server) coreAdapterForPlan(plan buildplan.Plan) (buildcore.Adapter, error) {
 	unsupported := func(detail string) error {
-		return &buildplan.PlanError{Code: buildplan.CodeUnsupportedExecution, Step: "core", Detail: detail}
+		return &buildplan.Error{Code: buildplan.CodeUnsupportedExecution, Step: "core", Detail: detail}
 	}
 	if len(plan.Steps) == 0 || plan.Steps[0].Kind != "core" || plan.Steps[0].Provider != "server" {
 		return nil, unsupported("the selected core provider has no local execution adapter")

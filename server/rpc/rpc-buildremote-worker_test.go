@@ -13,10 +13,10 @@ import (
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/protobuf/commonpb"
 	"github.com/bishopfox/sliver/protobuf/rpcpb"
-	"github.com/bishopfox/sliver/server/buildcatalog"
-	"github.com/bishopfox/sliver/server/builder"
-	"github.com/bishopfox/sliver/server/buildplan"
-	"github.com/bishopfox/sliver/server/buildscheduler"
+	"github.com/bishopfox/sliver/server/build/builder"
+	buildcatalog "github.com/bishopfox/sliver/server/build/catalog"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
+	buildscheduler "github.com/bishopfox/sliver/server/build/scheduler"
 	"google.golang.org/grpc"
 )
 

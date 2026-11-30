@@ -55,7 +55,7 @@ Two coverage-guided Go fuzz targets exercise the dependency parser and Sliver's 
 ```sh
 GOCACHE="$(mktemp -d)" go test -mod=vendor \
   -run='^$' -fuzz='^FuzzSocks5ParseRequest$' -fuzztime=10m \
-  ./implant/sliver/handlers/tunnel_handlers
+  ./implant/sliver/source/handlers/tunnel_handlers
 
 GOCACHE="$(mktemp -d)" go test -mod=vendor \
   -tags=server,osusergo,netgo,go_sqlite \
