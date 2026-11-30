@@ -30,9 +30,9 @@ import (
 	"testing"
 	"time"
 
-	implantCrypto "github.com/bishopfox/sliver/implant/sliver/cryptography"
-	implantEncoders "github.com/bishopfox/sliver/implant/sliver/encoders"
-	"github.com/bishopfox/sliver/implant/sliver/transports/dnsclient"
+	implantCrypto "github.com/bishopfox/sliver/implant/sliver/source/cryptography"
+	implantEncoders "github.com/bishopfox/sliver/implant/sliver/source/encoders"
+	"github.com/bishopfox/sliver/implant/sliver/source/transports/dnsclient"
 	"github.com/bishopfox/sliver/protobuf/dnspb"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
 	"github.com/bishopfox/sliver/server/core"

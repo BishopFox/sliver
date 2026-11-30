@@ -30,15 +30,17 @@ UNIT_ONLY=0
 GENERATE_ONLY=0
 GENERATE_RUN=""
 OFFLINE_BUILD_PIPELINE=0
+PROFILE_YAML_ONLY=0
 
 usage() {
 	cat <<'EOF'
-Usage: ./go-tests.sh [--skip-generate | --unit-only | --generate-only | --offline-build-pipeline] [--run REGEX]
+Usage: ./go-tests.sh [--skip-generate | --unit-only | --generate-only | --offline-build-pipeline | --profile-yaml] [--run REGEX]
 
   --skip-generate  Skip implant compilation tests.
   --unit-only      Skip implant compilation and C2 end-to-end tests.
   --generate-only  Run tagged server/generate tests and live core RPC build tests.
   --offline-build-pipeline  Run focused catalog, planner, adapter, RPC, and console unit tests without generated compiler assets.
+  --profile-yaml   Run only the embedded build profile YAML tests.
   --run REGEX      Select tagged generation tests by Go test name regex; requires --generate-only.
   --help          Show this help.
 EOF
@@ -59,6 +61,10 @@ while [ "$#" -gt 0 ]; do
 	--offline-build-pipeline)
 		OFFLINE_BUILD_PIPELINE=1
 		UNIT_ONLY=1
+		SKIP_GENERATE=1
+		;;
+	--profile-yaml)
+		PROFILE_YAML_ONLY=1
 		SKIP_GENERATE=1
 		;;
 	--run)
@@ -90,7 +96,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 if [ "$GENERATE_ONLY" -eq 1 ] && [ "$SKIP_GENERATE" -eq 1 ]; then
-	echo "--generate-only cannot be combined with --skip-generate or --unit-only" >&2
+	echo "--generate-only cannot be combined with --skip-generate, --unit-only, --offline-build-pipeline, or --profile-yaml" >&2
 	exit 2
 fi
 if [ "$OFFLINE_BUILD_PIPELINE" -eq 1 ] && [ -n "$GENERATE_RUN" ]; then
@@ -107,6 +113,10 @@ echo "WARNING: Running unit tests on slow systems can take a LONG time"
 echo "         Recommended to only run on 16+ CPU cores and 32Gb+ RAM"
 echo "----------------------------------------------------------------"
 TAGS=osusergo,netgo,go_sqlite
+
+# The server package embeds this generated archive, including during offline
+# unit tests. Prepare it before the isolated test home hides the Cargo cache.
+env -u GOOS -u GOARCH "$HOST_GO" run -mod=vendor ./util/cmd/vendor-archive || exit 1
 
 TEST_TMP_ROOT="$(mktemp -d)"
 if [ ! -d "$TEST_TMP_ROOT" ]; then
@@ -148,6 +158,11 @@ trap cleanup EXIT INT TERM
 export SLIVER_ROOT_DIR="$TEST_TMP_ROOT/sliver"
 export SLIVER_CLIENT_DIR="$TEST_TMP_ROOT/sliver-client"
 export SLIVER_CLIENT_ROOT_DIR="$SLIVER_CLIENT_DIR" # legacy compatibility
+# rustup normally locates the installed toolchains relative to HOME. Keep
+# those visible while isolating Cargo's cache and the rest of the test home.
+if [ -z "${RUSTUP_HOME:-}" ] && [ -n "${HOME:-}" ] && [ -d "$HOME/.rustup/toolchains" ]; then
+	export RUSTUP_HOME="$HOME/.rustup"
+fi
 export HOME="$TEST_TMP_ROOT/home"
 export XDG_CONFIG_HOME="$TEST_TMP_ROOT/xdg-config"
 export XDG_CACHE_HOME="$TEST_TMP_ROOT/xdg-cache"
@@ -257,13 +272,18 @@ run_generate_tests() {
 		# Keep test selection out of GOFLAGS, which implant compiler children inherit.
 		generate_test_cmd+=(-run "$GENERATE_RUN" -count=1 -v)
 	fi
-	generate_test_cmd+=(./server/generate)
 	run_test_cmd "./server/generate" \
-		env GOMAXPROCS="$generate_gomaxprocs" "${generate_test_cmd[@]}" || return 1
+		env GOMAXPROCS="$generate_gomaxprocs" "${generate_test_cmd[@]}" ./server/generate || return 1
+	if [ "$GENERATE_ONLY" -eq 0 ]; then
+		# The ordinary package pass already ran the untagged catalog test.
+		generate_test_cmd+=(-skip '^TestZergCatalogBuildMatrix$')
+	fi
+	run_test_cmd "./server/generate/zergbuild" \
+		env GOMAXPROCS="$generate_gomaxprocs" "${generate_test_cmd[@]}" ./server/generate/zergbuild || return 1
 
 	# Keep real RPC builds in the generation gate without running the whole
 	# RPC package again. Respect --run when selecting focused cases.
-	local rpc_generate_tests=(TestExecuteBuildSliverNativeExecutable TestGenerateRetainedWorkspace TestOnDemandShellcodeBuildRecord TestM4GenerateShellcodeFinalParity TestM4GenerateStageFinalParity TestGenerateSpoofMetadataAppliesPETimestampOverBufnet TestM6AuthoredProfileBuildFreezesSnapshot TestM6MigratedProfileBuildPreservesLegacyConfig TestM7MinimalCoreAdvertisedTargets TestM7MinimalCoreLiveMTLSPing TestM7RemoteMinimalCoreLiveWorker TestM7RemoteMinimalCoreSeparateProcessWorker)
+	local rpc_generate_tests=(TestExecuteBuildSliverNativeExecutable TestGenerateRetainedWorkspace TestGenerateLegacySliverObfuscatedDarwinRetainsWorkspace TestGenerateSelectedRustCoreRetainsWorkspace TestOnDemandShellcodeBuildRecord TestM4GenerateShellcodeFinalParity TestM4GenerateStageFinalParity TestGenerateSpoofMetadataAppliesPETimestampOverBufnet TestM6AuthoredProfileBuildFreezesSnapshot TestM6MigratedProfileBuildPreservesLegacyConfig TestM7MinimalCoreAdvertisedTargets TestM7MinimalCoreLiveMTLSPing TestM7MinimalCoreLiveMTLSBeaconPing TestM7RemoteMinimalCoreLiveWorker TestM7RemoteMinimalCoreSeparateProcessWorker)
 	local rpc_test_cmd=(
 		"$HOST_GO" test -vet=off -timeout 30m
 		-p "$generate_go_p" -parallel "$generate_test_parallel"
@@ -282,31 +302,39 @@ run_generate_tests() {
 	done
 }
 
+if [ "$PROFILE_YAML_ONLY" -eq 1 ]; then
+	run_test_cmd "./server/build/profile (embedded YAML)" \
+		"$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/build/profile -run '^TestDefaultZergProfileFollowsCatalogAndTarget$' -count=1 || exit 1
+	exit 0
+fi
+
 if [ "$OFFLINE_BUILD_PIPELINE" -eq 1 ]; then
 	echo "Running focused build-pipeline unit tests with sliver_lint assets; compiler assets are not unpacked"
-	run_test_cmd "./server/buildcatalog" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/buildcatalog || exit 1
-	run_test_cmd "./server/buildplan" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/buildplan || exit 1
-	run_test_cmd "./server/buildprofile" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/buildprofile || exit 1
-	run_test_cmd "./server/buildscheduler" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/buildscheduler || exit 1
+	run_test_cmd "./server/build/catalog" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/build/catalog || exit 1
+	run_test_cmd "./server/build/plan" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/build/plan || exit 1
+	run_test_cmd "./server/build/profile" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/build/profile || exit 1
+	run_test_cmd "./server/build/scheduler" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/build/scheduler || exit 1
 	run_test_cmd "./server/core (builder registration)" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/core -run 'TestRemoveBuilderIfCurrentPreservesReplacement' -count=1 || exit 1
 	run_test_cmd "./server/db (profile retention)" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/db -run 'TestDeleteProfilePreservesCompletedBuildReferences' -count=1 || exit 1
-	run_test_cmd "./server/builder" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/builder || exit 1
-	run_test_cmd "./server/buildcore" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/buildcore || exit 1
-	run_test_cmd "./server/buildcore/minimal" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/buildcore/minimal || exit 1
-	run_test_cmd "./server/buildcore/workspace" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/buildcore/workspace || exit 1
-	run_test_cmd "./server/buildcore/magebuild" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/buildcore/magebuild || exit 1
-	run_test_cmd "./server/buildcore/artifactaccept" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/buildcore/artifactaccept || exit 1
-	run_test_cmd "./server/buildtransform" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/buildtransform || exit 1
-	run_test_cmd "./server/buildcompiler" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/buildcompiler || exit 1
+	run_test_cmd "./server/build/builder" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/build/builder || exit 1
+	run_test_cmd "./server/build/core" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/build/core || exit 1
+	run_test_cmd "./server/build/core/minimal" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/build/core/minimal || exit 1
+	run_test_cmd "./server/build/core/workspace" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/build/core/workspace || exit 1
+	run_test_cmd "./server/build/core/magebuild" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/build/core/magebuild || exit 1
+	run_test_cmd "./server/build/core/artifactaccept" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/build/core/artifactaccept || exit 1
+	run_test_cmd "./server/build/transform" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/build/transform || exit 1
+	run_test_cmd "./server/build/compiler" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/build/compiler || exit 1
 	run_test_cmd "./server/gogo" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/gogo || exit 1
+	run_test_cmd "./server/gogo/goname (import relocation)" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/gogo/goname || exit 1
 	run_test_cmd "./server/assets (source and archive safety)" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/assets -run 'Test(SetupGoPathCopiesTransportTiming|ServerArchive|Archive)' -count=1 || exit 1
 	run_test_cmd "./server/generate (core adapter, save, and retained script)" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/generate -run 'Test(SliverCoreAdapter|ImplantBuildSave|WriteRetainedBuildScript)' -count=1 || exit 1
+	run_test_cmd "./server/generate/zergbuild (catalog matrix)" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/generate/zergbuild -run '^TestZergCatalogBuildMatrix$' -count=1 || exit 1
 	run_test_cmd "./server/transport (build permissions and audit)" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/transport -run 'TestBuild' -count=1 || exit 1
 	run_test_cmd "./server/rpc (build pipeline)" "$HOST_GO" test -vet=off -tags="server,$TAGS,sliver_lint" ./server/rpc -run 'Test(BuildCatalogRPC|BuildProfile|M6|M7|ServerProfileConsumer|SliverAdapterConfigFromPlan|BuildRecordRPC|LegacyBuildRequest|LegacyStage|LegacyMetadata|BuildInputs|ResolvedPipeline|RecordCoreBuild|CoreAdapterForPlan|RegisteredCoreAdapter|BuilderRegister|PlanBuild|StepBuilder|AssignedStep|TwoBuilder|RemotePreparedSliver|ImplantBuildsReportsRecordedCore|ImplantBuildsWithoutRecordStore|OnDemandShellcodeConfigAndName|GetSystemRejectsInvalidNamedBuild)' -count=1 || exit 1
 	run_test_cmd "./test/e2e/coverage (RPC disposition)" "$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./test/e2e/coverage -run 'TestRPCDispositionRegistryMatchesGeneratedSliverRPC' -count=1 || exit 1
 	run_test_cmd "./client/command/buildcatalog" "$HOST_GO" test -tags="client,$TAGS,sliver_lint" ./client/command/buildcatalog || exit 1
 	run_test_cmd "./client/command/builders" "$HOST_GO" test -tags="client,$TAGS,sliver_lint" ./client/command/builders || exit 1
-	run_test_cmd "./client/command/generate (build plan and profiles)" "$HOST_GO" test -tags="client,$TAGS,sliver_lint" ./client/command/generate -run 'Test(SelectOutputFormat|PlanRequestFromFlags|ProfileInputs|ProfileInputBounds|ProfileOverrides|ProfileExportFileNamePortableAtNameLimit|AuthoredProfileStageFlags|ProfileYAMLReadBound|ProfileCommandsRegistered|ProfileInfoMigrationDiagnostic|NewProfileAuthoredYAMLGuard|SaveLocationPaths|SaveLocationRejectsUnsafeArtifactName|GenerateOldServerCompatibility|GenerateRejectsUnsafeServerArtifactName|GenerateCleanupFlagSpaceFormAndRouting|GenerateWorkspaceRetention|ImplantsTableShowsRecordedCore|ExternalBuilderFlagUsesAssignedStepPlan|AssignedStepCompatibilityRejectsUnrepresentedSettings|RemoteBuildSkipsLocalCompilerCheck|RemoteBuildCarriesSelectedShellcodeEncoder|VerifiedRemoteStepArtifactRejectsMismatchedHandoff|GetProfileDefinitionOrLegacy)' -count=1 || exit 1
+	run_test_cmd "./client/command/generate (build plan and profiles)" "$HOST_GO" test -tags="client,$TAGS,sliver_lint" ./client/command/generate -run 'Test(SelectOutputFormat|PlanRequestFromFlags|ProfileInputs|ProfileInputBounds|ProfileOverrides|ProfileExportFileNamePortableAtNameLimit|AuthoredProfileStageFlags|ProfileYAMLReadBound|ProfileCommandsRegistered|ProfileInfoMigrationDiagnostic|NewProfileAuthoredYAMLGuard|SaveLocationPaths|SaveLocationRejectsUnsafeArtifactName|GenerateOldServerCompatibility|GenerateRejectsUnsafeServerArtifactName|GenerateCleanupFlagSpaceFormAndRouting|GenerateWorkspaceRetention|Generate(CoreFlagRegistered|SelectsRustCoreAndRetainsWorkspace|SelectedCore|DefaultCoreKeepsLegacyRequest|PlanUsesSelectedCore)|ImplantsTableShowsRecordedCore|ExternalBuilderFlagUsesAssignedStepPlan|AssignedStepCompatibilityRejectsUnrepresentedSettings|RemoteBuildSkipsLocalCompilerCheck|RemoteBuildCarriesSelectedShellcodeEncoder|VerifiedRemoteStepArtifactRejectsMismatchedHandoff|GetProfileDefinitionOrLegacy)' -count=1 || exit 1
 	run_test_cmd "./client/command/jobs (profile stage)" "$HOST_GO" test -tags="client,$TAGS,sliver_lint" ./client/command/jobs -run 'Test(StageListenerProfileFinalArtifactPolicy|StageListenerLegacyProfileFallback|TCPStageListenerFramesFinalPayloadBytes)' -count=1 || exit 1
 	run_test_cmd "./client/command/exec (profile psexec)" "$HOST_GO" test -tags="client,$TAGS,sliver_lint" ./client/command/exec -run 'TestPsExec(ProfileFinalArtifactPolicy|LegacyProfileFallback)' -count=1 || exit 1
 	run_test_cmd "./util (portable artifact names)" "$HOST_GO" test -tags="$TAGS,sliver_lint" ./util -run 'TestValidPortableFileName' -count=1 || exit 1

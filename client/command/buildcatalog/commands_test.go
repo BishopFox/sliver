@@ -2,6 +2,7 @@ package buildcatalog
 
 import (
 	"context"
+	"encoding/csv"
 	"slices"
 	"strings"
 	"testing"
@@ -43,8 +44,8 @@ func TestCatalogInfoConsoleCompletion(t *testing.T) {
 			command: "cores",
 			kind:    clientpb.BuildSpecKind_BUILD_SPEC_CORE,
 			prefix:  "builtin/",
-			names:   []string{"fixture/minimal-sliver-v1", "builtin/sliver", "builtin/sliver"},
-			want:    []string{"builtin/sliver"},
+			names:   []string{"builtin/zerg", "builtin/sliver", "builtin/sliver"},
+			want:    []string{"builtin/sliver", "builtin/zerg"},
 		},
 		{
 			command: "transforms",
@@ -156,7 +157,7 @@ func TestCatalogDigestColumnRendering(t *testing.T) {
 	}
 	for _, showDigests := range []bool{false, true} {
 		tw := table.NewWriter()
-		appendSpecTable(tw, []*clientpb.BuildSpec{spec}, showDigests)
+		appendSpecTable(tw, []*clientpb.BuildSpec{spec}, clientpb.BuildSpecKind_BUILD_SPEC_CORE, showDigests)
 		output := tw.RenderCSV()
 		if got := strings.Contains(output, digest); got != showDigests {
 			t.Fatalf("digest visible=%t with showDigests=%t: %q", got, showDigests, output)
@@ -170,5 +171,41 @@ func TestCatalogDigestColumnRendering(t *testing.T) {
 				t.Fatalf("other column %q missing with showDigests=%t: %q", want, showDigests, output)
 			}
 		}
+	}
+}
+
+func TestCatalogCoreToolchainColumn(t *testing.T) {
+	spec := &clientpb.BuildSpec{
+		Ref: &clientpb.BuildSpecRef{Name: "fixture/multi-toolchain", Version: "1"},
+		Capabilities: []*clientpb.BuildSpecCapability{
+			{ToolchainDriver: "rust"}, {ToolchainDriver: "go"}, {ToolchainDriver: "rust"},
+		},
+	}
+	for _, test := range []struct {
+		name       string
+		kind       clientpb.BuildSpecKind
+		toolchains string
+	}{
+		{name: "cores", kind: clientpb.BuildSpecKind_BUILD_SPEC_CORE, toolchains: "go, rust"},
+		{name: "transforms", kind: clientpb.BuildSpecKind_BUILD_SPEC_TRANSFORM},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			tw := table.NewWriter()
+			appendSpecTable(tw, []*clientpb.BuildSpec{spec}, test.kind, false)
+			records, err := csv.NewReader(strings.NewReader(tw.RenderCSV())).ReadAll()
+			if err != nil || len(records) != 2 {
+				t.Fatalf("rendered table = %q, error = %v", tw.RenderCSV(), err)
+			}
+			column := slices.Index(records[0], "Toolchain")
+			if test.kind == clientpb.BuildSpecKind_BUILD_SPEC_TRANSFORM {
+				if column != -1 {
+					t.Fatalf("transform table unexpectedly has toolchain column: %q", tw.RenderCSV())
+				}
+				return
+			}
+			if column == -1 || records[1][column] != test.toolchains {
+				t.Fatalf("core toolchains = %q, want %q", tw.RenderCSV(), test.toolchains)
+			}
+		})
 	}
 }

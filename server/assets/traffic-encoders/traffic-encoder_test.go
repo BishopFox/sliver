@@ -35,7 +35,7 @@ import (
 	"testing"
 	"time"
 
-	implantEncoders "github.com/bishopfox/sliver/implant/sliver/encoders/traffic"
+	implantEncoders "github.com/bishopfox/sliver/implant/sliver/source/encoders/traffic"
 	serverEncoders "github.com/bishopfox/sliver/util/encoders/traffic"
 )
 

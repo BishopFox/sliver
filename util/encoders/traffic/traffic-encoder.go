@@ -25,7 +25,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/bishopfox/sliver/implant/sliver/wasmnet"
+	"github.com/bishopfox/sliver/implant/sliver/source/wasmnet"
 	"github.com/tetratelabs/wazero"
 	"github.com/tetratelabs/wazero/api"
 )

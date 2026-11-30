@@ -16,12 +16,12 @@ import (
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/protobuf/commonpb"
 	"github.com/bishopfox/sliver/server/assets"
-	"github.com/bishopfox/sliver/server/buildcompiler"
-	"github.com/bishopfox/sliver/server/buildcore"
-	"github.com/bishopfox/sliver/server/buildcore/artifactaccept"
-	"github.com/bishopfox/sliver/server/buildcore/magebuild"
-	"github.com/bishopfox/sliver/server/buildcore/workspace"
-	"github.com/bishopfox/sliver/server/buildplan"
+	buildcompiler "github.com/bishopfox/sliver/server/build/compiler"
+	buildcore "github.com/bishopfox/sliver/server/build/core"
+	"github.com/bishopfox/sliver/server/build/core/artifactaccept"
+	"github.com/bishopfox/sliver/server/build/core/magebuild"
+	"github.com/bishopfox/sliver/server/build/core/workspace"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
 	"github.com/bishopfox/sliver/server/codenames"
 	"github.com/bishopfox/sliver/server/db"
 	"github.com/bishopfox/sliver/server/db/models"
@@ -292,7 +292,7 @@ func includeSliverC2(config *clientpb.ImplantConfig) {
 //nolint:gocyclo // Keep compatibility checks adjacent to the fields they translate.
 func (SliverCoreAdapter) ConfigFromPlan(plan buildplan.Plan) (*clientpb.ImplantConfig, error) {
 	unsupported := func(step, detail string) error {
-		return &buildplan.PlanError{Code: buildplan.CodeUnsupportedExecution, Step: step, Detail: detail}
+		return &buildplan.Error{Code: buildplan.CodeUnsupportedExecution, Step: step, Detail: detail}
 	}
 	if len(plan.Steps) == 0 || plan.Steps[0].Kind != "core" || plan.Steps[0].Spec.Name != "builtin/sliver" {
 		return nil, unsupported("core", "the selected core or provider has no installed Sliver adapter")
@@ -386,7 +386,7 @@ func (SliverCoreAdapter) ConfigFromPlan(plan buildplan.Plan) (*clientpb.ImplantC
 	for index, endpoint := range plan.Request.C2 {
 		address, err := sliverEndpointURL(endpoint)
 		if err != nil {
-			return nil, &buildplan.PlanError{Code: buildplan.CodeInvalidRequest, Detail: err.Error()}
+			return nil, &buildplan.Error{Code: buildplan.CodeInvalidRequest, Detail: err.Error()}
 		}
 		config.C2 = append(config.C2, &clientpb.ImplantC2{URL: address, Priority: uint32(index)})
 	}

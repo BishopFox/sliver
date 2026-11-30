@@ -9,10 +9,10 @@ import (
 
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/server/assets"
-	"github.com/bishopfox/sliver/server/buildcore"
-	"github.com/bishopfox/sliver/server/buildcore/artifactaccept"
-	"github.com/bishopfox/sliver/server/buildcore/workspace"
-	"github.com/bishopfox/sliver/server/buildplan"
+	buildcore "github.com/bishopfox/sliver/server/build/core"
+	"github.com/bishopfox/sliver/server/build/core/artifactaccept"
+	"github.com/bishopfox/sliver/server/build/core/workspace"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
 )
 
 // CompilePreparedSliverCore executes only the assigned core step. The server

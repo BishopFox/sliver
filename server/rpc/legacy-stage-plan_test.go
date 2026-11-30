@@ -7,9 +7,9 @@ import (
 	"testing"
 
 	"github.com/bishopfox/sliver/protobuf/clientpb"
-	"github.com/bishopfox/sliver/server/buildcatalog"
-	"github.com/bishopfox/sliver/server/buildplan"
-	"github.com/bishopfox/sliver/server/buildtransform"
+	buildcatalog "github.com/bishopfox/sliver/server/build/catalog"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
+	buildtransform "github.com/bishopfox/sliver/server/build/transform"
 )
 
 func TestLegacyStageRequestResolvesPinnedShellcodeCore(t *testing.T) {

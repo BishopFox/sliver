@@ -5,15 +5,17 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/protobuf/commonpb"
-	"github.com/bishopfox/sliver/server/buildcatalog"
-	"github.com/bishopfox/sliver/server/buildplan"
-	"github.com/bishopfox/sliver/server/buildprofile"
+	buildcatalog "github.com/bishopfox/sliver/server/build/catalog"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
+	buildprofile "github.com/bishopfox/sliver/server/build/profile"
 	"github.com/bishopfox/sliver/server/db"
 	"github.com/bishopfox/sliver/server/db/models"
 	"github.com/bishopfox/sliver/server/generate"
@@ -51,6 +53,94 @@ func m6TestProfile(t *testing.T, rpc *Server, name, goos, goarch string) buildpr
 		CoreOptions: []buildplan.Option{}, Transforms: []buildplan.TransformRequest{},
 		FinalOutput: buildprofile.FinalOutput{Format: "exe", Artifact: buildprofile.ArtifactFromPlan(plan.FinalArtifact)},
 		Provider:    buildprofile.Provider{Policy: "automatic"},
+	}
+}
+
+func TestBuildProfileRPCShipsZergProfile(t *testing.T) {
+	t.Setenv("SLIVER_ROOT_DIR", t.TempDir())
+	rpc := &Server{}
+	got, err := rpc.GetBuildProfile(t.Context(), &clientpb.BuildProfileRef{Name: buildprofile.DefaultZergProfileName})
+	if err != nil || got == nil || got.Name != buildprofile.DefaultZergProfileName {
+		t.Fatalf("get shipped Rust profile without importing it: %+v, %v", got, err)
+	}
+	list, err := rpc.ListBuildProfiles(t.Context(), &commonpb.Empty{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var shipped *clientpb.BuildProfileDocument
+	for _, document := range list.Profiles {
+		if document.Name == buildprofile.DefaultZergProfileName {
+			shipped = document
+			break
+		}
+	}
+	if shipped == nil || shipped.Migrated {
+		t.Fatalf("default Rust profile missing: %+v", list.Profiles)
+	}
+	profile, err := buildprofile.Parse([]byte(shipped.YAML))
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkShippedProfileMatchesCatalog(t, rpc, profile)
+	if _, err := rpc.DeleteBuildProfile(t.Context(), &clientpb.BuildProfileRef{Name: profile.Metadata.Name}); err != nil {
+		t.Fatal(err)
+	}
+	list, err = rpc.ListBuildProfiles(t.Context(), &commonpb.Empty{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, document := range list.Profiles {
+		if document.Name == profile.Metadata.Name {
+			t.Fatalf("deleted default Rust profile was reseeded: %+v", document)
+		}
+	}
+}
+
+func checkShippedProfileMatchesCatalog(t *testing.T, rpc *Server, profile buildprofile.Profile) {
+	t.Helper()
+	catalog, err := rpc.buildCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	core, err := catalog.Get(buildcatalog.Reference{Name: "builtin/zerg", Version: "2.2.0"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := buildprofile.DefaultZergProfile(core, buildplan.Target{OS: runtime.GOOS, Arch: runtime.GOARCH})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if profile.Target != want.Target || profile.Core != want.Core || !reflect.DeepEqual(profile.CoreOutput, want.CoreOutput) {
+		t.Fatalf("default Rust profile differs from shipped core: %+v", profile)
+	}
+}
+
+func TestBuildProfileRPCExecuteSeedsZergProfile(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("SLIVER_ROOT_DIR", root)
+	name := buildprofile.DefaultZergProfileName
+	store, err := buildprofile.OpenStore(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Get(name); !errors.Is(err, buildprofile.ErrNotFound) {
+		t.Fatalf("profile already seeded before execute: %v", err)
+	}
+	rpc := &Server{}
+	record, err := rpc.ExecuteProfileBuild(t.Context(), &clientpb.BuildProfileExecuteRequest{
+		Name: name, ShellcodeEncoder: "xor",
+		Provider: &clientpb.BuildProviderPolicy{Mode: "pinned", Builder: "no-builder-for-rejected-request"},
+	})
+	if record != nil || status.Code(err) != codes.InvalidArgument ||
+		status.Convert(err).Message() != "shellcode encoder override requires shellcode or stage final output" {
+		t.Fatalf("execute did not resolve shipped Rust profile before validating the encoder: %v", err)
+	}
+	store, err = buildprofile.OpenStore(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if seeded, err := store.Get(name); err != nil || seeded.Migrated || seeded.Profile.Metadata.Name != name {
+		t.Fatalf("execute did not persist the shipped Rust profile: %+v, %v", seeded, err)
 	}
 }
 

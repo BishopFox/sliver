@@ -45,6 +45,17 @@ func GenerateBeaconCmd(cmd *cobra.Command, con *console.SliverClient, args []str
 			return
 		}
 	}
+	core, err := selectedGenerateCore(cmd)
+	if err != nil {
+		con.PrintErrorf("%s\n", err)
+		return
+	}
+	if core != "builtin/sliver" {
+		if err := generateWithCore(cmd, con, true, retainWorkspace); err != nil {
+			con.PrintErrorf("%s\n", err)
+		}
+		return
+	}
 	name, config := parseCompileFlags(cmd, con)
 	if config == nil {
 		return

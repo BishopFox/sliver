@@ -46,6 +46,13 @@ func planRequestFromFlags(cmd *cobra.Command, beacon bool) (*clientpb.BuildReque
 	if cmd == nil {
 		return nil, errors.New("missing generate command")
 	}
+	core, err := selectedGenerateCore(cmd)
+	if err != nil {
+		return nil, err
+	}
+	if core != "builtin/sliver" && cmd.Flags().Changed(spoofMetadataFlagName) {
+		return nil, errors.New("--spoof-metadata is not supported with --core")
+	}
 	name, _ := cmd.Flags().GetString("name")
 	name = strings.ToLower(name)
 	if name != "" {
@@ -56,7 +63,7 @@ func planRequestFromFlags(cmd *cobra.Command, beacon bool) (*clientpb.BuildReque
 	goos, _ := cmd.Flags().GetString("os")
 	goarch, _ := cmd.Flags().GetString("arch")
 	goos, goarch = previewTarget(goos, goarch)
-	if !SupportedCompilerTargets[goos+"/"+goarch] {
+	if core == "builtin/sliver" && !SupportedCompilerTargets[goos+"/"+goarch] {
 		return nil, fmt.Errorf("no core capability for target %s/%s", goos, goarch)
 	}
 	format, _ := cmd.Flags().GetString("format")
@@ -129,19 +136,47 @@ func planRequestFromFlags(cmd *cobra.Command, beacon bool) (*clientpb.BuildReque
 	if builderName != "" {
 		providerMode = "pinned"
 	}
-	return &clientpb.BuildRequest{
+	if core != "builtin/sliver" && providerMode == "automatic" {
+		providerMode = "pinned"
+		builderName = "server"
+	}
+	request := &clientpb.BuildRequest{
 		Name:             name,
 		Target:           &clientpb.BuildTarget{GOOS: goos, GOARCH: goarch},
 		Mode:             mode,
 		C2:               c2,
 		IncludeProtocols: previewIncludedProtocols(cmd),
 		Format:           format,
-		Core:             &clientpb.BuildSpecRef{Name: "builtin/sliver"},
+		Core:             &clientpb.BuildSpecRef{Name: core},
 		CoreOptions:      coreOptions,
 		Transforms:       transforms,
 		Provider:         &clientpb.BuildProviderPolicy{Mode: providerMode, Builder: builderName},
 		BeaconSettings:   beaconSettings,
-	}, nil
+	}
+	if core != "builtin/sliver" {
+		if err := selectedCoreFlagCompatibility(cmd, request); err != nil {
+			return nil, err
+		}
+	}
+	return request, nil
+}
+
+func selectedGenerateCore(cmd *cobra.Command) (string, error) {
+	if cmd == nil {
+		return "", errors.New("missing generate command")
+	}
+	if cmd.Flags().Lookup("core") == nil {
+		return "builtin/sliver", nil
+	}
+	core, err := cmd.Flags().GetString("core")
+	if err != nil {
+		return "", fmt.Errorf("read --core: %w", err)
+	}
+	core = strings.TrimSpace(core)
+	if core == "" {
+		return "", errors.New("--core cannot be empty")
+	}
+	return core, nil
 }
 
 func previewMetadataTransform(metadata *clientpb.SpoofMetadataConfig) (*clientpb.BuildTransformRequest, error) {

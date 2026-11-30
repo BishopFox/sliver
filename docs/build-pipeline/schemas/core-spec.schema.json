@@ -115,6 +115,14 @@
             }
           },
           {
+            "if": { "properties": { "toolchain": { "properties": { "driver": { "const": "rust" } } } } },
+            "then": {
+              "properties": {
+                "output": { "properties": { "artifact": { "not": { "required": ["goBuildMode"] } } } }
+              }
+            }
+          },
+          {
             "if": { "properties": { "output": { "properties": { "operatorFormats": { "contains": { "const": "exe" } } } } } },
             "then": { "properties": { "output": { "properties": { "artifact": { "properties": { "kind": { "const": "executable" } } } } } } }
           },

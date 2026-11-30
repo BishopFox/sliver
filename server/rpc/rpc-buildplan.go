@@ -13,9 +13,9 @@ import (
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/protobuf/commonpb"
 	"github.com/bishopfox/sliver/server/assets"
-	"github.com/bishopfox/sliver/server/buildcatalog"
-	"github.com/bishopfox/sliver/server/buildcore"
-	"github.com/bishopfox/sliver/server/buildplan"
+	buildcatalog "github.com/bishopfox/sliver/server/build/catalog"
+	buildcore "github.com/bishopfox/sliver/server/build/core"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
 	"github.com/bishopfox/sliver/server/core"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -117,7 +117,7 @@ func (rpc *Server) PlanBuild(ctx context.Context, req *clientpb.BuildRequest) (*
 }
 
 func buildPlanRPCError(err error) error {
-	var planError *buildplan.PlanError
+	var planError *buildplan.Error
 	if errors.As(err, &planError) {
 		switch planError.Code {
 		case buildplan.CodeInvalidRequest:

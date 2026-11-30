@@ -23,7 +23,7 @@ import (
 	"fmt"
 	"testing"
 
-	implantEncoders "github.com/bishopfox/sliver/implant/sliver/encoders"
+	implantEncoders "github.com/bishopfox/sliver/implant/sliver/source/encoders"
 	util "github.com/bishopfox/sliver/util/encoders"
 )
 

@@ -24,10 +24,10 @@ import (
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/protobuf/rpcpb"
 	"github.com/bishopfox/sliver/server/assets"
-	"github.com/bishopfox/sliver/server/buildcatalog"
-	"github.com/bishopfox/sliver/server/builder"
-	"github.com/bishopfox/sliver/server/buildplan"
-	"github.com/bishopfox/sliver/server/buildscheduler"
+	"github.com/bishopfox/sliver/server/build/builder"
+	buildcatalog "github.com/bishopfox/sliver/server/build/catalog"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
+	buildscheduler "github.com/bishopfox/sliver/server/build/scheduler"
 	"github.com/bishopfox/sliver/server/certs"
 	"github.com/bishopfox/sliver/server/db"
 	"google.golang.org/grpc"
@@ -65,6 +65,7 @@ func TestM7RemoteMinimalCoreSeparateProcessWorker(t *testing.T) {
 		runtime.GOOS == "linux" && runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64" {
 		t.Skip("minimal core fixture does not support this native target")
 	}
+	requireM7RustToolchain(t)
 	setupGenerateSpoofTest(t)
 	port := startM7MinimalCoreLoopbackMTLS(t)
 	rpc := &Server{}
@@ -175,7 +176,7 @@ func TestM7RemoteMinimalCoreSeparateProcessWorker(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	snapshot, err := catalog.Get(buildcatalog.Reference{Name: "fixture/minimal-sliver-v1"})
+	snapshot, err := catalog.Get(buildcatalog.Reference{Name: "builtin/zerg"})
 	if err != nil || snapshot.Core == nil {
 		t.Fatalf("installed minimal core spec is missing: %v", err)
 	}
@@ -197,8 +198,10 @@ func TestM7RemoteMinimalCoreSeparateProcessWorker(t *testing.T) {
 			}
 		}
 	}
-	if artifact.Kind != "executable" || toolchain.Driver == "" {
-		t.Fatalf("minimal core does not advertise native executable for %s/%s", target.OS, target.Arch)
+	if artifact.Kind != "executable" || artifact.GoBuildMode != "" ||
+		toolchain.Driver != "rust" || !slices.Equal(toolchain.Requirements, []string{"cargo", "rustc"}) {
+		t.Fatalf("minimal core does not advertise a Rust executable for %s/%s: artifact=%+v toolchain=%+v",
+			target.OS, target.Arch, artifact, toolchain)
 	}
 	ref := buildplan.Reference{Name: snapshot.Reference.Name, Version: snapshot.Reference.Version, Digest: snapshot.Reference.Digest}
 	requirement := buildscheduler.Requirement{Spec: ref, Target: target, Output: artifact,
@@ -235,6 +238,8 @@ func TestM7RemoteMinimalCoreSeparateProcessWorker(t *testing.T) {
 	}
 	if record == nil || record.State != clientpb.BuildRecordState_BUILD_RECORD_SUCCEEDED || record.Plan == nil || record.FinalArtifact == nil ||
 		len(record.Plan.Steps) != 1 || record.Plan.Steps[0].Provider != workerName || record.Plan.Steps[0].Spec == nil ||
+		record.Plan.Steps[0].Toolchain != "rust" ||
+		!slices.Equal(record.Plan.Steps[0].ToolchainRequirements, []string{"cargo", "rustc"}) ||
 		record.Plan.Steps[0].Spec.Name != ref.Name || record.Plan.Steps[0].Spec.Version != ref.Version ||
 		record.Plan.Steps[0].Spec.Digest != ref.Digest || len(record.Steps) != 1 ||
 		record.Steps[0].Selection == nil || record.Steps[0].Selection.Builder != workerName {

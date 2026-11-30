@@ -11,8 +11,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/bishopfox/sliver/server/buildplan"
-	"github.com/bishopfox/sliver/server/buildtransform"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
+	buildtransform "github.com/bishopfox/sliver/server/build/transform"
 )
 
 //nolint:gocyclo // Every step's observed artifact and the resulting final bytes come from one execution.

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -15,10 +16,10 @@ import (
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/protobuf/commonpb"
 	"github.com/bishopfox/sliver/server/assets"
-	"github.com/bishopfox/sliver/server/buildcatalog"
-	"github.com/bishopfox/sliver/server/buildcore"
-	"github.com/bishopfox/sliver/server/buildplan"
-	"github.com/bishopfox/sliver/server/buildprofile"
+	buildcatalog "github.com/bishopfox/sliver/server/build/catalog"
+	buildcore "github.com/bishopfox/sliver/server/build/core"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
+	buildprofile "github.com/bishopfox/sliver/server/build/profile"
 	"github.com/bishopfox/sliver/server/codenames"
 	"github.com/bishopfox/sliver/server/db"
 	"github.com/bishopfox/sliver/server/generate"
@@ -351,7 +352,31 @@ func (rpc *Server) profileStoreWithBackfill(ctx context.Context) (*buildprofile.
 			return nil, nil, err
 		}
 	}
+	if err := rpc.seedDefaultZergProfile(store, failures); err != nil {
+		return nil, nil, err
+	}
 	return store, failures, nil
+}
+
+func (rpc *Server) seedDefaultZergProfile(store *buildprofile.Store, failures map[string]error) error {
+	name := buildprofile.DefaultZergProfileName
+	if failures[name] != nil {
+		return nil
+	}
+	catalog, err := rpc.buildCatalog()
+	if err != nil {
+		return err
+	}
+	core, err := catalog.Get(buildcatalog.Reference{Name: "builtin/zerg"})
+	if err != nil {
+		return err
+	}
+	profile, err := buildprofile.DefaultZergProfile(core, buildplan.Target{OS: runtime.GOOS, Arch: runtime.GOARCH})
+	if err != nil {
+		return err
+	}
+	_, err = store.Seed(profile)
+	return err
 }
 
 func (rpc *Server) upsertLegacyProfileDocument(ctx context.Context, legacy *clientpb.ImplantProfile) error {

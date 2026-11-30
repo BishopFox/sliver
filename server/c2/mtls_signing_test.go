@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	implantMTLS "github.com/bishopfox/sliver/implant/sliver/transports/mtls"
+	implantMTLS "github.com/bishopfox/sliver/implant/sliver/source/transports/mtls"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
 	serverCrypto "github.com/bishopfox/sliver/server/cryptography"
 	"github.com/bishopfox/sliver/util/minisign"

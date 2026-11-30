@@ -8,7 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/bishopfox/sliver/protobuf/clientpb"
-	"github.com/bishopfox/sliver/server/buildtransform"
+	buildtransform "github.com/bishopfox/sliver/server/build/transform"
 )
 
 const maxBuildInputBytes = 128 << 20

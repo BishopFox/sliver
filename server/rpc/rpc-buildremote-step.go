@@ -13,8 +13,8 @@ import (
 
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/protobuf/commonpb"
-	"github.com/bishopfox/sliver/server/buildcore/artifactaccept"
-	"github.com/bishopfox/sliver/server/buildplan"
+	"github.com/bishopfox/sliver/server/build/core/artifactaccept"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
@@ -232,7 +232,7 @@ func (rpc *Server) dispatchRemoteStep(ctx context.Context, plan *buildplan.Plan,
 	}
 	reservation, err := scheduler.SelectAndReserve(requirementForStep(*plan, step), pin, rpc.stepPeakBytes(*plan, step), time.Now())
 	if err != nil {
-		return assignedStepResult{}, nil, &buildplan.PlanError{Code: buildplan.CodeUnavailableProvider, Step: step.ID, Detail: err.Error()}
+		return assignedStepResult{}, nil, &buildplan.Error{Code: buildplan.CodeUnavailableProvider, Step: step.ID, Detail: err.Error()}
 	}
 	var assignmentID string
 	var request *clientpb.BuilderStepRequest

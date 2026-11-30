@@ -8,9 +8,9 @@ import (
 	"testing"
 
 	"github.com/bishopfox/sliver/protobuf/clientpb"
-	"github.com/bishopfox/sliver/server/buildcore"
-	"github.com/bishopfox/sliver/server/buildcore/workspace"
-	"github.com/bishopfox/sliver/server/buildplan"
+	buildcore "github.com/bishopfox/sliver/server/build/core"
+	"github.com/bishopfox/sliver/server/build/core/workspace"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
 	"github.com/bishopfox/sliver/server/db"
 	"github.com/bishopfox/sliver/server/generate"
 )
@@ -30,9 +30,9 @@ func (rollbackCoreAdapter) Build(context.Context, buildplan.Plan) (buildcore.Res
 	return buildcore.Result{}, errors.New("step adapter should be used")
 }
 
-func (adapter rollbackCoreAdapter) BuildCore(context.Context, buildplan.Plan) (buildcore.CoreProduct, error) {
+func (adapter rollbackCoreAdapter) BuildCore(context.Context, buildplan.Plan) (buildcore.Product, error) {
 	data := testCorePE()
-	return buildcore.CoreProduct{
+	return buildcore.Product{
 		Result: buildcore.Result{ImplantName: adapter.name, FileName: adapter.name + ".exe", Data: data,
 			WorkspacePath: adapter.workspacePath},
 		SaveFinal: func(_ context.Context, _ buildplan.Artifact, _ string, final []byte) (string, error) {

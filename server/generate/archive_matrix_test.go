@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"sort"
 	"testing"
 
@@ -64,7 +63,7 @@ func buildArchiveForTarget(t *testing.T, target *clientpb.CompilerTarget, beacon
 		mode = "beacon"
 	}
 	name := fmt.Sprintf("archive_test_%s_%s_%s", target.GOOS, target.GOARCH, mode)
-	t.Cleanup(func() { _ = os.RemoveAll(filepath.Join(GetSliversDir(), target.GOOS, target.GOARCH, name)) })
+	t.Cleanup(func() { _ = os.RemoveAll(generatedProjectDir(target.GOOS, target.GOARCH, name)) })
 
 	config := &clientpb.ImplantConfig{
 		GOOS: target.GOOS, GOARCH: target.GOARCH,

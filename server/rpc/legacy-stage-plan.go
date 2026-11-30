@@ -6,8 +6,8 @@ import (
 	"fmt"
 
 	"github.com/bishopfox/sliver/protobuf/clientpb"
-	"github.com/bishopfox/sliver/server/buildplan"
-	"github.com/bishopfox/sliver/server/buildtransform"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
+	buildtransform "github.com/bishopfox/sliver/server/build/transform"
 )
 
 const (

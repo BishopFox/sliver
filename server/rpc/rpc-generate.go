@@ -32,7 +32,8 @@ import (
 	"github.com/bishopfox/sliver/protobuf/commonpb"
 	"github.com/bishopfox/sliver/protobuf/rpcpb"
 	"github.com/bishopfox/sliver/server/assets"
-	"github.com/bishopfox/sliver/server/buildplan"
+	buildcore "github.com/bishopfox/sliver/server/build/core"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
 	"github.com/bishopfox/sliver/server/codenames"
 	"github.com/bishopfox/sliver/server/core"
 	"github.com/bishopfox/sliver/server/db"
@@ -53,6 +54,9 @@ var (
 
 // Generate - Generate a new implant
 func (rpc *Server) Generate(ctx context.Context, req *clientpb.GenerateReq) (*clientpb.Generate, error) {
+	if req != nil && req.GetBuildRequest() != nil {
+		return rpc.generateFromBuildRequest(ctx, req)
+	}
 	if req == nil || req.Config == nil {
 		return nil, status.Error(codes.InvalidArgument, "missing implant config")
 	}
@@ -130,6 +134,95 @@ func (rpc *Server) Generate(ctx context.Context, req *clientpb.GenerateReq) (*cl
 		ImplantBuildID: result.BuildID,
 		WorkspacePath:  result.WorkspacePath,
 	}, err
+}
+
+// generateFromBuildRequest keeps the generate command's artifact and workspace
+// response while selecting a core through the neutral build system.
+func (rpc *Server) generateFromBuildRequest(ctx context.Context, req *clientpb.GenerateReq) (*clientpb.Generate, error) {
+	neutral, err := neutralGenerateBuildRequest(req)
+	if err != nil {
+		return nil, err
+	}
+	plan, err := rpc.resolveBuildPlan(ctx, neutral)
+	if err != nil {
+		return nil, buildPlanRPCError(err)
+	}
+	adapter, err := rpc.neutralGenerateAdapter(plan, req.RetainWorkspace)
+	if err != nil {
+		return nil, err
+	}
+	resolveInput, releaseInputs, err := buildInputResolver(req.BuildRequest.Inputs)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+	defer releaseInputs()
+	result, _, err := rpc.executeResolvedPlan(ctx, plan, adapter, nil, resolveInput)
+	if err != nil {
+		return nil, rpcError(err)
+	}
+	core.EventBroker.Publish(core.Event{
+		EventType: consts.BuildCompletedEvent,
+		Data:      []byte(result.FileName),
+	})
+	return &clientpb.Generate{
+		File:        &commonpb.File{Name: result.FileName, Data: result.Data},
+		ImplantName: result.ImplantName, ImplantBuildID: result.BuildID,
+		WorkspacePath: result.WorkspacePath,
+	}, nil
+}
+
+func neutralGenerateBuildRequest(req *clientpb.GenerateReq) (buildplan.Request, error) {
+	if req.Config != nil || req.Name != "" || req.SpoofMetadata != nil {
+		return buildplan.Request{}, status.Error(codes.InvalidArgument, "a neutral generate request cannot include legacy configuration")
+	}
+	if req.BuildRequest.GetCore().GetName() == "" {
+		return buildplan.Request{}, status.Error(codes.InvalidArgument, "a neutral generate request requires a core")
+	}
+	neutral, err := buildRequestFromProto(req.BuildRequest)
+	if err != nil {
+		return buildplan.Request{}, err
+	}
+	if neutral.Name == "" {
+		neutral.Name, err = codenames.GetCodename()
+		if err != nil {
+			return buildplan.Request{}, rpcError(err)
+		}
+	} else if err := util.AllowedName(neutral.Name); err != nil {
+		return buildplan.Request{}, status.Error(codes.InvalidArgument, err.Error())
+	}
+	if req.RetainWorkspace {
+		if neutral.Provider.Mode != "" && neutral.Provider.Mode != "automatic" &&
+			(neutral.Provider.Mode != "pinned" || neutral.Provider.Builder != "server") {
+			return buildplan.Request{}, status.Error(codes.InvalidArgument, "retaining a build workspace requires a local server provider")
+		}
+		neutral.Provider = buildplan.ProviderPolicy{Mode: "pinned", Builder: "server"}
+	}
+	return neutral, nil
+}
+
+func (rpc *Server) neutralGenerateAdapter(plan buildplan.Plan, retainWorkspace bool) (buildcore.Adapter, error) {
+	if len(plan.Steps) == 0 {
+		return nil, status.Error(codes.Internal, "the selected core produced no build steps")
+	}
+	if retainWorkspace && (hasRemoteStep(plan) || len(plan.Steps) != 1) {
+		return nil, status.Error(codes.InvalidArgument, "retaining a build workspace requires one local core step")
+	}
+	var adapter buildcore.Adapter
+	if plan.Steps[0].Provider == "server" {
+		selected, err := rpc.coreAdapterForPlan(plan)
+		if err != nil {
+			return nil, buildPlanRPCError(err)
+		}
+		adapter = selected
+		if retainWorkspace {
+			retainer, ok := adapter.(buildcore.WorkspaceRetainer)
+			if !ok {
+				return nil, status.Error(codes.Unimplemented, "the selected core cannot retain its build workspace")
+			}
+			adapter = retainer.WithWorkspaceRetention(true)
+		}
+	}
+	return adapter, nil
 }
 
 // Regenerate - Regenerate a previously generated implant
