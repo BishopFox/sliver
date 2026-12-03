@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	implantCrypto "github.com/bishopfox/sliver/implant/sliver/cryptography"
-	implantHandlers "github.com/bishopfox/sliver/implant/sliver/handlers"
-	"github.com/bishopfox/sliver/implant/sliver/transports/dnsclient"
+	implantCrypto "github.com/bishopfox/sliver/implant/sliver/source/cryptography"
+	implantHandlers "github.com/bishopfox/sliver/implant/sliver/source/handlers"
+	"github.com/bishopfox/sliver/implant/sliver/source/transports/dnsclient"
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/protobuf/commonpb"
 	"github.com/bishopfox/sliver/protobuf/rpcpb"

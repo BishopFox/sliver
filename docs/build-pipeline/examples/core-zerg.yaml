@@ -1,0 +1,137 @@
+---
+apiVersion: sliver.bishopfox.com/v1alpha1
+kind: CoreSpec
+metadata:
+  name: builtin/zerg
+  version: 2.2.0
+  digest: sha256:ee5dbf706540ada3451b1bf3ea57451b457cb4cf5621500b86f3eb38c36c5100
+runtime:
+  protocol: sliver-v1
+  commandSource: declared-subset
+  commands:
+  - MsgPing
+  - MsgLsReq
+  - MsgPwdReq
+  - MsgCdReq
+  - MsgMkdirReq
+  - MsgRmReq
+  - MsgMvReq
+  - MsgCpReq
+  - MsgDownloadReq
+  - MsgUploadReq
+executor:
+  id: zerg-rust
+source:
+  mode: copy
+builder:
+  engine: mage
+  magefile: magefiles/minimal
+  target: Build
+options: []
+capabilities:
+- targets:
+  - os: darwin
+    arch: arm64
+  mode: session
+  protocols:
+  - mtls
+  output:
+    artifact:
+      kind: executable
+      container: macho
+    operatorFormats:
+    - exe
+  toolchain:
+    driver: rust
+    requirements:
+    - cargo
+    - rustc
+- targets:
+  - os: linux
+    arch: amd64
+  - os: linux
+    arch: arm64
+  mode: session
+  protocols:
+  - mtls
+  output:
+    artifact:
+      kind: executable
+      container: elf
+    operatorFormats:
+    - exe
+  toolchain:
+    driver: rust
+    requirements:
+    - cargo
+    - rustc
+- targets:
+  - os: darwin
+    arch: arm64
+  mode: beacon
+  protocols:
+  - mtls
+  output:
+    artifact:
+      kind: executable
+      container: macho
+    operatorFormats:
+    - exe
+  toolchain:
+    driver: rust
+    requirements:
+    - cargo
+    - rustc
+- targets:
+  - os: linux
+    arch: amd64
+  - os: linux
+    arch: arm64
+  mode: beacon
+  protocols:
+  - mtls
+  output:
+    artifact:
+      kind: executable
+      container: elf
+    operatorFormats:
+    - exe
+  toolchain:
+    driver: rust
+    requirements:
+    - cargo
+    - rustc
+- targets:
+  - os: windows
+    arch: amd64
+  mode: session
+  protocols:
+  - mtls
+  output:
+    artifact:
+      kind: executable
+      container: pe
+    operatorFormats:
+    - exe
+  toolchain:
+    driver: rust
+    requirements:
+    - cargo
+    - rustc
+- targets:
+  - os: windows
+    arch: amd64
+  mode: beacon
+  protocols:
+  - mtls
+  output:
+    artifact:
+      kind: executable
+      container: pe
+    operatorFormats:
+    - exe
+  toolchain:
+    driver: rust
+    requirements:
+    - cargo
+    - rustc

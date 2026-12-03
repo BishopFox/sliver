@@ -1,0 +1,36 @@
+---
+apiVersion: sliver.bishopfox.com/v1alpha1
+kind: BuildProfile
+metadata:
+  name: zerg
+  revision: 1
+target:
+  os: linux
+  arch: amd64
+mode: session
+c2:
+  endpoints:
+  - protocol: mtls
+    address: mtls://c2.example.invalid:8888
+  connectionStrategy: sequential
+  reconnectSeconds: 5
+  # This session core has no polling timeout or connection error cap.
+  pollTimeoutSeconds: 0
+  maxConnectionErrors: 0
+  httpC2Profile: default
+core:
+  name: builtin/zerg
+  version: 2.2.0
+  digest: sha256:ee5dbf706540ada3451b1bf3ea57451b457cb4cf5621500b86f3eb38c36c5100
+coreOutput:
+  kind: executable
+  container: elf
+coreOptions: []
+transforms: []
+finalOutput:
+  format: exe
+  artifact:
+    kind: executable
+    container: elf
+provider:
+  policy: automatic

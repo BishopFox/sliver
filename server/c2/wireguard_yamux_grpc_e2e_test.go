@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	implantHandlers "github.com/bishopfox/sliver/implant/sliver/handlers"
-	implantWG "github.com/bishopfox/sliver/implant/sliver/transports/wireguard"
+	implantHandlers "github.com/bishopfox/sliver/implant/sliver/source/handlers"
+	implantWG "github.com/bishopfox/sliver/implant/sliver/source/transports/wireguard"
 	"github.com/bishopfox/sliver/protobuf/commonpb"
 	"github.com/bishopfox/sliver/protobuf/rpcpb"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"

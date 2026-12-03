@@ -1,0 +1,168 @@
+--- a/src/tls/config.rs
++++ b/src/tls/config.rs
+@@ -293,6 +293,11 @@
+     /// or your own application-level key pin). Never disable it as a
+     /// convenience to silence a validation error.
+     pub verify_certificates: bool,
++    /// Check the peer leaf certificate's SAN against `server_name`.
++    /// Disabling this keeps chain, signature, validity and revocation checks
++    /// enabled. Use only when the application authenticates a private CA and
++    /// intentionally permits server certificates for another host.
++    pub verify_hostname: bool,
+     /// Clock used for cert validity (`notBefore`/`notAfter`). Applies to the
+     /// server certificate the client verifies AND to the client certificate a
+     /// server verifies under mTLS. `None` = system clock under `std`.
+@@ -829,6 +834,7 @@
+             signature_policy: SignaturePolicy::modern(),
+             server_name: None,
+             verify_certificates: true,
++            verify_hostname: true,
+             verification_time: None,
+             client_auth: None,
+             stapled_crl: None,
+@@ -1204,6 +1210,12 @@
+     /// for the full caveat.
+     pub fn verify_certificates(mut self, v: bool) -> Self {
+         self.inner.verify_certificates = v;
++        self
++    }
++    /// Enable or disable hostname/SAN matching while retaining certificate
++    /// chain, signature, validity and revocation checks. The default is true.
++    pub fn verify_hostname(mut self, v: bool) -> Self {
++        self.inner.verify_hostname = v;
+         self
+     }
+     /// Replace the signature-algorithm policy.
+--- a/src/tls/conn/client.rs
++++ b/src/tls/conn/client.rs
+@@ -365,6 +365,8 @@
+     /// the presented leaf key, and the leaf is still rejected if malformed).
+     /// Intended for tests and pinned-key scenarios.
+     pub verify_certificates: bool,
++    /// Whether the trusted server leaf must match the configured host name.
++    pub verify_hostname: bool,
+     /// The time used for validity-period checks. Defaults (`None`) to the
+     /// system clock under the `std` feature; set it explicitly for `no_std`
+     /// targets or for reproducible verification. A `no_std` build has no
+@@ -506,6 +508,7 @@
+             roots,
+             certificate_verifier: None,
+             verify_certificates: true,
++            verify_hostname: true,
+             verification_time: None,
+             alpn_protocols: Vec::new(),
+             cipher_suites: None,
+@@ -4360,7 +4363,9 @@
+             // certificate is checked against the public_name. Any other
+             // path (no ECH, GREASE, or ECH accepted) verifies against the
+             // real `server_name`.
+-            verify_hostname(&leaf, self.reference_name())?;
++            if self.config.verify_hostname {
++                verify_hostname(&leaf, self.reference_name())?;
++            }
+             // RFC 6066 §8 / RFC 6960: a stapled OCSP response is only
+             // meaningful once the chain is trusted. Validate now against the
+             // leaf's ACTUAL issuer within the validated path — the matched
+--- a/src/tls/conn/client12.rs
++++ b/src/tls/conn/client12.rs
+@@ -112,6 +112,8 @@
+     /// leaf key, and a malformed leaf is still rejected). Intended for tests
+     /// and pinned-key scenarios.
+     pub verify_certificates: bool,
++    /// Whether the trusted server leaf must match the configured host name.
++    pub verify_hostname: bool,
+     /// The time used for validity-period checks. Defaults (`None`) to the
+     /// system clock under the `std` feature; set it explicitly for `no_std`
+     /// targets or for reproducible verification. A `no_std` build has no
+@@ -228,6 +230,7 @@
+             roots,
+             certificate_verifier: None,
+             verify_certificates: true,
++            verify_hostname: true,
+             verification_time: None,
+             alpn_protocols: Vec::new(),
+             cipher_suites: None,
+@@ -2841,7 +2844,9 @@
+                     now.as_ref(),
+                     &self.config.signature_policy,
+                 )?;
+-                verify_hostname(&leaf, &self.server_name)?;
++                if self.config.verify_hostname {
++                    verify_hostname(&leaf, &self.server_name)?;
++                }
+                 key
+             } else {
+                 crate::tls::pki::cert_key(&leaf, &self.config.signature_policy)
+--- a/src/tls/connection.rs
++++ b/src/tls/connection.rs
+@@ -2406,6 +2406,7 @@
+     let ClientOpts {
+         server_name,
+         verify_certificates,
++        verify_hostname,
+         key_shares,
+         expected_raw_public_keys,
+         #[cfg(feature = "ech")]
+@@ -2429,5 +2430,6 @@
+     let mut cc = super::conn::ClientConfig::new(roots.clone_store());
+     cc.verify_certificates = verify_certificates;
++    cc.verify_hostname = verify_hostname;
+     cc.certificate_verifier = certificate_verifier.clone();
+     // RFC 8446 §4.2.9 / §4.2.11: the PSK key-exchange modes and the
+     // external PSKs belong to the TLS 1.3 handshake, so they apply to QUIC
+@@ -2580,6 +2582,7 @@
+     let ClientOpts {
+         server_name,
+         verify_certificates,
++        verify_hostname,
+         key_shares,
+         expected_raw_public_keys,
+         #[cfg(feature = "ech")]
+@@ -2617,5 +2620,6 @@
+     let mut cc = super::conn::ClientConfig12::new(roots.clone_store());
+     cc.verify_certificates = verify_certificates;
++    cc.verify_hostname = verify_hostname;
+     cc.certificate_verifier = certificate_verifier.clone();
+     cc.cipher_suites = cipher_suites.map(<[u16]>::to_vec);
+     if !alpn_protocols.is_empty() {
+--- a/src/tls/opts.rs
++++ b/src/tls/opts.rs
+@@ -93,6 +93,7 @@
+ pub(crate) struct ClientOpts<'a> {
+     pub server_name: Option<&'a str>,
+     pub verify_certificates: bool,
++    pub verify_hostname: bool,
+     pub key_shares: Option<&'a [NamedGroup]>,
+     pub expected_raw_public_keys: &'a [Vec<u8>],
+     #[cfg(feature = "ech")]
+@@ -143,6 +144,7 @@
+             signature_policy,
+             server_name,
+             verify_certificates,
++            verify_hostname,
+             verification_time,
+             client_auth,
+             stapled_crl,
+@@ -225,6 +227,7 @@
+             client: ClientOpts {
+                 server_name: server_name.as_deref(),
+                 verify_certificates: *verify_certificates,
++                verify_hostname: *verify_hostname,
+                 key_shares: key_shares.as_deref(),
+                 expected_raw_public_keys,
+                 #[cfg(feature = "ech")]
+--- a/src/x509/cert.rs
++++ b/src/x509/cert.rs
+@@ -1532,6 +1532,12 @@
+ pub(super) fn parse_dns_names(der: &[u8], out: &mut Vec<String>) -> Result<(), Error> {
+     walk_general_names(der, |t, value| {
+         if t == 0x82 {
++            // Go's x509.CreateCertificate emits an empty dNSName SAN for
++            // Sliver mTLS listeners bound to the default empty host. Treat
++            // that entry as inert; it cannot authenticate any hostname.
++            if value.is_empty() {
++                return Ok(());
++            }
+             let s = ia5_san_name(value)?;
+             if looks_like_ip_literal(s) {
+                 return Err(Error::Malformed);

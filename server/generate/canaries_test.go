@@ -5,7 +5,6 @@ package generate
 import (
 	"bytes"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -66,7 +65,7 @@ func TestCanariesSurviveObfuscation(t *testing.T) {
 
 			// Register cleanup before generation so failed builds do not leave
 			// source trees or canary records behind.
-			projectDir := filepath.Join(GetSliversDir(), config.GOOS, config.GOARCH, name)
+			projectDir := generatedProjectDir(config.GOOS, config.GOARCH, name)
 			t.Cleanup(func() {
 				if err := os.RemoveAll(projectDir); err != nil {
 					t.Errorf("remove generated project: %v", err)
