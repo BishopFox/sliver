@@ -629,26 +629,15 @@ func (s *SliverHTTPC2) startSessionHandler(resp http.ResponseWriter, req *http.R
 		return
 	}
 
-	serverKeyPair := cryptography.AgeServerKeyPair()
-	sessionInitData, err := cryptography.AgeKeyExFromImplant(serverKeyPair.Private, implantBuild.PeerPrivateKey, data[32:])
+	serverKeyPair := cryptography.HybridServerKeyPair()
+	sKey, err := cryptography.OpenKeyExchange(serverKeyPair.Private, implantBuild.KeyExchangeAuthSecret, data)
 	if err != nil {
-		httpLog.Error("age key exchange decryption failed")
+		httpLog.Error("hybrid key exchange failed")
 		s.defaultHandler(resp, req)
-		return
-	}
-	sessionInit := &sliverpb.HTTPSessionInit{}
-	err = proto.Unmarshal(sessionInitData, sessionInit)
-	if err != nil {
-		httpLog.Error("Failed to decode session init")
 		return
 	}
 
 	httpSession := newHTTPSession()
-	sKey, err := cryptography.KeyFromBytes(sessionInit.Key)
-	if err != nil {
-		httpLog.Error("Failed to convert bytes to session key")
-		return
-	}
 	httpSession.CipherCtx = cryptography.NewCipherContext(sKey)
 	httpSession.ImplantConn = core.NewImplantConnection("http(s)", getRemoteAddr(req))
 	httpSession.C2Profile = implantConfig.HTTPC2ConfigName

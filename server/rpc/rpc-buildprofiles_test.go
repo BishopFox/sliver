@@ -284,14 +284,20 @@ func TestBuildProfileLegacyBackfillAndMigrationFailureIsolation(t *testing.T) {
 }
 
 func TestBuildProfileLegacySnapshotStripsGeneratedKeys(t *testing.T) {
-	config := &clientpb.ImplantConfig{ImplantBuilds: []*clientpb.ImplantBuild{{MtlsKey: "secret-key", PeerPrivateKey: "private-peer"}},
+	config := &clientpb.ImplantConfig{ImplantBuilds: []*clientpb.ImplantBuild{{
+		MtlsKey: "secret-key", PeerPrivateKey: "private-peer",
+		HybridServerPublicKey: "hybrid-server-key", KeyExchangeAuthSecret: "kex-auth-secret",
+		EnvelopeSigningSeed: "envelope-signing-seed",
+	}},
 		Assets: []*commonpb.File{{Name: "asset", Data: []byte("contents")}}}
 	encoded, err := legacyConfigSnapshot(config)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if bytes.Contains(encoded, []byte("secret-key")) || bytes.Contains(encoded, []byte("private-peer")) {
-		t.Fatal("generated private keys were persisted in profile snapshot")
+	for _, secret := range []string{"secret-key", "private-peer", "hybrid-server-key", "kex-auth-secret", "envelope-signing-seed"} {
+		if bytes.Contains(encoded, []byte(secret)) {
+			t.Fatal("generated key material was persisted in profile snapshot")
+		}
 	}
 	var restored clientpb.ImplantConfig
 	if err := proto.Unmarshal(encoded, &restored); err != nil || len(restored.ImplantBuilds) != 0 || len(restored.Assets) != 1 {

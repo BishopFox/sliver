@@ -19,8 +19,11 @@ package cryptography
 */
 
 import (
+	"crypto/hkdf"
 	"crypto/hmac"
+	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 
 	// {{if .Config.Debug}}
@@ -29,14 +32,18 @@ import (
 )
 
 var (
-	// PeerAgePublicKey - The implant's age public key
-	PeerAgePublicKey = "{{.Build.PeerPublicKey}}"
-	// peerPrivateKey - The implant's age private key
-	peerAgePrivateKey = "{{.Build.PeerPrivateKey}}"
-	// PublicKeySignature - The implant's age public key minisigned'd
-	PeerAgePublicKeySignature = `{{.Build.PeerPublicKeySignature}}`
-	// serverPublicKey - Server's ECC public key
-	serverAgePublicKey = "{{.Build.AgeServerPublicKey}}"
+	// PeerPublicKey is this implant's serialized hybrid KEM public key.
+	PeerPublicKey = "{{.Build.PeerPublicKey}}"
+	// peerPrivateKey is this implant's serialized hybrid KEM private key.
+	peerPrivateKey = "{{.Build.PeerPrivateKey}}"
+	// PeerPublicKeySignature is the server's signature over PeerPublicKey.
+	PeerPublicKeySignature = `{{.Build.PeerPublicKeySignature}}`
+	// serverPublicKey is the server's static hybrid KEM public key.
+	serverPublicKey = "{{.Build.HybridServerPublicKey}}"
+	// keyExchangeAuthSecret is independent of the hybrid and signing keys.
+	keyExchangeAuthSecret = "{{.Build.KeyExchangeAuthSecret}}"
+	// envelopeSigningSeed is an independent Ed25519 signing seed.
+	envelopeSigningSeed = "{{.Build.EnvelopeSigningSeed}}"
 	// serverMinisignPublicKey - The server's minisign public key
 	serverMinisignPublicKey = `{{.Build.MinisignServerPublicKey}}`
 
@@ -44,28 +51,45 @@ var (
 	ErrInvalidPeerKey = errors.New("invalid peer key")
 )
 
+const (
+	keyExchangeVersion       = byte(1)
+	keyExchangeHPKEInfo      = "sliver-key-exchange-v1"
+	keyExchangeAuthDomain    = "sliver-key-exchange-v1/mac"
+	keyExchangeSessionInfo   = "sliver-key-exchange-v1/session/"
+	pivotPeerKeyExchangeInfo = "sliver-peer-key-exchange-v1"
+)
+
 // {{if .Config.Debug}} - Used for unit tests, remove from normal builds where these values are set at compile-time
-func SetSecrets(peerPublicKey, peerPrivateKey, peerPublicKeySignature, serverPublicKey, minisignServerPublicKey string) {
-	PeerAgePublicKey = peerPublicKey
-	peerAgePrivateKey = peerPrivateKey
-	PeerAgePublicKeySignature = peerPublicKeySignature
-	serverAgePublicKey = serverPublicKey
+func SetSecrets(peerPublic, peerPrivate, peerPublicSig, serverPublic, authSecret, signingSeed, minisignServerPublicKey string) {
+	PeerPublicKey = peerPublic
+	peerPrivateKey = peerPrivate
+	PeerPublicKeySignature = peerPublicSig
+	serverPublicKey = serverPublic
+	keyExchangeAuthSecret = authSecret
+	envelopeSigningSeed = signingSeed
 	serverMinisignPublicKey = minisignServerPublicKey
 }
 
 // {{end}}
 
-// GetPeerAgeKeyPair - Get the implant's key pair
-func GetPeerAgeKeyPair() *AgeKeyPair {
-	return &AgeKeyPair{
-		Public:  PeerAgePublicKey,
-		Private: peerAgePrivateKey,
+// GetPeerHybridKeyPair returns the implant's hybrid pivot key pair.
+func GetPeerHybridKeyPair() *HybridKeyPair {
+	return &HybridKeyPair{
+		Public:  PeerPublicKey,
+		Private: peerPrivateKey,
 	}
 }
 
-// GetServerAgePublicKey - Get the decoded server public key
-func GetServerAgePublicKey() string {
-	return serverAgePublicKey
+// GetEnvelopeSigningSeed returns the independent seed for envelope signatures.
+func GetEnvelopeSigningSeed() ([32]byte, error) {
+	var seed [32]byte
+	decoded, err := base64.RawStdEncoding.DecodeString(envelopeSigningSeed)
+	if err != nil || len(decoded) != len(seed) {
+		return seed, errors.New("invalid envelope signing seed")
+	}
+	copy(seed[:], decoded)
+	clear(decoded)
+	return seed, nil
 }
 
 // MinisignVerify - Verify a minisign signature
@@ -97,59 +121,71 @@ func MinisignVerify(message []byte, signature string) bool {
 	return valid
 }
 
-// AgeKeyExToServer - Encrypt using the server's public key
-func AgeKeyExToServer(plaintext []byte) ([]byte, error) {
-	recipientPublicKey := GetServerAgePublicKey()
-	if recipientPublicKey == "" {
-		panic("no server public key")
+// NewKeyExchange creates a single-use hybrid HPKE initialization message and
+// derives the session traffic key from its random seed and independent build
+// authentication secret. The first 32 bytes identify the implant build.
+func NewKeyExchange() ([]byte, [32]byte, error) {
+	var sessionKey [32]byte
+	authSecret, err := base64.RawStdEncoding.DecodeString(keyExchangeAuthSecret)
+	if err != nil || len(authSecret) != 32 {
+		return nil, sessionKey, errors.New("invalid key exchange authentication secret")
 	}
+	defer clear(authSecret)
 
-	peerKeyPair := GetPeerAgeKeyPair()
-
-	// First HMAC the plaintext with the hash of the implant's private key
-	// this ensures that the server is talking to a valid implant
-	privateDigest := sha256.New()
-	privateDigest.Write([]byte(peerKeyPair.Private))
-	mac := hmac.New(sha256.New, privateDigest.Sum(nil))
-	mac.Write(plaintext)
-
-	// Next encrypt using server's Age public key
-	ciphertext, err := AgeEncrypt(recipientPublicKey, append(mac.Sum(nil), plaintext...))
+	var seed [32]byte
+	if _, err := rand.Read(seed[:]); err != nil {
+		return nil, sessionKey, err
+	}
+	defer clear(seed[:])
+	ciphertext, err := HybridEncrypt(serverPublicKey, seed[:], keyExchangeHPKEInfo)
 	if err != nil {
-		return nil, err
+		return nil, sessionKey, err
 	}
 
-	// Sender includes hash of it's implant specific peer public key
-	publicDigest := sha256.Sum256([]byte(peerKeyPair.Public))
-	msg := make([]byte, 32+len(ciphertext))
-	copy(msg, publicDigest[:])
-	copy(msg[32:], ciphertext)
-	return msg, nil
+	publicDigest := sha256.Sum256([]byte(PeerPublicKey))
+	wire := make([]byte, 0, len(publicDigest)+1+len(ciphertext)+sha256.Size)
+	wire = append(wire, publicDigest[:]...)
+	wire = append(wire, keyExchangeVersion)
+	wire = append(wire, ciphertext...)
+	mac := hmac.New(sha256.New, authSecret)
+	_, _ = mac.Write([]byte(keyExchangeAuthDomain))
+	_, _ = mac.Write(wire)
+	wire = append(wire, mac.Sum(nil)...)
+
+	transcriptHash := sha256.Sum256(wire)
+	info := make([]byte, 0, len(keyExchangeSessionInfo)+len(transcriptHash))
+	info = append(info, keyExchangeSessionInfo...)
+	info = append(info, transcriptHash[:]...)
+	derived, err := hkdf.Key(sha256.New, seed[:], authSecret, string(info), len(sessionKey))
+	if err != nil {
+		return nil, sessionKey, err
+	}
+	copy(sessionKey[:], derived)
+	clear(derived)
+	return wire, sessionKey, nil
 }
 
-// AgeEncryptToPeer - Encrypt using the peer's public key
-func AgeEncryptToPeer(recipientPublicKey []byte, recipientPublicKeySig string, plaintext []byte) ([]byte, error) {
+// HybridEncryptToPeer verifies the recipient's server-signed hybrid public key.
+func HybridEncryptToPeer(recipientPublicKey []byte, recipientPublicKeySig string, plaintext []byte) ([]byte, error) {
 	valid := MinisignVerify(recipientPublicKey, recipientPublicKeySig)
 	if !valid {
 		return nil, ErrInvalidPeerKey
 	}
-	ciphertext, err := AgeEncrypt(string(recipientPublicKey), plaintext)
+	ciphertext, err := HybridEncrypt(string(recipientPublicKey), plaintext, pivotPeerKeyExchangeInfo)
 	if err != nil {
 		return nil, err
 	}
 	return ciphertext, nil
 }
 
-// AgeDecryptFromPeer - Decrypt a message from a peer
-func AgeDecryptFromPeer(senderPublicKey []byte, senderPublicKeySig string, ciphertext []byte) ([]byte, error) {
+// HybridDecryptFromPeer verifies the claimed peer key and decrypts the key seed.
+func HybridDecryptFromPeer(senderPublicKey []byte, senderPublicKeySig string, ciphertext []byte) ([]byte, error) {
 	valid := MinisignVerify(senderPublicKey, senderPublicKeySig)
 	if !valid {
 		return nil, ErrInvalidPeerKey
 	}
-	var peerPublicKey [32]byte
-	copy(peerPublicKey[:], senderPublicKey)
-	keyPair := GetPeerAgeKeyPair()
-	plaintext, err := AgeDecrypt(keyPair.Private, ciphertext)
+	keyPair := GetPeerHybridKeyPair()
+	plaintext, err := HybridDecrypt(keyPair.Private, ciphertext, pivotPeerKeyExchangeInfo)
 	if err != nil {
 		return nil, err
 	}

@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"crypto/ed25519"
 	"crypto/rand"
-	"crypto/sha256"
+	"encoding/base64"
 	"encoding/binary"
 	"errors"
 	"io"
@@ -20,6 +20,29 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
+var testEnvelopeSigningSeed = base64.RawStdEncoding.EncodeToString(bytes.Repeat([]byte{0x42}, ed25519.SeedSize))
+
+func TestDeriveImplantSigningKeyUsesIndependentSeed(t *testing.T) {
+	keyID, pub, err := deriveImplantSigningKey(testEnvelopeSigningSeed)
+	if err != nil {
+		t.Fatalf("derive signing key: %v", err)
+	}
+	seed, _ := base64.RawStdEncoding.DecodeString(testEnvelopeSigningSeed)
+	wantPub := ed25519.NewKeyFromSeed(seed).Public().(ed25519.PublicKey)
+	if !bytes.Equal(pub, wantPub) {
+		t.Fatal("derived signing public key differs from the independent seed")
+	}
+	wantDigest := blake2b.Sum256(wantPub)
+	if keyID != binary.LittleEndian.Uint64(wantDigest[:8]) {
+		t.Fatal("derived signing key ID differs from the public key")
+	}
+	for _, invalid := range []string{"", "not-base64", base64.RawStdEncoding.EncodeToString(seed[:31])} {
+		if _, _, err := deriveImplantSigningKey(invalid); err == nil {
+			t.Fatalf("accepted invalid signing seed of length %d", len(invalid))
+		}
+	}
+}
+
 func clearMTLSImplantSigKeyCache(t *testing.T) {
 	t.Helper()
 	mtlsImplantSigKeyCache.Range(func(key, _ any) bool {
@@ -28,7 +51,7 @@ func clearMTLSImplantSigKeyCache(t *testing.T) {
 	})
 }
 
-func newImplantSignedEnvelopeFrame(t *testing.T, peerPrivateKey string, envelope *sliverpb.Envelope) ([]byte, uint64, ed25519.PublicKey) {
+func newImplantSignedEnvelopeFrame(t *testing.T, signingSeed string, envelope *sliverpb.Envelope) ([]byte, uint64, ed25519.PublicKey) {
 	t.Helper()
 
 	data, err := proto.Marshal(envelope)
@@ -36,8 +59,11 @@ func newImplantSignedEnvelopeFrame(t *testing.T, peerPrivateKey string, envelope
 		t.Fatalf("marshal envelope: %v", err)
 	}
 
-	seed := sha256.Sum256([]byte(mtlsEnvelopeSigningSeedPrefix + peerPrivateKey))
-	priv := ed25519.NewKeyFromSeed(seed[:])
+	seed, err := base64.RawStdEncoding.DecodeString(signingSeed)
+	if err != nil || len(seed) != ed25519.SeedSize {
+		t.Fatalf("invalid test signing seed: %v", err)
+	}
+	priv := ed25519.NewKeyFromSeed(seed)
 	pub := priv.Public().(ed25519.PublicKey)
 
 	digest := blake2b.Sum256(pub)
@@ -83,7 +109,7 @@ func newServerSignedEnvelopeFrame(t *testing.T, envelope *sliverpb.Envelope) []b
 func TestMTLSSocketReadEnvelopeRejectsUnsupportedAlgorithm(t *testing.T) {
 	clearMTLSImplantSigKeyCache(t)
 
-	frame, keyID, pub := newImplantSignedEnvelopeFrame(t, "peer-private-key-test", &sliverpb.Envelope{
+	frame, keyID, pub := newImplantSignedEnvelopeFrame(t, testEnvelopeSigningSeed, &sliverpb.Envelope{
 		Type: sliverpb.MsgPing,
 		Data: []byte("hello"),
 	})
@@ -119,7 +145,7 @@ func TestMTLSSocketReadEnvelopeAcceptsValidSignature(t *testing.T) {
 		Type: sliverpb.MsgPing,
 		Data: []byte("hello"),
 	}
-	frame, keyID, pub := newImplantSignedEnvelopeFrame(t, "peer-private-key-test", want)
+	frame, keyID, pub := newImplantSignedEnvelopeFrame(t, testEnvelopeSigningSeed, want)
 	mtlsImplantSigKeyCache.Store(keyID, pub)
 
 	srv, cli := net.Pipe()
@@ -143,7 +169,7 @@ func TestMTLSSocketReadEnvelopeAcceptsValidSignature(t *testing.T) {
 func TestMTLSSocketReadEnvelopeRejectsInvalidSignature(t *testing.T) {
 	clearMTLSImplantSigKeyCache(t)
 
-	frame, keyID, pub := newImplantSignedEnvelopeFrame(t, "peer-private-key-test", &sliverpb.Envelope{
+	frame, keyID, pub := newImplantSignedEnvelopeFrame(t, testEnvelopeSigningSeed, &sliverpb.Envelope{
 		Type: sliverpb.MsgPing,
 		Data: []byte("hello"),
 	})
@@ -175,7 +201,7 @@ func TestMTLSSocketReadEnvelopeRejectsInvalidSignature(t *testing.T) {
 func TestMTLSSocketReadEnvelopeRejectsTamperedMessage(t *testing.T) {
 	clearMTLSImplantSigKeyCache(t)
 
-	frame, keyID, pub := newImplantSignedEnvelopeFrame(t, "peer-private-key-test", &sliverpb.Envelope{
+	frame, keyID, pub := newImplantSignedEnvelopeFrame(t, testEnvelopeSigningSeed, &sliverpb.Envelope{
 		Type: sliverpb.MsgPing,
 		Data: []byte("hello"),
 	})
@@ -208,7 +234,7 @@ func TestMTLSSocketReadEnvelopeRejectsTamperedMessage(t *testing.T) {
 func TestMTLSSocketReadEnvelopeRejectsWrongKeyID(t *testing.T) {
 	clearMTLSImplantSigKeyCache(t)
 
-	frame, keyID, _ := newImplantSignedEnvelopeFrame(t, "peer-private-key-test", &sliverpb.Envelope{
+	frame, keyID, _ := newImplantSignedEnvelopeFrame(t, testEnvelopeSigningSeed, &sliverpb.Envelope{
 		Type: sliverpb.MsgPing,
 		Data: []byte("hello"),
 	})
@@ -245,7 +271,7 @@ func TestMTLSSocketReadEnvelopeRejectsWrongKeyID(t *testing.T) {
 func TestMTLSSocketReadEnvelopeRejectsTruncatedSignature(t *testing.T) {
 	clearMTLSImplantSigKeyCache(t)
 
-	frame, _, _ := newImplantSignedEnvelopeFrame(t, "peer-private-key-test", &sliverpb.Envelope{
+	frame, _, _ := newImplantSignedEnvelopeFrame(t, testEnvelopeSigningSeed, &sliverpb.Envelope{
 		Type: sliverpb.MsgPing,
 		Data: []byte("hello"),
 	})

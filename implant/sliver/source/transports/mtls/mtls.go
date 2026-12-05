@@ -22,7 +22,6 @@ package mtls
 
 import (
 	"crypto/ed25519"
-	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/binary"
@@ -37,7 +36,6 @@ import (
 	// {{end}}
 
 	"os"
-	"strings"
 
 	"github.com/bishopfox/sliver/implant/sliver/source/cryptography"
 	pb "github.com/bishopfox/sliver/protobuf/sliverpb"
@@ -59,8 +57,6 @@ var (
 	certPEM = `{{.Build.MtlsCert}}`
 )
 
-const mtlsEnvelopeSigningSeedPrefix = "env-signing-v1:"
-
 const maxEnvelopeLength = 512 * 1024 * 1024
 
 var errEnvelopeTooLarge = errors.New("[mtls] envelope exceeds maximum length")
@@ -74,16 +70,13 @@ var (
 
 func mtlsEnvelopeSigningKey() (ed25519.PrivateKey, uint64, error) {
 	envelopeSigningOnce.Do(func() {
-		peerKeyPair := cryptography.GetPeerAgeKeyPair()
-		// NOTE: This file is rendered with Go's text/template; avoid literal template
-		// delimiters in string checks or the template parser will treat it as an action.
-		if peerKeyPair == nil || peerKeyPair.Private == "" || strings.Contains(peerKeyPair.Private, ".Build.PeerPrivateKey") {
-			envelopeSigningErr = errors.New("[mtls] missing peer private key")
+		seed, err := cryptography.GetEnvelopeSigningSeed()
+		if err != nil {
+			envelopeSigningErr = err
 			return
 		}
-
-		seed := sha256.Sum256([]byte(mtlsEnvelopeSigningSeedPrefix + peerKeyPair.Private))
 		envelopeSigningPriv = ed25519.NewKeyFromSeed(seed[:])
+		clear(seed[:])
 
 		pub := envelopeSigningPriv.Public().(ed25519.PublicKey)
 		digest := blake2b.Sum256(pub)

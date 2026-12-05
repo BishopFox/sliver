@@ -428,7 +428,7 @@ func (p *NetConnPivot) peerKeyExchange() error {
 	p.downstreamPeerID = peerHello.PeerID
 	sessionKey := cryptography.RandomSymmetricKey()
 	p.cipherCtx = cryptography.NewCipherContext(sessionKey)
-	ciphertext, err := cryptography.AgeEncryptToPeer(peerHello.PublicKey, peerHello.PublicKeySignature, sessionKey[:])
+	ciphertext, err := cryptography.HybridEncryptToPeer(peerHello.PublicKey, peerHello.PublicKeySignature, sessionKey[:])
 	if err != nil {
 		// {{if .Config.Debug}}
 		log.Printf("[pivot] peer encryption failure: %s", err)
@@ -436,8 +436,8 @@ func (p *NetConnPivot) peerKeyExchange() error {
 		return ErrFailedKeyExchange
 	}
 	peerResponse, _ := proto.Marshal(&pb.PivotHello{
-		PublicKey:          []byte(cryptography.PeerAgePublicKey),
-		PublicKeySignature: cryptography.PeerAgePublicKeySignature,
+		PublicKey:          []byte(cryptography.PeerPublicKey),
+		PublicKeySignature: cryptography.PeerPublicKeySignature,
 		SessionKey:         ciphertext,
 	})
 	p.conn.SetWriteDeadline(time.Now().Add(tcpPivotWriteDeadline))
