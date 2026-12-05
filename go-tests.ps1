@@ -211,21 +211,109 @@ function Remove-TestRoot {
     }
 }
 
+function Initialize-WindowsRustLinker {
+    $rustc = Get-Command rustc -ErrorAction SilentlyContinue
+    if (-not $rustc) {
+        return
+    }
+    $rustcInfo = @(& $rustc.Source -vV)
+    $rustcExit = $LASTEXITCODE
+    $hostLine = $rustcInfo | Where-Object { $_ -match '^host:\s+' } | Select-Object -First 1
+    if ($rustcExit -ne 0 -or -not $hostLine) {
+        throw "Cannot identify the installed Rust host"
+    }
+    $rustHost = $hostLine.Substring(5).Trim()
+    if (-not $rustHost.EndsWith('-pc-windows-msvc')) {
+        return
+    }
+    $targetArch = switch (($rustHost -split '-')[0]) {
+        'x86_64' { 'amd64' }
+        'aarch64' { 'arm64' }
+        'i686' { 'x86' }
+        default { throw "Unsupported MSVC Rust host: $rustHost" }
+    }
+    # VsDevCmd documents amd64 host tools for amd64 and arm64 targets.
+    $hostArch = 'amd64'
+    $programFilesX86 = [System.Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+    if (-not $programFilesX86) {
+        throw 'ProgramFiles(x86) is missing; cannot locate Visual Studio'
+    }
+    $vswhere = Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\vswhere.exe'
+    if (-not (Test-Path -LiteralPath $vswhere)) {
+        throw "Visual Studio locator is missing: $vswhere"
+    }
+    $vswhereArgs = @('-latest', '-products', '*', '-property', 'installationPath')
+    if ($targetArch -ne 'arm64') {
+        $vswhereArgs += @('-requires', 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64')
+    }
+    $vsInstall = & $vswhere @vswhereArgs
+    if ($LASTEXITCODE -ne 0 -or -not $vsInstall) {
+        throw 'Visual Studio with MSVC tools is required for native Rust tests'
+    }
+    $vsDevCmd = Join-Path $vsInstall 'Common7\Tools\VsDevCmd.bat'
+    if (-not (Test-Path -LiteralPath $vsDevCmd)) {
+        throw "Visual Studio developer command is missing: $vsDevCmd"
+    }
+
+    # Import the compiler environment into this PowerShell process. RustConfig.Env
+    # passes these four variables to the isolated Mage process and Cargo.
+    $devEnv = & cmd.exe /d /c ('"{0}" -no_logo -arch={1} -host_arch={2} >nul && set' -f $vsDevCmd, $targetArch, $hostArch)
+    if ($LASTEXITCODE -ne 0) {
+        throw "Visual Studio developer command failed: $vsDevCmd"
+    }
+    foreach ($line in $devEnv) {
+        if ($line -match '^(PATH|INCLUDE|LIB|LIBPATH)=(.*)$') {
+            if ($Matches[1] -eq 'PATH') {
+                $env:PATH = $Matches[2]
+            } else {
+                [System.Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
+            }
+        }
+    }
+    $linkers = @(& where.exe link.exe)
+    $linkLookupExit = $LASTEXITCODE
+    $linker = $linkers | Select-Object -First 1
+    $vcTools = Join-Path $vsInstall 'VC\Tools\MSVC'
+    if ($linkLookupExit -ne 0 -or -not $linker -or -not $linker.StartsWith($vcTools, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "MSVC link.exe is not first on PATH; found $linker"
+    }
+    Write-Host "Using MSVC linker: $linker"
+}
+
 try {
     Write-Host "----------------------------------------------------------------"
     Write-Host "WARNING: Running unit tests on slow systems can take a LONG time"
     Write-Host "         Recommended to only run on 16+ CPU cores and 32Gb+ RAM"
     Write-Host "----------------------------------------------------------------"
 
+    # The server package embeds this generated archive. Prepare it before
+    # the isolated test home hides the Cargo cache.
+    Invoke-ExternalCommand -FilePath "go" -Arguments @("run", "-mod=vendor", "./util/cmd/vendor-archive") -Environment @{ GOOS = ""; GOARCH = "" }
+
     $tags = "osusergo,netgo,go_sqlite"
 
-    $script:TestTmpRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("sliver-go-tests-" + [System.Guid]::NewGuid().ToString("N"))
-    New-Item -ItemType Directory -Path $script:TestTmpRoot -Force | Out-Null
+    # Mage builds run Go from deeply nested temporary working directories.
+    $testTempDir = [System.IO.Path]::GetTempPath()
+    if ($env:RUNNER_TEMP) {
+        $testTempDir = $env:RUNNER_TEMP
+    }
+    $script:TestTmpRoot = Join-Path $testTempDir ("slv-" + [System.IO.Path]::GetRandomFileName())
+    New-Item -ItemType Directory -Path $script:TestTmpRoot | Out-Null
     $script:CreatedTestRoot = $true
 
     $env:SLIVER_ROOT_DIR = Join-Path $script:TestTmpRoot "sliver"
     $env:SLIVER_CLIENT_DIR = Join-Path $script:TestTmpRoot "sliver-client"
     $env:SLIVER_CLIENT_ROOT_DIR = $env:SLIVER_CLIENT_DIR
+    # Keep the installed rustup toolchains visible when HOME is isolated.
+    if (-not $env:RUSTUP_HOME) {
+        $rustupUserHome = if ($env:USERPROFILE) { $env:USERPROFILE } else { $env:HOME }
+        if ($rustupUserHome) {
+            $rustupHome = Join-Path $rustupUserHome ".rustup"
+            if (Test-Path -LiteralPath (Join-Path $rustupHome "toolchains")) {
+                $env:RUSTUP_HOME = $rustupHome
+            }
+        }
+    }
     $env:HOME = Join-Path $script:TestTmpRoot "home"
     $env:XDG_CONFIG_HOME = Join-Path $script:TestTmpRoot "xdg-config"
     $env:XDG_CACHE_HOME = Join-Path $script:TestTmpRoot "xdg-cache"
@@ -234,7 +322,7 @@ try {
     $env:TMP = $env:TMPDIR
     $env:TEMP = $env:TMPDIR
     $env:GOCACHE = Join-Path $script:TestTmpRoot "go-cache"
-    $env:GOTMPDIR = Join-Path $script:TestTmpRoot "go-tmp"
+    $env:GOTMPDIR = Join-Path $script:TestTmpRoot "g"
     if ($env:GOFLAGS) {
         $env:GOFLAGS = ($env:GOFLAGS.Trim() + " -mod=vendor").Trim()
     } else {
@@ -258,6 +346,9 @@ try {
     $isWindowsPlatform = [System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform(
         [System.Runtime.InteropServices.OSPlatform]::Windows
     )
+    if ($isWindowsPlatform) {
+        Initialize-WindowsRustLinker
+    }
     $sliverGoBin = Join-Path $env:SLIVER_ROOT_DIR "go\bin"
     if (-not $isWindowsPlatform) {
         $env:PATH = [string]::Join([System.IO.Path]::PathSeparator, @($sliverGoBin, $env:PATH))
@@ -426,6 +517,45 @@ try {
                     GOMAXPROCS = $generateGoMaxProcs
                     GOPROXY    = "off"
                 }
+        }
+
+        # The ordinary package pass already ran the untagged catalog test.
+        Invoke-TestStep -Name "./server/generate/zergbuild" -Action {
+            Invoke-ExternalCommand -FilePath "go" `
+                -Arguments @("test", "-timeout", "6h", "-p", $generateGoP, "-parallel", $generateTestParallel, "-tags=server,$tags,sliver_generate", "-skip", '^TestZergCatalogBuildMatrix$', "./server/generate/zergbuild") `
+                -Environment @{
+                    GOMAXPROCS = $generateGoMaxProcs
+                    GOPROXY    = "off"
+                }
+        }
+
+        # Keep the tagged RPC builds in the same generation gate as Unix.
+        # Each case has its own timeout and build workspace.
+        $rpcGenerateTests = @(
+            "TestExecuteBuildSliverNativeExecutable",
+            "TestGenerateRetainedWorkspace",
+            "TestGenerateLegacySliverObfuscatedDarwinRetainsWorkspace",
+            "TestOnDemandShellcodeBuildRecord",
+            "TestM4GenerateShellcodeFinalParity",
+            "TestM4GenerateStageFinalParity",
+            "TestGenerateSpoofMetadataAppliesPETimestampOverBufnet",
+            "TestM6AuthoredProfileBuildFreezesSnapshot",
+            "TestM6MigratedProfileBuildPreservesLegacyConfig",
+            "TestM7MinimalCoreAdvertisedTargets",
+            "TestM7MinimalCoreLiveMTLSPing",
+            "TestM7MinimalCoreLiveMTLSBeaconPing",
+            "TestM7RemoteMinimalCoreLiveWorker",
+            "TestM7RemoteMinimalCoreSeparateProcessWorker"
+        )
+        foreach ($rpcGenerateTest in $rpcGenerateTests) {
+            Invoke-TestStep -Name "./server/rpc ($rpcGenerateTest)" -Action {
+                Invoke-ExternalCommand -FilePath "go" `
+                    -Arguments @("test", "-vet=off", "-timeout", "30m", "-p", $generateGoP, "-parallel", $generateTestParallel, "-tags=server,$tags,sliver_generate", "-run", "^${rpcGenerateTest}$", "-count=1", "./server/rpc") `
+                    -Environment @{
+                        GOMAXPROCS = $generateGoMaxProcs
+                        GOPROXY    = "off"
+                    }
+            }
         }
     } else {
         Write-Host ""

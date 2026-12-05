@@ -70,6 +70,47 @@ func TestRenameImportBasic(t *testing.T) {
 	}
 }
 
+func TestRenameImportDifferentPackageDepths(t *testing.T) {
+	const module = "github.com/google/gvisor"
+	for _, tc := range []struct {
+		name, oldPackage, newPackage string
+	}{
+		{"shorter destination", "implant/sliver/source", "runc/cgroup"},
+		{"longer destination", "runc/cgroup", "implant/sliver/source"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			oldDir := filepath.Join(root, filepath.FromSlash(tc.oldPackage))
+			newDir := filepath.Join(root, filepath.FromSlash(tc.newPackage))
+			if err := os.MkdirAll(oldDir, 0700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(oldDir, "core.go"), []byte("package core\n"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			oldImport := module + "/" + tc.oldPackage
+			newImport := module + "/" + tc.newPackage
+			mainFile := filepath.Join(root, "main.go")
+			if err := os.WriteFile(mainFile, []byte("package main\nimport _ \""+oldImport+"\"\n"), 0600); err != nil {
+				t.Fatal(err)
+			}
+
+			if _, err := RenameImport(root, oldImport, newImport); err != nil {
+				t.Fatalf("RenameImport: %v", err)
+			}
+			if _, err := os.Stat(filepath.Join(newDir, "core.go")); err != nil {
+				t.Fatalf("rewritten import has no source at %s: %v", newDir, err)
+			}
+			if _, err := os.Stat(oldDir); !os.IsNotExist(err) {
+				t.Fatalf("old package directory remains: %v", err)
+			}
+			if !importPaths(t, mainFile)[newImport] {
+				t.Fatalf("import was not rewritten to %s", newImport)
+			}
+		})
+	}
+}
+
 func TestRenameImportNoChanges(t *testing.T) {
 	fixture := filepath.Join("testdata", "rename-import", "basic")
 	tmp := t.TempDir()
