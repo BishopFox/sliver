@@ -3,7 +3,6 @@ module github.com/bishopfox/sliver
 go 1.27.3
 
 require (
-	filippo.io/age v1.1.1
 	github.com/Ne0nd0g/go-clr v1.0.3
 	github.com/ebitengine/purego v0.10.1
 	github.com/hashicorp/yamux v0.1.2

@@ -72,7 +72,7 @@ var daemonCmd = &cobra.Command{
 		c2.SetupDefaultC2Profiles()
 		certs.SetupCAs()
 		certs.SetupWGKeys()
-		cryptography.AgeServerKeyPair()
+		cryptography.HybridServerKeyPair()
 		cryptography.MinisignServerPrivateKey()
 		_, _ = configs.LoadCrackConfig()
 

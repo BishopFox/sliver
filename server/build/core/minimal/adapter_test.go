@@ -4,6 +4,10 @@ import (
 	"archive/tar"
 	"bytes"
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -21,6 +25,8 @@ import (
 	"github.com/bishopfox/sliver/server/build/core/workspace"
 	buildplan "github.com/bishopfox/sliver/server/build/plan"
 	buildprofile "github.com/bishopfox/sliver/server/build/profile"
+	serverCrypto "github.com/bishopfox/sliver/server/cryptography"
+	"github.com/bishopfox/sliver/util/minisign"
 )
 
 func TestInstalledSpecAndMageBinding(t *testing.T) {
@@ -290,16 +296,46 @@ func TestRustcMeetsMinimum(t *testing.T) {
 	}
 }
 
+func fillValidMaterialCrypto(t *testing.T, m *material) {
+	t.Helper()
+	peer, err := serverCrypto.RandomHybridKeyPair()
+	if err != nil {
+		t.Fatal(err)
+	}
+	server, err := serverCrypto.RandomHybridKeyPair()
+	if err != nil {
+		t.Fatal(err)
+	}
+	signer, private, err := minisign.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	signerText, err := signer.MarshalText()
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest := sha256.Sum256([]byte(peer.Public))
+	signingSeed := base64.RawStdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
+	m.PeerPrivateKey = peer.Private
+	m.PeerPublicKey = peer.Public
+	m.PeerPublicKeyDigest = hex.EncodeToString(digest[:])
+	m.PeerPublicKeySignature = string(minisign.Sign(private, []byte(peer.Public)))
+	m.PeerSigningKeyID = peerSigningKeyID(signingSeed)
+	m.HybridServerPublicKey = server.Public
+	m.KeyExchangeAuthSecret = base64.RawStdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
+	m.EnvelopeSigningSeed = signingSeed
+	m.MinisignServerPublicKey = string(signerText)
+}
+
 func TestMaterialMustMatchFrozenPlan(t *testing.T) {
 	plan := fixturePlan()
 	m := material{
 		Name: plan.Request.Name, Mode: plan.Request.Mode, Endpoint: plan.Request.C2[0].Address,
 		ReconnectSeconds: reconnectSeconds(plan),
 		TargetOS:         plan.Request.Target.OS, TargetArch: plan.Request.Target.Arch,
-		PeerPrivateKey: "private", PeerSigningKeyID: peerSigningKeyID("private"),
 		MtlsCert: "cert", MtlsKey: "key", MtlsCACert: "ca",
-		MinisignServerPublicKey: "server-key",
 	}
+	fillValidMaterialCrypto(t, &m)
 	raw, err := json.Marshal(m)
 	if err != nil {
 		t.Fatal(err)
@@ -320,6 +356,30 @@ func TestMaterialMustMatchFrozenPlan(t *testing.T) {
 	}
 	if _, err := parseMaterial(plan, tamperedRaw); err == nil {
 		t.Fatal("material with a mismatched signing key ID accepted")
+	}
+	for _, tc := range []struct {
+		name   string
+		mutate func(*material)
+	}{
+		{"missing server hybrid key", func(m *material) { m.HybridServerPublicKey = "" }},
+		{"invalid server hybrid key", func(m *material) { m.HybridServerPublicKey = "not-base64" }},
+		{"wrong peer private key", func(m *material) { m.PeerPrivateKey = m.PeerPublicKey }},
+		{"wrong peer digest", func(m *material) { m.PeerPublicKeyDigest = strings.Repeat("0", 64) }},
+		{"wrong peer signature", func(m *material) { m.PeerPublicKeySignature = "invalid" }},
+		{"short authentication secret", func(m *material) { m.KeyExchangeAuthSecret = base64.RawStdEncoding.EncodeToString([]byte("short")) }},
+		{"invalid signing seed", func(m *material) { m.EnvelopeSigningSeed = "not-base64" }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			modified := m
+			tc.mutate(&modified)
+			raw, err := json.Marshal(modified)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := parseMaterial(plan, raw); err == nil {
+				t.Fatal("invalid key-exchange material accepted")
+			}
+		})
 	}
 	if _, err := (Adapter{}).BuildRemote(context.Background(), changed, raw); err == nil {
 		t.Fatal("remote worker accepted material for another plan")
@@ -347,6 +407,44 @@ func TestMaterialMustMatchFrozenPlan(t *testing.T) {
 	}
 }
 
+func TestCompleteRemoteRejectsSubstitutedServerIdentity(t *testing.T) {
+	plan := fixturePlan()
+	base := material{
+		Name: plan.Request.Name, Mode: plan.Request.Mode, Endpoint: plan.Request.C2[0].Address,
+		ReconnectSeconds: reconnectSeconds(plan),
+		TargetOS:         plan.Request.Target.OS, TargetArch: plan.Request.Target.Arch,
+		MtlsCert: "cert", MtlsKey: "key", MtlsCACert: "ca",
+	}
+	fillValidMaterialCrypto(t, &base)
+	for _, tc := range []struct {
+		name   string
+		mutate func(*material)
+	}{
+		{"hybrid server key", func(m *material) {
+			m.MinisignServerPublicKey = serverCrypto.MinisignServerPublicKey()
+			m.PeerPublicKeySignature = serverCrypto.MinisignServerSign([]byte(m.PeerPublicKey))
+		}},
+		{"Minisign server key", func(m *material) {
+			m.HybridServerPublicKey = serverCrypto.HybridServerKeyPair().Public
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m := base
+			tc.mutate(&m)
+			raw, err := json.Marshal(m)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := parseMaterial(plan, raw); err != nil {
+				t.Fatalf("substituted but well-formed material did not reach pinning check: %v", err)
+			}
+			if _, err := (Adapter{}).CompleteRemote(context.Background(), plan, raw, plan.FinalArtifact, "zerg", []byte("artifact")); err == nil || err.Error() != "core material server identity mismatch" {
+				t.Fatalf("substituted server identity was not rejected at completion: %v", err)
+			}
+		})
+	}
+}
+
 func TestBeaconMaterialMustMatchFrozenPlan(t *testing.T) {
 	plan := fixturePlan()
 	plan.Request.Mode = "beacon"
@@ -359,10 +457,9 @@ func TestBeaconMaterialMustMatchFrozenPlan(t *testing.T) {
 		Endpoint: plan.Request.C2[0].Address, ReconnectSeconds: reconnectSeconds(plan),
 		BeaconIntervalSeconds: 13, BeaconJitterSeconds: 4,
 		TargetOS: plan.Request.Target.OS, TargetArch: plan.Request.Target.Arch,
-		PeerPrivateKey: "private", PeerSigningKeyID: peerSigningKeyID("private"),
 		MtlsCert: "cert", MtlsKey: "key", MtlsCACert: "ca",
-		MinisignServerPublicKey: "server-key",
 	}
+	fillValidMaterialCrypto(t, &m)
 	raw, err := json.Marshal(m)
 	if err != nil {
 		t.Fatal(err)

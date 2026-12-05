@@ -54,12 +54,14 @@ type ImplantBuild struct {
 
 	ImplantConfigID UUID
 
-	// ECC
+	// Key exchange and implant identity
 	PeerPublicKey           string
 	PeerPublicKeyDigest     string
 	PeerPrivateKey          string
 	PeerPublicKeySignature  string
-	AgeServerPublicKey      string
+	HybridServerPublicKey   string
+	KeyExchangeAuthSecret   string
+	EnvelopeSigningSeed     string
 	MinisignServerPublicKey string
 
 	// MTLS
@@ -92,9 +94,11 @@ func (ib *ImplantBuild) ToProtobuf() *clientpb.ImplantBuild {
 		Burned:                  ib.Burned,
 		ImplantID:               ib.ImplantID,
 		ImplantConfigID:         ib.ImplantConfigID.String(),
-		AgeServerPublicKey:      ib.AgeServerPublicKey,
+		HybridServerPublicKey:   ib.HybridServerPublicKey,
 		PeerPublicKey:           ib.PeerPublicKey,
 		PeerPrivateKey:          ib.PeerPrivateKey,
+		KeyExchangeAuthSecret:   ib.KeyExchangeAuthSecret,
+		EnvelopeSigningSeed:     ib.EnvelopeSigningSeed,
 		MinisignServerPublicKey: ib.MinisignServerPublicKey,
 		PeerPublicKeySignature:  ib.PeerPublicKeySignature,
 		PeerPublicKeyDigest:     ib.PeerPublicKeyDigest,
@@ -124,9 +128,11 @@ func ImplantBuildFromProtobuf(ib *clientpb.ImplantBuild) *ImplantBuild {
 		MtlsCert:        ib.MtlsCert,
 		MtlsKey:         ib.MtlsKey,
 
-		AgeServerPublicKey:      ib.AgeServerPublicKey,
+		HybridServerPublicKey:   ib.HybridServerPublicKey,
 		PeerPublicKey:           ib.PeerPublicKey,
 		PeerPrivateKey:          ib.PeerPrivateKey,
+		KeyExchangeAuthSecret:   ib.KeyExchangeAuthSecret,
+		EnvelopeSigningSeed:     ib.EnvelopeSigningSeed,
 		PeerPublicKeySignature:  ib.PeerPublicKeySignature,
 		MinisignServerPublicKey: ib.MinisignServerPublicKey,
 		PeerPublicKeyDigest:     ib.PeerPublicKeyDigest,
