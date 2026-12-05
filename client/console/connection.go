@@ -12,6 +12,7 @@ import (
 	"github.com/bishopfox/sliver/client/assets"
 	"github.com/bishopfox/sliver/client/core"
 	"github.com/bishopfox/sliver/client/transport"
+	"github.com/bishopfox/sliver/client/version"
 	"github.com/bishopfox/sliver/protobuf/rpcpb"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/connectivity"
@@ -38,6 +39,15 @@ func (con *SliverClient) CurrentConnection() (*ConnectionDetails, connectivity.S
 // SetConnection swaps the active RPC connection, restarting streams (events/tunnels/logs).
 // It is safe to call multiple times (e.g., on server switch).
 func (con *SliverClient) SetConnection(rpc rpcpb.SliverRPCClient, grpcConn *grpc.ClientConn, details *ConnectionDetails) error {
+	return con.setConnection(rpc, grpcConn, details, true)
+}
+
+func (con *SliverClient) setConnection(rpc rpcpb.SliverRPCClient, grpcConn *grpc.ClientConn, details *ConnectionDetails, checkVersion bool) error {
+	if checkVersion && details != nil && details.Config != nil && rpc != nil && grpcConn != nil {
+		if warning := version.CheckServerCompatibility(context.Background(), rpc); warning != "" {
+			fmt.Fprintln(os.Stderr, "Warning:", warning)
+		}
+	}
 	con.connMu.Lock()
 	defer con.connMu.Unlock()
 

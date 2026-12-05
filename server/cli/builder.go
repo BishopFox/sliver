@@ -31,6 +31,7 @@ import (
 
 	clientAssets "github.com/bishopfox/sliver/client/assets"
 	"github.com/bishopfox/sliver/client/transport"
+	clientVersion "github.com/bishopfox/sliver/client/version"
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/server/assets"
 	"github.com/bishopfox/sliver/server/build/builder"
@@ -264,6 +265,9 @@ func createBuilder(cmd *cobra.Command, configPath string, mutex *sync.Mutex) (*b
 		return nil, err
 	}
 
+	if warning := clientVersion.CheckServerCompatibility(cmd.Context(), rpc); warning != "" {
+		builderLog.Warnf("%s:%d: %s", config.LHost, config.LPort, warning)
+	}
 	return builder.NewBuilder(externalBuilder, mutex, rpc, ln), nil
 }
 
