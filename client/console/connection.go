@@ -43,11 +43,7 @@ func (con *SliverClient) SetConnection(rpc rpcpb.SliverRPCClient, grpcConn *grpc
 }
 
 func (con *SliverClient) setConnection(rpc rpcpb.SliverRPCClient, grpcConn *grpc.ClientConn, details *ConnectionDetails, checkVersion bool) error {
-	if checkVersion && details != nil && details.Config != nil && rpc != nil && grpcConn != nil {
-		if warning := version.CheckServerCompatibility(context.Background(), rpc); warning != "" {
-			fmt.Fprintln(os.Stderr, "Warning:", warning)
-		}
-	}
+	warnServerCompatibility(rpc, grpcConn, details, checkVersion)
 	con.connMu.Lock()
 	defer con.connMu.Unlock()
 
@@ -118,6 +114,15 @@ func (con *SliverClient) setConnection(rpc rpcpb.SliverRPCClient, grpcConn *grpc
 	con.refreshRemoteLogStreamsLocked()
 
 	return nil
+}
+
+func warnServerCompatibility(rpc rpcpb.SliverRPCClient, grpcConn *grpc.ClientConn, details *ConnectionDetails, checkVersion bool) {
+	if !checkVersion || details == nil || details.Config == nil || rpc == nil || grpcConn == nil {
+		return
+	}
+	if warning := version.CheckServerCompatibility(context.Background(), rpc); warning != "" {
+		_, _ = fmt.Fprintln(os.Stderr, "Warning:", warning)
+	}
 }
 
 func useDedicatedCommandConnection(details *ConnectionDetails) bool {

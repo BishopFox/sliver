@@ -40,24 +40,7 @@ func TestGenerateConfigPersistsIndependentHybridSecrets(t *testing.T) {
 	if err != nil || !bytes.Equal(plaintext, []byte("peer material")) {
 		t.Fatalf("generated peer private key does not match public key: %v", err)
 	}
-	var auth, signing []byte
-	for _, item := range []struct {
-		name  string
-		value string
-		out   *[]byte
-	}{
-		{"authentication secret", build.KeyExchangeAuthSecret, &auth},
-		{"envelope signing seed", build.EnvelopeSigningSeed, &signing},
-	} {
-		decoded, err := base64.RawStdEncoding.Strict().DecodeString(item.value)
-		if err != nil || len(decoded) != 32 {
-			t.Fatalf("%s is not a 32-byte raw-base64 secret: %v", item.name, err)
-		}
-		*item.out = decoded
-	}
-	if bytes.Equal(auth, signing) {
-		t.Fatal("authentication and signing secrets must be independent")
-	}
+	assertIndependentHybridSecrets(t, build)
 
 	saved, err := db.SaveImplantBuild(build)
 	if err != nil {
@@ -82,5 +65,27 @@ func TestGenerateConfigPersistsIndependentHybridSecrets(t *testing.T) {
 		if item.want == "" || item.got != item.want {
 			t.Fatalf("%s was not preserved by database round trip", item.name)
 		}
+	}
+}
+
+func assertIndependentHybridSecrets(t *testing.T, build *clientpb.ImplantBuild) {
+	t.Helper()
+	var auth, signing []byte
+	for _, item := range []struct {
+		name  string
+		value string
+		out   *[]byte
+	}{
+		{"authentication secret", build.KeyExchangeAuthSecret, &auth},
+		{"envelope signing seed", build.EnvelopeSigningSeed, &signing},
+	} {
+		decoded, err := base64.RawStdEncoding.Strict().DecodeString(item.value)
+		if err != nil || len(decoded) != 32 {
+			t.Fatalf("%s is not a 32-byte raw-base64 secret: %v", item.name, err)
+		}
+		*item.out = decoded
+	}
+	if bytes.Equal(auth, signing) {
+		t.Fatal("authentication and signing secrets must be independent")
 	}
 }

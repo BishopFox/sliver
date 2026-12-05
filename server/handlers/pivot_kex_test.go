@@ -59,6 +59,11 @@ func TestPivotOriginBootstrapUsesHybridKeyExchange(t *testing.T) {
 		t.Fatal(err)
 	}
 	response := pivotPeerEnvelopeHandler(immediate, peerWire)
+	assertPivotOriginBootstrapResponse(t, response, implantSessionKey, immediate)
+}
+
+func assertPivotOriginBootstrapResponse(t *testing.T, response *sliverpb.Envelope, sessionKey [32]byte, immediate *core.ImplantConnection) {
+	t.Helper()
 	if response == nil || response.Type != sliverpb.MsgPivotPeerEnvelope {
 		t.Fatal("pivot origin bootstrap returned no peer response")
 	}
@@ -66,7 +71,7 @@ func TestPivotOriginBootstrapUsesHybridKeyExchange(t *testing.T) {
 	if err := proto.Unmarshal(response.Data, peerResponse); err != nil {
 		t.Fatal(err)
 	}
-	clearResponse, err := implantCrypto.NewCipherContext(implantSessionKey).Decrypt(peerResponse.Data)
+	clearResponse, err := implantCrypto.NewCipherContext(sessionKey).Decrypt(peerResponse.Data)
 	if err != nil {
 		t.Fatalf("origin could not decrypt pivot bootstrap response: %v", err)
 	}
