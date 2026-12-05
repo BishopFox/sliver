@@ -2,6 +2,10 @@
 
 HTTP, DNS, and origin-to-server pivot sessions establish an application traffic key with a static hybrid ML-KEM-768/X25519 HPKE recipient on the server. Direct mTLS and WireGuard connections use their own transport handshakes and envelope signatures. The hybrid application exchange does not change those transport handshakes.
 
+## Upgrading from an age-based server
+
+**Existing implant builds are incompatible with the upgraded server.** HTTP, DNS, and pivot builds use a different key exchange. Direct mTLS and WireGuard builds also require a new envelope-signing seed. All transports require fresh builds after the upgrade. The `regenerate` command retrieves the archived binary, so a pre-upgrade build retrieved this way remains incompatible.
+
 ## Build Key Material
 
 Each Go implant build has:

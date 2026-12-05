@@ -471,3 +471,43 @@ func TestRemovedAdministratorExecutorLeavesOfflineSnapshot(t *testing.T) {
 		t.Fatalf("removed integration did not leave offline snapshot: %+v, %v", offline, err)
 	}
 }
+
+func TestLegacyZergWorkerCannotReceiveHybridMaterial(t *testing.T) {
+	root := t.TempDir()
+	const legacyExecutor = "zerg-rust"
+	// Store the same immutable server and worker claims an upgrade can inherit.
+	prior, err := Open(root, []string{legacyExecutor})
+	if err != nil {
+		t.Fatal(err)
+	}
+	current, err := prior.Get(Reference{Name: "builtin/zerg", Version: "3.0.0"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw := replaceFixture(t, current.RawYAML, "version: 3.0.0", "version: 2.2.0")
+	raw = replaceFixture(t, raw, "id: zerg-rust-v3", "id: "+legacyExecutor)
+	raw = redigestFixture(t, raw)
+	legacy, err := prior.ImportAdministrator(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := prior.AdvertiseRemote("legacy-worker", raw, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+
+	upgraded, err := Open(root, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	archived, err := upgraded.Get(legacy.Reference)
+	if err != nil || archived.Available {
+		t.Fatalf("expected an offline historical definition, got available=%t, err=%v", archived.Available, err)
+	}
+	// Registration previews the advertisement before publishing worker capacity.
+	if _, err := upgraded.PreviewRemoteBatch("legacy-worker", [][]byte{raw}); err == nil {
+		t.Fatal("accepted a worker that cannot handle the current private material")
+	}
+	if _, err := upgraded.PreviewRemoteBatch("current-worker", [][]byte{current.RawYAML}); err != nil {
+		t.Fatalf("current worker capability was rejected: %v", err)
+	}
+}

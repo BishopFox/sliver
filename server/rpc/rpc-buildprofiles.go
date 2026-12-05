@@ -367,7 +367,7 @@ func (rpc *Server) seedDefaultZergProfile(store *buildprofile.Store, failures ma
 	if err != nil {
 		return err
 	}
-	core, err := catalog.Get(buildcatalog.Reference{Name: "builtin/zerg"})
+	core, err := catalog.Get(buildcatalog.Reference{Name: "builtin/zerg", Version: "3.0.0"})
 	if err != nil {
 		return err
 	}

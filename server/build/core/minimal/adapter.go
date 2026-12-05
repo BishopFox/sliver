@@ -43,7 +43,7 @@ const (
 	// SpecName names the installed minimal core specification.
 	SpecName = "builtin/zerg"
 	// ExecutorID identifies the installed minimal core executor.
-	ExecutorID              = "zerg-rust"
+	ExecutorID              = "zerg-rust-v3"
 	maxMaterialBytes        = 16 << 20
 	defaultReconnectSeconds = uint64(2)
 	maxReconnectSeconds     = uint64(9223372036)

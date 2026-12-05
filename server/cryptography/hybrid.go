@@ -121,12 +121,11 @@ func HybridServerKeyPair() *HybridKeyPair {
 		if err != nil {
 			panic(err)
 		}
-		if err := db.SetKeyValue(hybridServerKeyPairKey, string(encoded)); err != nil {
+		data, err = db.LoadOrStoreKeyValue(hybridServerKeyPairKey, string(encoded))
+		if err != nil {
 			panic(err)
 		}
-		return keyPair
-	}
-	if err != nil {
+	} else if err != nil {
 		panic(err)
 	}
 	keyPair := &HybridKeyPair{}

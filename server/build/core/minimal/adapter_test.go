@@ -64,7 +64,7 @@ func checkInstalledMageBinding(t *testing.T, spec buildcatalog.Snapshot) {
 		spec.Core.Builder.Magefile != (Adapter{}).Binding().Magefile ||
 		spec.Core.Builder.Target != (Adapter{}).Binding().Target ||
 		len(spec.Core.Runtime.Commands) != 10 || spec.Core.Runtime.Commands[0] != "MsgPing" ||
-		spec.Reference.Version != "2.2.0" ||
+		spec.Reference.Version != "3.0.0" ||
 		len(spec.Core.Capabilities) != 6 {
 		t.Fatalf("installed minimal core binding differs from pinned spec: %+v", spec.Core)
 	}

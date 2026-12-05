@@ -49,7 +49,7 @@ func TestZergCatalogBuildMatrix(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if snapshot.Core == nil || snapshot.Core.Executor.ID != "zerg-rust" ||
+	if snapshot.Core == nil || snapshot.Core.Executor.ID != "zerg-rust-v3" ||
 		snapshot.Core.Runtime.Protocol != "sliver-v1" {
 		t.Fatalf("unexpected Zerg core definition: %+v", snapshot.Core)
 	}
