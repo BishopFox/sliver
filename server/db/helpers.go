@@ -1219,6 +1219,18 @@ func GetKeyValue(key string) (string, error) {
 	return keyValue.Value, err
 }
 
+// LoadOrStoreKeyValue stores value only if key is absent and returns the persisted value.
+func LoadOrStoreKeyValue(key, value string) (string, error) {
+	err := Session().Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "key"}},
+		DoNothing: true,
+	}).Create(&models.KeyValue{Key: key, Value: value}).Error
+	if err != nil {
+		return "", err
+	}
+	return GetKeyValue(key)
+}
+
 // SetKeyValue - Set the value for a key/value pair
 func SetKeyValue(key string, value string) error {
 	err := Session().Where(&models.KeyValue{

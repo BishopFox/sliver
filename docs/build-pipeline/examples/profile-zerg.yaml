@@ -20,8 +20,8 @@ c2:
   httpC2Profile: default
 core:
   name: builtin/zerg
-  version: 2.2.0
-  digest: sha256:ee5dbf706540ada3451b1bf3ea57451b457cb4cf5621500b86f3eb38c36c5100
+  version: 3.0.0
+  digest: sha256:c5b8cc8b0cf37e157ed0ab2cc0341dd39186335d0016edb78c72c945d46f6cc6
 coreOutput:
   kind: executable
   container: elf

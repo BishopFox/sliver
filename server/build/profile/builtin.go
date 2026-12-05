@@ -22,7 +22,7 @@ var defaultZergProfileYAML []byte
 // embedded in the server, while the Rust compiler remains an external tool.
 func DefaultZergProfile(core buildcatalog.Snapshot, native buildplan.Target) (Profile, error) {
 	if core.Kind != "CoreSpec" || core.Core == nil || core.Reference.Name != "builtin/zerg" ||
-		core.Core.Executor.ID != "zerg-rust" {
+		core.Core.Executor.ID != "zerg-rust-v3" {
 		return Profile{}, errors.New("the shipped Zerg core is unavailable")
 	}
 	profile, err := Parse(defaultZergProfileYAML)

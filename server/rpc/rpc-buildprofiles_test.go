@@ -102,7 +102,7 @@ func checkShippedProfileMatchesCatalog(t *testing.T, rpc *Server, profile buildp
 	if err != nil {
 		t.Fatal(err)
 	}
-	core, err := catalog.Get(buildcatalog.Reference{Name: "builtin/zerg", Version: "2.2.0"})
+	core, err := catalog.Get(buildcatalog.Reference{Name: "builtin/zerg", Version: "3.0.0"})
 	if err != nil {
 		t.Fatal(err)
 	}
