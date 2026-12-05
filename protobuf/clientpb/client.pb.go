@@ -5674,7 +5674,7 @@ type ImplantBuild struct {
 	Burned                  bool                   `protobuf:"varint,6,opt,name=Burned,proto3" json:"Burned,omitempty"`
 	ImplantID               uint64                 `protobuf:"varint,7,opt,name=ImplantID,proto3" json:"ImplantID,omitempty"`
 	ImplantConfigID         string                 `protobuf:"bytes,8,opt,name=ImplantConfigID,proto3" json:"ImplantConfigID,omitempty"`
-	AgeServerPublicKey      string                 `protobuf:"bytes,9,opt,name=AgeServerPublicKey,proto3" json:"AgeServerPublicKey,omitempty"`
+	HybridServerPublicKey   string                 `protobuf:"bytes,9,opt,name=HybridServerPublicKey,proto3" json:"HybridServerPublicKey,omitempty"`
 	PeerPublicKey           string                 `protobuf:"bytes,10,opt,name=PeerPublicKey,proto3" json:"PeerPublicKey,omitempty"`
 	PeerPrivateKey          string                 `protobuf:"bytes,11,opt,name=PeerPrivateKey,proto3" json:"PeerPrivateKey,omitempty"`
 	PeerPublicKeySignature  string                 `protobuf:"bytes,12,opt,name=PeerPublicKeySignature,proto3" json:"PeerPublicKeySignature,omitempty"`
@@ -5686,6 +5686,8 @@ type ImplantBuild struct {
 	MtlsCert                string                 `protobuf:"bytes,18,opt,name=MtlsCert,proto3" json:"MtlsCert,omitempty"`
 	MtlsKey                 string                 `protobuf:"bytes,19,opt,name=MtlsKey,proto3" json:"MtlsKey,omitempty"`
 	Stage                   bool                   `protobuf:"varint,20,opt,name=Stage,proto3" json:"Stage,omitempty"`
+	KeyExchangeAuthSecret   string                 `protobuf:"bytes,21,opt,name=KeyExchangeAuthSecret,proto3" json:"KeyExchangeAuthSecret,omitempty"`
+	EnvelopeSigningSeed     string                 `protobuf:"bytes,22,opt,name=EnvelopeSigningSeed,proto3" json:"EnvelopeSigningSeed,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -5776,9 +5778,9 @@ func (x *ImplantBuild) GetImplantConfigID() string {
 	return ""
 }
 
-func (x *ImplantBuild) GetAgeServerPublicKey() string {
+func (x *ImplantBuild) GetHybridServerPublicKey() string {
 	if x != nil {
-		return x.AgeServerPublicKey
+		return x.HybridServerPublicKey
 	}
 	return ""
 }
@@ -5858,6 +5860,20 @@ func (x *ImplantBuild) GetStage() bool {
 		return x.Stage
 	}
 	return false
+}
+
+func (x *ImplantBuild) GetKeyExchangeAuthSecret() string {
+	if x != nil {
+		return x.KeyExchangeAuthSecret
+	}
+	return ""
+}
+
+func (x *ImplantBuild) GetEnvelopeSigningSeed() string {
+	if x != nil {
+		return x.EnvelopeSigningSeed
+	}
+	return ""
 }
 
 type CompilerTarget struct {
@@ -20330,7 +20346,7 @@ const file_clientpb_client_proto_rawDesc = "" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12,\n" +
 	"\x05value\x18\x02 \x01(\v2\x16.clientpb.BuildSpecRefR\x05value:\x028\x01\"'\n" +
 	"\x0fImplantStageReq\x12\x14\n" +
-	"\x05Build\x18\x01 \x03(\tR\x05Build\"\xb2\x05\n" +
+	"\x05Build\x18\x01 \x03(\tR\x05Build\"\xa0\x06\n" +
 	"\fImplantBuild\x12\x0e\n" +
 	"\x02ID\x18\x01 \x01(\tR\x02ID\x12\x12\n" +
 	"\x04Name\x18\x02 \x01(\tR\x04Name\x12\x10\n" +
@@ -20339,8 +20355,8 @@ const file_clientpb_client_proto_rawDesc = "" +
 	"\x06SHA256\x18\x05 \x01(\tR\x06SHA256\x12\x16\n" +
 	"\x06Burned\x18\x06 \x01(\bR\x06Burned\x12\x1c\n" +
 	"\tImplantID\x18\a \x01(\x04R\tImplantID\x12(\n" +
-	"\x0fImplantConfigID\x18\b \x01(\tR\x0fImplantConfigID\x12.\n" +
-	"\x12AgeServerPublicKey\x18\t \x01(\tR\x12AgeServerPublicKey\x12$\n" +
+	"\x0fImplantConfigID\x18\b \x01(\tR\x0fImplantConfigID\x124\n" +
+	"\x15HybridServerPublicKey\x18\t \x01(\tR\x15HybridServerPublicKey\x12$\n" +
 	"\rPeerPublicKey\x18\n" +
 	" \x01(\tR\rPeerPublicKey\x12&\n" +
 	"\x0ePeerPrivateKey\x18\v \x01(\tR\x0ePeerPrivateKey\x126\n" +
@@ -20354,7 +20370,9 @@ const file_clientpb_client_proto_rawDesc = "" +
 	"MtlsCACert\x12\x1a\n" +
 	"\bMtlsCert\x18\x12 \x01(\tR\bMtlsCert\x12\x18\n" +
 	"\aMtlsKey\x18\x13 \x01(\tR\aMtlsKey\x12\x14\n" +
-	"\x05Stage\x18\x14 \x01(\bR\x05Stage\"l\n" +
+	"\x05Stage\x18\x14 \x01(\bR\x05Stage\x124\n" +
+	"\x15KeyExchangeAuthSecret\x18\x15 \x01(\tR\x15KeyExchangeAuthSecret\x120\n" +
+	"\x13EnvelopeSigningSeed\x18\x16 \x01(\tR\x13EnvelopeSigningSeed\"l\n" +
 	"\x0eCompilerTarget\x12\x12\n" +
 	"\x04GOOS\x18\x01 \x01(\tR\x04GOOS\x12\x16\n" +
 	"\x06GOARCH\x18\x02 \x01(\tR\x06GOARCH\x12.\n" +

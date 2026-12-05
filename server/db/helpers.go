@@ -95,7 +95,7 @@ func ImplantConfigWithC2sByID(id string) (*clientpb.ImplantConfig, error) {
 	return config.ToProtobuf(), err
 }
 
-// ImplantBuildByPublicKeyDigest - Fetch implant build by it's ecc public key
+// ImplantBuildByPublicKeyDigest fetches an implant build by its hybrid peer public-key digest.
 func ImplantBuildByPublicKeyDigest(publicKeyDigest [32]byte) (*clientpb.ImplantBuild, error) {
 	build := models.ImplantBuild{}
 	err := Session().Where(&models.ImplantBuild{

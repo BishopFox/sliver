@@ -22,9 +22,9 @@ import (
 	"bufio"
 	"bytes"
 	"crypto/ed25519"
-	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/base64"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -68,14 +68,12 @@ var (
 	mtlsImplantSigKeyCache sync.Map // map[uint64]ed25519.PublicKey
 )
 
-const mtlsEnvelopeSigningSeedPrefix = "env-signing-v1:"
-
-func deriveImplantSigningKey(peerPrivateKey string) (uint64, ed25519.PublicKey, error) {
-	if peerPrivateKey == "" {
-		return 0, nil, errors.New("[mtls] missing peer private key")
+func deriveImplantSigningKey(signingSeed string) (uint64, ed25519.PublicKey, error) {
+	seed, err := base64.RawStdEncoding.Strict().DecodeString(signingSeed)
+	if err != nil || len(seed) != ed25519.SeedSize {
+		return 0, nil, errors.New("[mtls] invalid envelope signing seed")
 	}
-	seed := sha256.Sum256([]byte(mtlsEnvelopeSigningSeedPrefix + peerPrivateKey))
-	priv := ed25519.NewKeyFromSeed(seed[:])
+	priv := ed25519.NewKeyFromSeed(seed)
 	pub := priv.Public().(ed25519.PublicKey)
 	digest := blake2b.Sum256(pub)
 	keyID := binary.LittleEndian.Uint64(digest[:8])
@@ -92,7 +90,7 @@ func lookupImplantSigKey(keyID uint64) (ed25519.PublicKey, bool, error) {
 		return nil, false, err
 	}
 	for _, build := range builds {
-		buildKeyID, pub, err := deriveImplantSigningKey(build.PeerPrivateKey)
+		buildKeyID, pub, err := deriveImplantSigningKey(build.EnvelopeSigningSeed)
 		if err != nil {
 			continue
 		}

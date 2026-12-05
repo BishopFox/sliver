@@ -25,7 +25,7 @@ package c2
 	"message ID." 16,777,216 can probably be bruteforced but it'll at least be slow.
 
 	DNS command and control outline:
-		1. Implant generates a random DNS Session ID and sends an INIT (Age key exchange)
+		1. Implant generates a random DNS Session ID and sends an INIT (hybrid key exchange)
 		2. DNS server validates INIT and allocates session state
 		3. Requests with valid DNS session IDs enable the server to respond with CRC32 responses
 		4. Implant establishes encrypted session
@@ -808,6 +808,9 @@ func (s *SliverDNSServer) handleDNSSessionInit(domain string, msg *dnspb.DNSMess
 		return s.emptySuccessResp(req)
 	}
 	msg.Data = initData
+	if len(msg.Data) < 32 {
+		return s.refusedErrorResp(req)
+	}
 
 	var publicKeyDigest [32]byte
 	copy(publicKeyDigest[:], msg.Data[:32])
@@ -817,15 +820,10 @@ func (s *SliverDNSServer) handleDNSSessionInit(domain string, msg *dnspb.DNSMess
 		return s.refusedErrorResp(req)
 	}
 
-	serverKeyPair := cryptography.AgeServerKeyPair()
-	sessionInit, err := cryptography.AgeKeyExFromImplant(serverKeyPair.Private, implantBuild.PeerPrivateKey, msg.Data[32:])
+	serverKeyPair := cryptography.HybridServerKeyPair()
+	sessionKey, err := cryptography.OpenKeyExchange(serverKeyPair.Private, implantBuild.KeyExchangeAuthSecret, msg.Data)
 	if err != nil {
-		dnsLog.Errorf("[session init] error decrypting session init data: %s", err)
-		return s.refusedErrorResp(req)
-	}
-	sessionKey, err := cryptography.KeyFromBytes(sessionInit)
-	if err != nil {
-		dnsLog.Errorf("[session init] invalid session key: %s", err)
+		dnsLog.Errorf("[session init] hybrid key exchange failed: %s", err)
 		return s.refusedErrorResp(req)
 	}
 
