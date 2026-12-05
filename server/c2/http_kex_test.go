@@ -47,8 +47,7 @@ func TestHTTPStartSessionUsesHybridKeyExchange(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		build.ImplantConfigID = previousConfigID
-		db.SaveImplantBuild(build)
+		restoreImplantBuildConfig(t, build, previousConfigID)
 	})
 
 	server := &SliverHTTPC2{
@@ -83,5 +82,13 @@ func TestHTTPStartSessionUsesHybridKeyExchange(t *testing.T) {
 	server.startSessionHandler(invalidResponse, httptest.NewRequest(http.MethodPost, "/", bytes.NewReader(invalidWire)), encoders.NoEncoder{})
 	if invalidResponse.Code != http.StatusNotFound || len(server.HTTPSessions.active) != 1 {
 		t.Fatal("HTTP bootstrap accepted an invalid key-exchange MAC")
+	}
+}
+
+func restoreImplantBuildConfig(t *testing.T, build *clientpb.ImplantBuild, configID string) {
+	t.Helper()
+	build.ImplantConfigID = configID
+	if _, err := db.SaveImplantBuild(build); err != nil {
+		t.Error(err)
 	}
 }

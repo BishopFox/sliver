@@ -52,7 +52,11 @@ func TestGORMTracesKeepBoundValuesPrivate(t *testing.T) {
 				}); err != nil {
 					t.Fatal(err)
 				}
-				t.Cleanup(func() { client.Callback().Raw().Remove("test:slow-write") })
+				t.Cleanup(func() {
+					if err := client.Callback().Raw().Remove("test:slow-write"); err != nil {
+						t.Error(err)
+					}
+				})
 			}
 			output.Reset()
 			session := client.Session(&gorm.Session{Logger: getGormLogger(&configs.DatabaseConfig{LogLevel: test.level})})

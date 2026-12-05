@@ -71,7 +71,7 @@ func runMCP(cmd *cobra.Command, con *console.SliverClient) error {
 	}
 	defer transport.CloseGRPCConnection(ln)
 	if warning := version.CheckServerCompatibility(cmd.Context(), rpc); warning != "" {
-		fmt.Fprintln(cmd.ErrOrStderr(), "Warning:", warning)
+		_, _ = fmt.Fprintln(cmd.ErrOrStderr(), "Warning:", warning)
 	}
 
 	con.Rpc = rpc

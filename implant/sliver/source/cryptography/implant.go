@@ -60,6 +60,8 @@ const (
 )
 
 // {{if .Config.Debug}} - Used for unit tests, remove from normal builds where these values are set at compile-time
+
+// SetSecrets replaces embedded secrets in debug builds for unit tests.
 func SetSecrets(peerPublic, peerPrivate, peerPublicSig, serverPublic, authSecret, signingSeed, minisignServerPublicKey string) {
 	PeerPublicKey = peerPublic
 	peerPrivateKey = peerPrivate

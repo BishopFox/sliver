@@ -1,3 +1,4 @@
+// Package version provides version and compatibility checks for Sliver clients.
 package version
 
 import (
