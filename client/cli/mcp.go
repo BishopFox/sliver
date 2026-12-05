@@ -28,6 +28,7 @@ import (
 	"github.com/bishopfox/sliver/client/console"
 	clientmcp "github.com/bishopfox/sliver/client/mcp"
 	"github.com/bishopfox/sliver/client/transport"
+	"github.com/bishopfox/sliver/client/version"
 	"github.com/spf13/cobra"
 	"google.golang.org/grpc/keepalive"
 )
@@ -69,6 +70,9 @@ func runMCP(cmd *cobra.Command, con *console.SliverClient) error {
 		return nil
 	}
 	defer transport.CloseGRPCConnection(ln)
+	if warning := version.CheckServerCompatibility(cmd.Context(), rpc); warning != "" {
+		fmt.Fprintln(cmd.ErrOrStderr(), "Warning:", warning)
+	}
 
 	con.Rpc = rpc
 	// Do not install the connection-lost watchdog here: gRPC channels idle

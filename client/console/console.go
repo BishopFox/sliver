@@ -276,7 +276,8 @@ func StartClient(con *SliverClient, rpc rpcpb.SliverRPCClient, grpcConn *grpc.Cl
 		}
 	}
 
-	if err := con.SetConnection(rpc, grpcConn, details); err != nil {
+	// The interactive startup banner already queries the server version.
+	if err := con.setConnection(rpc, grpcConn, details, !interactive); err != nil {
 		return err
 	}
 
@@ -807,8 +808,10 @@ func (con *SliverClient) PrintLogo() {
 		fmt.Printf("%sClient %s\r\n", Info, version.FullVersion())
 	}
 	fmt.Println(Info + "Welcome to the sliver shell, please type 'help' for options\r")
-	if serverVer.Major != int32(version.SemanticVersion()[0]) {
-		fmt.Print(Warn + "Warning: Client and server may be running incompatible versions.\r\n")
+	if !con.IsServer {
+		if warning := version.ServerCompatibilityWarning(serverVer); warning != "" {
+			fmt.Printf("%s%s\r\n", Warn, warning)
+		}
 	}
 	fmt.Println("")
 	con.CheckLastUpdate()
