@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/bishopfox/sliver/client/assets"
@@ -214,5 +215,37 @@ func TestExtensionUpdateDisplayNameResolvesPackage(t *testing.T) {
 	}
 	if found.ID != entry.ID {
 		t.Fatalf("resolved package %q, want %q", found.ID, entry.ID)
+	}
+}
+
+func TestResolvePackageForCommandUnattendedRejectsAmbiguity(t *testing.T) {
+	resetPackageCache(t)
+
+	first := testExtensionCacheEntry()
+	pkgCache.Store(first.ID, first)
+
+	second := testExtensionCacheEntry()
+	second.ID = "other-armory-adcs-id"
+	second.ArmoryConfig = &assets.ArmoryConfig{Name: "Custom Armory", PublicKey: "other-armory-key"}
+	secondManifest := *second.Extension
+	secondManifest.ArmoryName = "Custom Armory"
+	secondManifest.ArmoryPK = "other-armory-key"
+	second.Extension = &secondManifest
+	pkgCache.Store(second.ID, second)
+
+	_, err := resolvePackageForCommand("remote-adcs-request", "", "", false)
+	if err == nil {
+		t.Fatal("expected error when multiple armories provide command in unattended mode, got nil")
+	}
+	if !strings.Contains(err.Error(), "--armory") {
+		t.Fatalf("expected error to mention --armory disambiguation, got: %v", err)
+	}
+
+	resolved, err := resolvePackageForCommand("remote-adcs-request", "other-armory-key", "", false)
+	if err != nil {
+		t.Fatalf("expected explicit armory PK to resolve cleanly, got: %v", err)
+	}
+	if resolved.ID != second.ID {
+		t.Fatalf("resolved package ID = %q, want %q", resolved.ID, second.ID)
 	}
 }
