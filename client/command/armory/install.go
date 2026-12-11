@@ -52,20 +52,22 @@ const (
 
 // ArmoryInstallCmd - The armory install command
 func ArmoryInstallCmd(cmd *cobra.Command, con *console.SliverClient, args []string) {
-	var promptToOverwrite bool
-	names := []string{}
-	if len(args) > 0 {
-		names = []string{args[0]}
-	}
+	names := append([]string(nil), args...)
 	forceInstallation, err := cmd.Flags().GetBool("force")
 	if err != nil {
 		con.PrintErrorf("Could not parse %q flag: %s\n", "force", err)
 		return
 	}
-	if forceInstallation {
-		promptToOverwrite = false
-	} else {
-		promptToOverwrite = true
+	assumeYes, err := cmd.Flags().GetBool("yes")
+	if err != nil {
+		con.PrintErrorf("Could not parse %q flag: %s\n", "yes", err)
+		return
+	}
+	promptToOverwrite := !forceInstallation && !assumeYes
+
+	if len(names) == 0 && assumeYes {
+		con.PrintErrorf("Cannot use --yes without specifying at least one package name, bundle, or \"all\"\n")
+		return
 	}
 
 	armoryName, err := cmd.Flags().GetString("armory")
@@ -123,27 +125,28 @@ func ArmoryInstallCmd(cmd *cobra.Command, con *console.SliverClient, args []stri
 
 		promptOverwrite := promptToOverwrite
 		if name == "all" {
-			aliases, extensions := packageManifestsInCache()
-			aliasCount, extCount := countUniqueCommandsFromManifests(aliases, extensions)
-			confirm := false
-			pluralAliases := "es"
-			if aliasCount == 1 {
-				pluralAliases = ""
-			}
-			pluralExtensions := "s"
-			if extCount == 1 {
-				pluralExtensions = ""
-			}
-			forms.Confirm(fmt.Sprintf("Install %d alias%s and %d extension%s?",
-				aliasCount, pluralAliases, extCount, pluralExtensions,
-			), &confirm)
-			if !confirm {
-				return
+			if !assumeYes {
+				aliases, extensions := packageManifestsInCache()
+				aliasCount, extCount := countUniqueCommandsFromManifests(aliases, extensions)
+				confirm := false
+				pluralAliases := "es"
+				if aliasCount == 1 {
+					pluralAliases = ""
+				}
+				pluralExtensions := "s"
+				if extCount == 1 {
+					pluralExtensions = ""
+				}
+				prompt := fmt.Sprintf("Install %d alias%s and %d extension%s?",
+					aliasCount, pluralAliases, extCount, pluralExtensions)
+				if err := forms.Confirm(prompt, &confirm); err != nil || !confirm {
+					return
+				}
 			}
 			promptOverwrite = false
 		}
 
-		err = installPackageByName(name, armoryPK, forceInstallation, promptOverwrite, clientConfig, con)
+		err = installPackageByName(name, armoryPK, forceInstallation, promptOverwrite, !assumeYes, clientConfig, con)
 		if err == nil {
 			continue
 		}
@@ -151,7 +154,7 @@ func ArmoryInstallCmd(cmd *cobra.Command, con *console.SliverClient, args []stri
 			bundles := bundlesInCache()
 			for _, bundle := range bundles {
 				if bundle.Name == name {
-					installBundle(bundle, armoryPK, forceInstallation, clientConfig, con)
+					installBundle(bundle, armoryPK, forceInstallation, !assumeYes, clientConfig, con)
 					err = nil
 					break
 				}
@@ -174,12 +177,12 @@ func ArmoryInstallCmd(cmd *cobra.Command, con *console.SliverClient, args []stri
 
 }
 
-func installBundle(bundle *ArmoryBundle, armoryPK string, forceInstallation bool, clientConfig ArmoryHTTPConfig, con *console.SliverClient) {
+func installBundle(bundle *ArmoryBundle, armoryPK string, forceInstallation, allowPrompt bool, clientConfig ArmoryHTTPConfig, con *console.SliverClient) {
 	installList := []string{}
 	pendingPackages := make(map[string]string)
 
 	for _, bundlePkgName := range bundle.Packages {
-		packageInstallList, err := buildInstallList(bundlePkgName, armoryPK, forceInstallation, pendingPackages)
+		packageInstallList, err := buildInstallListWithOptions(bundlePkgName, armoryPK, forceInstallation, allowPrompt, pendingPackages)
 		if err != nil {
 			if errors.Is(err, ErrPackageAlreadyInstalled) {
 				con.PrintInfof("Package %s is already installed. Skipping...\n", bundlePkgName)
@@ -360,9 +363,16 @@ func getPackageIDFromUser(name string, options map[string]string) string {
 }
 
 func getPackageForCommand(name, armoryPK, minimumVersion string) (*pkgCacheEntry, error) {
+	return resolvePackageForCommand(name, armoryPK, minimumVersion, true)
+}
+
+func resolvePackageForCommand(name, armoryPK, minimumVersion string, allowPrompt bool) (*pkgCacheEntry, error) {
 	packagesWithCommand := getPackagesWithCommandName(name, armoryPK, minimumVersion)
 
 	if len(packagesWithCommand) > 1 {
+		if !allowPrompt {
+			return nil, fmt.Errorf("multiple packages provide command %q; re-run with --armory to select one", name)
+		}
 		// Build an option map for the user to choose from (option -> pkgID)
 		optionMap := make(map[string]string)
 		for _, packageEntry := range packagesWithCommand {
@@ -401,44 +411,30 @@ func getPackageForCommand(name, armoryPK, minimumVersion string) (*pkgCacheEntry
 }
 
 func buildInstallList(name, armoryPK string, forceInstallation bool, pendingPackages map[string]string) ([]string, error) {
+	return buildInstallListWithOptions(name, armoryPK, forceInstallation, true, pendingPackages)
+}
+
+func buildInstallListWithOptions(name, armoryPK string, forceInstallation, allowPrompt bool, pendingPackages map[string]string) ([]string, error) {
 	packageInstallList := []string{}
 	installedPackages := getInstalledPackageNames()
 
-	/*
-		Gather information about what we are working with
-
-		Find all conflicts within aliases for a given name (or all names), same thing with extensions
-		Then if there are aliases and extensions with a given name, make sure to note that for when we ask the user what to do
-	*/
-	var requestedPackageList []string
+	requestedPackageList := []string{name}
 	if name == "all" {
-		requestedPackageList = []string{}
-		allCommands := getCommandsInCache(armoryPK)
-		for _, cmdName := range allCommands {
-			if !slices.Contains(installedPackages, cmdName) || forceInstallation {
-				// Check to see if there is a package pending with that name
-				if _, ok := pendingPackages[cmdName]; !ok {
-					requestedPackageList = append(requestedPackageList, cmdName)
-				}
-			}
-		}
-	} else {
-		if !slices.Contains(installedPackages, name) || forceInstallation {
-			// Check to see if there is a package pending with that name
-			if _, ok := pendingPackages[name]; !ok {
-				requestedPackageList = []string{name}
-			}
-		} else {
-			return nil, ErrPackageAlreadyInstalled
-		}
+		requestedPackageList = getCommandsInCache(armoryPK)
 	}
 
 	for _, packageName := range requestedPackageList {
+		if !forceInstallation && slices.Contains(installedPackages, packageName) {
+			if name == "all" {
+				continue
+			}
+			return nil, ErrPackageAlreadyInstalled
+		}
 		if _, ok := pendingPackages[packageName]; ok {
 			// We are already going to install a package with this name, so do not try to resolve it
 			continue
 		}
-		packageEntry, err := getPackageForCommand(packageName, armoryPK, "")
+		packageEntry, err := resolvePackageForCommand(packageName, armoryPK, "", allowPrompt)
 		if err != nil {
 			return nil, err
 		}
@@ -449,7 +445,7 @@ func buildInstallList(name, armoryPK string, forceInstallation bool, pendingPack
 
 		if !packageEntry.Pkg.IsAlias {
 			dependencies := make(map[string]*pkgCacheEntry)
-			err = resolveExtensionPackageDependencies(packageEntry, dependencies, pendingPackages)
+			err = resolveExtensionPackageDependencies(packageEntry, dependencies, pendingPackages, allowPrompt)
 			if err != nil {
 				return nil, err
 			}
@@ -467,9 +463,9 @@ func buildInstallList(name, armoryPK string, forceInstallation bool, pendingPack
 	return packageInstallList, nil
 }
 
-func installPackageByName(name, armoryPK string, forceInstallation, promptToOverwrite bool, clientConfig ArmoryHTTPConfig, con *console.SliverClient) error {
+func installPackageByName(name, armoryPK string, forceInstallation, promptToOverwrite, allowPrompt bool, clientConfig ArmoryHTTPConfig, con *console.SliverClient) error {
 	pendingPackages := make(map[string]string)
-	packageInstallList, err := buildInstallList(name, armoryPK, forceInstallation, pendingPackages)
+	packageInstallList, err := buildInstallListWithOptions(name, armoryPK, forceInstallation, allowPrompt, pendingPackages)
 	if err != nil {
 		return err
 	}
@@ -671,7 +667,7 @@ func installAliasPackage(entry *pkgCacheEntry, promptToOverwrite bool, clientCon
 
 const maxDepDepth = 10 // Arbitrary recursive limit for dependencies
 
-func resolveExtensionPackageDependencies(pkg *pkgCacheEntry, deps map[string]*pkgCacheEntry, pendingPackages map[string]string) error {
+func resolveExtensionPackageDependencies(pkg *pkgCacheEntry, deps map[string]*pkgCacheEntry, pendingPackages map[string]string, allowPrompt bool) error {
 	for _, multiExt := range pkg.Extension.ExtCommand {
 		if multiExt.DependsOn == "" {
 			continue // Avoid adding empty dependency
@@ -693,12 +689,12 @@ func resolveExtensionPackageDependencies(pkg *pkgCacheEntry, deps map[string]*pk
 			continue
 		}
 		// Figure out what package we need for the dependency
-		dependencyEntry, err := getPackageForCommand(multiExt.DependsOn, "", "")
+		dependencyEntry, err := resolvePackageForCommand(multiExt.DependsOn, "", "", allowPrompt)
 		if err != nil {
 			return fmt.Errorf("could not resolve dependency %s for %s: %s", multiExt.DependsOn, pkg.Extension.Name, err)
 		}
 		deps[multiExt.DependsOn] = dependencyEntry
-		err = resolveExtensionPackageDependencies(dependencyEntry, deps, pendingPackages)
+		err = resolveExtensionPackageDependencies(dependencyEntry, deps, pendingPackages, allowPrompt)
 		if err != nil {
 			return err
 		}
