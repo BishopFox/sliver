@@ -1,5 +1,7 @@
 # Sliver
 
+Try the new [Sliver GUI](https://github.com/sliverarmory/sliver-gui/releases/latest)!
+
 Sliver is an open-source, cross-platform adversary emulation and red team framework designed for organizations of all sizes to perform authorized security testing.
 
 Sliver implants support command-and-control (C2) over Mutual TLS (mTLS), WireGuard, HTTP(S), and DNS. Implants are dynamically compiled with unique per-binary asymmetric encryption keys and support a wide range of post-exploitation capabilities across macOS, Windows, and Linux.

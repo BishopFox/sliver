@@ -71,6 +71,11 @@ func ArmoryUpdateCmd(cmd *cobra.Command, con *console.SliverClient, args []strin
 		con.PrintErrorf("Could not parse %q flag: %s\n", "armory", err)
 		return
 	}
+	assumeYes, err := cmd.Flags().GetBool("yes")
+	if err != nil {
+		con.PrintErrorf("Could not parse %q flag: %s\n", "yes", err)
+		return
+	}
 
 	// Find PK for the armory name
 	armoryPK := getArmoryPublicKey(armoryName)
@@ -88,16 +93,20 @@ func ArmoryUpdateCmd(cmd *cobra.Command, con *console.SliverClient, args []strin
 	if len(aliasUpdates) > 0 || len(extUpdates) > 0 {
 		updateKeys := sortUpdateIdentifiers(aliasUpdates, extUpdates)
 		displayAvailableUpdates(con, updateKeys, aliasUpdates, extUpdates)
-		selectedUpdates, err = getUpdatesFromUser(updateKeys)
-		if err != nil {
-			if errors.Is(err, forms.ErrUserAborted) {
+		if assumeYes {
+			selectedUpdates = updateKeys
+		} else {
+			selectedUpdates, err = getUpdatesFromUser(updateKeys)
+			if err != nil {
+				if errors.Is(err, forms.ErrUserAborted) {
+					return
+				}
+				con.PrintErrorf("%s\n", err.Error())
 				return
 			}
-			con.PrintErrorf("%s\n", err.Error())
-			return
-		}
-		if len(selectedUpdates) == 0 {
-			return
+			if len(selectedUpdates) == 0 {
+				return
+			}
 		}
 	} else {
 		con.PrintSuccessf("All packages are up to date\n")

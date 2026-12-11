@@ -67,6 +67,9 @@ func init() {
 	// Import
 	rootCmd.AddCommand(importCmd())
 
+	// Armory (offline / unattended package management)
+	rootCmd.AddCommand(armoryCmd(con))
+
 	// Version
 	rootCmd.AddCommand(cmdVersion)
 

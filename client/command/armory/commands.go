@@ -55,13 +55,14 @@ func Commands(con *console.SliverClient) []*cobra.Command {
 		Use:   consts.InstallStr,
 		Short: "Install an alias or extension",
 		Long:  help.GetHelpFor([]string{consts.ArmoryStr, consts.InstallStr}),
-		Args:  cobra.RangeArgs(0, 1),
+		Args:  cobra.ArbitraryArgs,
 		Run: func(cmd *cobra.Command, args []string) {
 			ArmoryInstallCmd(cmd, con, args)
 		},
 	}
 	flags.Bind("", false, armoryInstallCmd, func(f *pflag.FlagSet) {
 		f.BoolP("force", "f", false, "force installation of package, overwriting the package if it exists")
+		f.BoolP("yes", "y", false, "assume yes to all confirmation prompts")
 		f.StringP("armory", "a", "", "name of armory to install package from")
 	})
 	armoryCmd.AddCommand(armoryInstallCmd)
@@ -79,6 +80,7 @@ func Commands(con *console.SliverClient) []*cobra.Command {
 	}
 	flags.Bind("", false, armoryUpdateCmd, func(f *pflag.FlagSet) {
 		f.StringP("armory", "a", "", "name of armory to get updates from")
+		f.BoolP("yes", "y", false, "automatically install all available updates without prompting")
 	})
 	armoryCmd.AddCommand(armoryUpdateCmd)
 
