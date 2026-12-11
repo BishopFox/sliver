@@ -21,9 +21,12 @@ package generate
 */
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -61,6 +64,30 @@ func cleanupGeneratedArtifacts(t *testing.T, outputPath string) {
 	if err := os.RemoveAll(projectDir); err != nil {
 		t.Logf("cleanup failed for %s: %v", projectDir, err)
 	}
+}
+
+func assertGeneratedOutputPath(t *testing.T, outputPath, targetOS, targetArch, name, fileName string) {
+	t.Helper()
+	root := generatedProjectDir(targetOS, targetArch, name)
+	rel, err := filepath.Rel(root, outputPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts := strings.Split(filepath.ToSlash(rel), "/")
+	if len(parts) != 3 || len(parts[0]) != 32 || parts[1] != "bin" || parts[2] != fileName {
+		t.Fatalf("output path %q is outside the per-build workspace under %q", outputPath, root)
+	}
+}
+
+func generatedProjectDir(targetOS, targetArch, name string) string {
+	nameDir := name
+	if runtime.GOOS == "windows" && targetOS == "windows" {
+		// Native Windows builds shorten the logical name to leave room for
+		// nested Cargo and linker paths; Unix cross-builds keep the name.
+		sum := sha256.Sum256([]byte(name))
+		nameDir = hex.EncodeToString(sum[:16])
+	}
+	return filepath.Join(GetSliversDir(), targetOS, targetArch, nameDir)
 }
 
 func TestSliverExecutableWindows(t *testing.T) {

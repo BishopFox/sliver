@@ -275,8 +275,7 @@ func pivotServerPingHandler(pivot *core.Pivot) {
 // Non-handler functions
 // ------------------------
 func serverKeyExchange(implantConn *core.ImplantConnection, peerEnvelope *sliverpb.PivotPeerEnvelope) *sliverpb.Envelope {
-	// Normally the peer envelope data would be encrypted, but the server key exchange messages are special
-	// only the session key field is encrypted (with the server's public key)
+	// The origin-to-server key exchange travels inside the peer envelope.
 	if len(peerEnvelope.Peers) < 2 {
 		pivotLog.Errorf("pivot peer list too small (%d)", len(peerEnvelope.Peers))
 		return nil
@@ -293,8 +292,7 @@ func serverKeyExchange(implantConn *core.ImplantConnection, peerEnvelope *sliver
 		return nil
 	}
 
-	// The first 32 bytes are the sha256 hash of the implant's public key
-	// everything after that is the encrypted session key
+	// The first 32 bytes identify the build; the full message is authenticated.
 	var publicKeyDigest [32]byte
 	copy(publicKeyDigest[:], serverKeyEx.SessionKey[:32])
 	implantBuild, err := db.ImplantBuildByPublicKeyDigest(publicKeyDigest)
@@ -303,19 +301,10 @@ func serverKeyExchange(implantConn *core.ImplantConnection, peerEnvelope *sliver
 		return nil
 	}
 
-	serverKeyPair := cryptography.AgeServerKeyPair()
-	rawSessionKey, err := cryptography.AgeKeyExFromImplant(
-		serverKeyPair.Private,
-		implantBuild.PeerPrivateKey,
-		serverKeyEx.SessionKey[32:],
-	)
+	serverKeyPair := cryptography.HybridServerKeyPair()
+	sessionKey, err := cryptography.OpenKeyExchange(serverKeyPair.Private, implantBuild.KeyExchangeAuthSecret, serverKeyEx.SessionKey)
 	if err != nil {
-		pivotLog.Warn("Failed to decrypt session key from origin")
-		return nil
-	}
-	sessionKey, err := cryptography.KeyFromBytes(rawSessionKey)
-	if err != nil {
-		pivotLog.Warn("Failed to create session key from bytes")
+		pivotLog.Warn("Hybrid key exchange failed for pivot origin")
 		return nil
 	}
 	pivotSession := core.NewPivotSession(peerEnvelope.Peers)
