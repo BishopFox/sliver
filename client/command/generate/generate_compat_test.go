@@ -23,6 +23,7 @@ import (
 type generateCompatibilityRPC struct {
 	rpcpb.SliverRPCClient
 	generateReq    *clientpb.GenerateReq
+	planReq        *clientpb.BuildRequest
 	generateErr    error
 	generateName   string
 	workspacePath  string
@@ -35,6 +36,11 @@ type generateCompatibilityRPC struct {
 	recordErr      error
 	spoofErr       error
 	encodeErr      error
+}
+
+func (rpc *generateCompatibilityRPC) PlanBuild(_ context.Context, req *clientpb.BuildRequest, _ ...grpc.CallOption) (*clientpb.BuildPlan, error) {
+	rpc.planReq = req
+	return &clientpb.BuildPlan{}, nil
 }
 
 func (rpc *generateCompatibilityRPC) Generate(_ context.Context, req *clientpb.GenerateReq, _ ...grpc.CallOption) (*clientpb.Generate, error) {

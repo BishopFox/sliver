@@ -127,7 +127,7 @@ func remoteStepBuild(cmd *cobra.Command, name string, config *clientpb.ImplantCo
 	if err != nil {
 		return nil, err
 	}
-	file, err := verifiedRemoteStepArtifact(record, response)
+	file, err := verifiedBuildArtifact(record, response, "remote build")
 	if err != nil {
 		return nil, err
 	}
@@ -142,15 +142,16 @@ func remoteStepBuild(cmd *cobra.Command, name string, config *clientpb.ImplantCo
 	return file, nil
 }
 
-//nolint:gocyclo // Check the response and its record together before accepting the file.
-func verifiedRemoteStepArtifact(record *clientpb.BuildRecord, response *clientpb.BuildArtifactResponse) (*commonpb.File, error) {
+// verifiedBuildArtifact checks the same frozen final artifact contract for
+// remote builds and authored profile builds.
+func verifiedBuildArtifact(record *clientpb.BuildRecord, response *clientpb.BuildArtifactResponse, kind string) (*commonpb.File, error) {
 	if record == nil || record.FinalArtifact == nil || record.FinalArtifact.Type == nil || response == nil ||
 		response.Metadata == nil || response.Metadata.Type == nil {
-		return nil, errors.New("remote build returned an empty or untyped artifact")
+		return nil, fmt.Errorf("%s returned an empty or untyped artifact", kind)
 	}
 	file := response.File
 	if file == nil || !util.ValidPortableFileName(file.Name) || len(file.Data) == 0 {
-		return nil, errors.New("remote build returned an empty artifact or unsafe filename")
+		return nil, fmt.Errorf("%s returned an empty artifact or unsafe filename", kind)
 	}
 	hash := sha256.Sum256(file.Data)
 	checksum := hex.EncodeToString(hash[:])
@@ -158,7 +159,7 @@ func verifiedRemoteStepArtifact(record *clientpb.BuildRecord, response *clientpb
 		uint64(len(file.Data)) != record.FinalArtifact.SizeBytes || uint64(len(file.Data)) != response.Metadata.SizeBytes ||
 		!proto.Equal(record.FinalArtifact.Type, response.Metadata.Type) ||
 		file.Name != record.FinalArtifact.FileName || file.Name != response.Metadata.FileName {
-		return nil, errors.New("remote build artifact differs from its frozen record")
+		return nil, fmt.Errorf("%s artifact differs from its frozen record", kind)
 	}
 	return file, nil
 }

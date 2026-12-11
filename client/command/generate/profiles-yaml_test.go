@@ -165,7 +165,7 @@ func TestProfileInputBounds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := file.Truncate((1 << 20) + 1); err != nil {
+	if err := file.Truncate(257); err != nil {
 		t.Fatal(err)
 	}
 	if err := file.Close(); err != nil {

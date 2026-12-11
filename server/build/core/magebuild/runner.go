@@ -234,9 +234,13 @@ func DigestBundle(dir string) (string, error) {
 		if err != nil {
 			return err
 		}
-		defer func() { _ = file.Close() }()
-		if err := hashFile(h, filepath.ToSlash(rel), file); err != nil {
-			return err
+		hashErr := hashFile(h, filepath.ToSlash(rel), file)
+		closeErr := file.Close()
+		if hashErr != nil {
+			return hashErr
+		}
+		if closeErr != nil {
+			return closeErr
 		}
 		files++
 		return nil
@@ -297,18 +301,22 @@ func copyBundle(source, dest string) error {
 		if err != nil {
 			return err
 		}
-		defer func() { _ = in.Close() }()
 		out, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 		if err != nil {
+			_ = in.Close()
 			return err
 		}
 		_, copyErr := io.Copy(out, in)
-		closeErr := out.Close()
+		inCloseErr := in.Close()
+		outCloseErr := out.Close()
 		if copyErr != nil {
 			return copyErr
 		}
-		if closeErr != nil {
-			return closeErr
+		if inCloseErr != nil {
+			return inCloseErr
+		}
+		if outCloseErr != nil {
+			return outCloseErr
 		}
 		info, err := entry.Info()
 		if err != nil {

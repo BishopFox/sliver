@@ -40,11 +40,13 @@ func TestM7MinimalCoreLiveMTLSBeaconPing(t *testing.T) {
 		BeaconSettings: &clientpb.BuildBeaconSettings{IntervalSeconds: 2},
 		Provider:       &clientpb.BuildProviderPolicy{Mode: "pinned", Builder: "server"},
 	})
-	if err != nil || record.GetState() != clientpb.BuildRecordState_BUILD_RECORD_SUCCEEDED {
+	if err != nil || record.GetState() != clientpb.BuildRecordState_BUILD_RECORD_SUCCEEDED ||
+		record.GetPlan().GetRequest().GetBeaconSettings().GetIntervalSeconds() != 2 {
 		t.Fatalf("build Zerg beacon: record=%+v err=%v", record, err)
 	}
 	artifact, err := server.GetBuildArtifact(ctx, &clientpb.BuildRecordRef{ID: record.ID})
-	if err != nil || artifact.GetFile() == nil || len(artifact.File.Data) == 0 {
+	if err != nil || artifact.GetFile() == nil || artifact.GetMetadata() == nil || len(artifact.File.Data) == 0 ||
+		artifact.Metadata.SHA256 != record.GetFinalArtifact().GetSHA256() {
 		t.Fatalf("get Zerg beacon artifact: artifact=%+v err=%v", artifact, err)
 	}
 	assertM7MinimalCoreLiveBeaconPing(t, server, name, artifact.File.Name, artifact.File.Data)

@@ -53,6 +53,41 @@ func TestGenerateCleanupFlagSpaceFormAndRouting(t *testing.T) {
 			if retain, err := retainWorkspaceFromFlags(cmd); err != nil || !retain {
 				t.Fatalf("--cleanup false: retain=%t err=%v", retain, err)
 			}
+			localCore := cleanupCommand(t, beacon)
+			if err := localCore.Flags().Parse([]string{"--cleanup", "false", "--core", "builtin/zerg", "--builder", "server"}); err != nil {
+				t.Fatal(err)
+			}
+			if retain, err := retainWorkspaceFromFlags(localCore); err != nil || !retain {
+				t.Fatalf("pinned local core retention: retain=%t err=%v", retain, err)
+			}
+			planCmd := cleanupCommand(t, beacon)
+			if err := planCmd.Flags().Parse([]string{"--plan", "--cleanup", "false", "-E", "--mtls", "example.test"}); err != nil {
+				t.Fatal(err)
+			}
+			rpc := &generateCompatibilityRPC{}
+			con := generateCompatibilityConsole(t, rpc)
+			if beacon {
+				GenerateBeaconCmd(planCmd, con, nil)
+			} else {
+				GenerateCmd(planCmd, con, nil)
+			}
+			if rpc.planReq == nil || rpc.planReq.GetProvider().GetMode() != "remote" || rpc.generateReq != nil {
+				t.Fatalf("remote plan was blocked by cleanup policy: plan=%+v generate=%+v", rpc.planReq, rpc.generateReq)
+			}
+			invalidPlan := cleanupCommand(t, beacon)
+			if err := invalidPlan.Flags().Parse([]string{"--plan", "--cleanup", "sometimes", "--mtls", "example.test"}); err != nil {
+				t.Fatal(err)
+			}
+			invalidRPC := &generateCompatibilityRPC{}
+			invalidCon := generateCompatibilityConsole(t, invalidRPC)
+			if beacon {
+				GenerateBeaconCmd(invalidPlan, invalidCon, nil)
+			} else {
+				GenerateCmd(invalidPlan, invalidCon, nil)
+			}
+			if invalidRPC.planReq != nil {
+				t.Fatal("invalid cleanup value reached PlanBuild RPC")
+			}
 
 			for _, tc := range []struct {
 				name, want string

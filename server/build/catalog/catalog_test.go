@@ -309,7 +309,7 @@ func TestRemoteBatchOfflineAndRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertOfflineRemoteSpec(t, reopened, seen, unique)
-	if _, err := reopened.AdvertiseRemote("worker-one", unique, time.Now()); err != nil {
+	if err := reopened.AdvertiseRemoteBatch("worker-one", [][]byte{unique}, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	other := changedFixture(t, "name: builtin/xor", "name: test/other")

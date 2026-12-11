@@ -106,7 +106,7 @@ func TestRemoteBuildCarriesSelectedShellcodeEncoder(t *testing.T) {
 	}
 }
 
-func TestVerifiedRemoteStepArtifactRejectsMismatchedHandoff(t *testing.T) {
+func TestVerifiedBuildArtifactRejectsMismatchedHandoff(t *testing.T) {
 	data := []byte("final artifact bytes")
 	hash := sha256.Sum256(data)
 	checksum := hex.EncodeToString(hash[:])
@@ -121,7 +121,7 @@ func TestVerifiedRemoteStepArtifactRejectsMismatchedHandoff(t *testing.T) {
 			FileName: "payload", SizeBytes: uint64(len(data)), SHA256: checksum,
 		},
 	}
-	if got, err := verifiedRemoteStepArtifact(record, response); err != nil || got != response.File {
+	if got, err := verifiedBuildArtifact(record, response, "remote build"); err != nil || got != response.File {
 		t.Fatalf("valid remote artifact rejected: %v", err)
 	}
 	for _, test := range []struct {
@@ -151,7 +151,7 @@ func TestVerifiedRemoteStepArtifactRejectsMismatchedHandoff(t *testing.T) {
 			mutatedRecord := proto.Clone(record).(*clientpb.BuildRecord)
 			mutatedResponse := proto.Clone(response).(*clientpb.BuildArtifactResponse)
 			test.change(mutatedRecord, mutatedResponse)
-			if _, err := verifiedRemoteStepArtifact(mutatedRecord, mutatedResponse); err == nil {
+			if _, err := verifiedBuildArtifact(mutatedRecord, mutatedResponse, "remote build"); err == nil {
 				t.Fatal("mismatched remote artifact was accepted")
 			}
 		})

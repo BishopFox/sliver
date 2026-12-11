@@ -59,21 +59,8 @@ func ExecuteProfile(ctx context.Context, request *clientpb.BuildProfileExecuteRe
 	if err != nil {
 		return record, nil, err
 	}
-	file := response.GetFile()
-	metadata := response.GetMetadata()
-	if file == nil || !safeProfileFileName(file.GetName()) || len(file.Data) == 0 || metadata == nil ||
-		record.FinalArtifact.Type == nil || metadata.Type == nil {
-		return record, nil, errors.New("profile build returned an empty or untyped artifact")
-	}
-	hash := sha256.Sum256(file.Data)
-	checksum := hex.EncodeToString(hash[:])
-	if checksum != record.FinalArtifact.SHA256 || checksum != metadata.SHA256 ||
-		uint64(len(file.Data)) != record.FinalArtifact.SizeBytes || uint64(len(file.Data)) != metadata.SizeBytes ||
-		!proto.Equal(record.FinalArtifact.Type, metadata.Type) ||
-		record.FinalArtifact.FileName != file.Name || metadata.FileName != file.Name {
-		return record, nil, errors.New("profile artifact differs from its frozen record")
-	}
-	return record, file, nil
+	file, err := verifiedBuildArtifact(record, response, "profile build")
+	return record, file, err
 }
 
 func safeProfileFileName(name string) bool {
@@ -502,7 +489,7 @@ func profileInputFromFlag(kind, assignment string) (*clientpb.BuildInput, error)
 	}
 	limit := int64(64 << 20)
 	if kind == "secret" {
-		limit = 1 << 20
+		limit = 256 // Match server/rpc/build-inputs.go admission.
 	}
 	file, err := os.Open(expandPath(path))
 	if err != nil {

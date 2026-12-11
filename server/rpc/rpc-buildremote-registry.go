@@ -109,14 +109,14 @@ func prepareStepRegistration(req *clientpb.Builder, lookup func(buildcatalog.Ref
 		len(req.GetSpecRefs()) == 0 || len(req.GetCapabilities()) == 0 || len(req.GetSpecYAML()) == 0 {
 		return buildscheduler.Registration{}, buildscheduler.Status{}, true, status.Error(codes.InvalidArgument, "incomplete authenticated step builder registration")
 	}
-	refs := make(map[buildplan.Reference]*buildscheduler.SpecSupport, len(req.SpecRefs))
+	refIndexes := make(map[buildplan.Reference]int, len(req.SpecRefs))
 	registration := buildscheduler.Registration{Name: req.Name}
 	for _, advertised := range req.SpecRefs {
 		if advertised == nil || advertised.Name == "" || advertised.Version == "" || advertised.Digest == "" {
 			return buildscheduler.Registration{}, buildscheduler.Status{}, true, status.Error(codes.InvalidArgument, "builder spec reference must be exact")
 		}
 		ref := referenceFromProto(advertised)
-		if _, duplicate := refs[ref]; duplicate {
+		if _, duplicate := refIndexes[ref]; duplicate {
 			return buildscheduler.Registration{}, buildscheduler.Status{}, true, status.Error(codes.InvalidArgument, "duplicate builder spec reference")
 		}
 		snapshot, lookupErr := lookup(buildcatalog.Reference{Name: ref.Name, Version: ref.Version, Digest: ref.Digest})
@@ -128,22 +128,18 @@ func prepareStepRegistration(req *clientpb.Builder, lookup func(buildcatalog.Ref
 			return buildscheduler.Registration{}, buildscheduler.Status{}, true, status.Error(codes.InvalidArgument, "remote spec has no installed assigned-step material or transform integration")
 		}
 		registration.Specs = append(registration.Specs, buildscheduler.SpecSupport{Reference: ref})
-		refs[ref] = &registration.Specs[len(registration.Specs)-1]
-	}
-	// A map of slice element pointers would become stale after append above.
-	refs = make(map[buildplan.Reference]*buildscheduler.SpecSupport, len(registration.Specs))
-	for index := range registration.Specs {
-		refs[registration.Specs[index].Reference] = &registration.Specs[index]
+		refIndexes[ref] = len(registration.Specs) - 1
 	}
 	for _, advertised := range req.Capabilities {
 		if advertised == nil || advertised.Spec == nil || advertised.Capability == nil {
 			return buildscheduler.Registration{}, buildscheduler.Status{}, true, status.Error(codes.InvalidArgument, "incomplete builder capability")
 		}
 		ref := referenceFromProto(advertised.Spec)
-		support := refs[ref]
-		if support == nil {
+		index, exists := refIndexes[ref]
+		if !exists {
 			return buildscheduler.Registration{}, buildscheduler.Status{}, true, status.Error(codes.InvalidArgument, "capability references an unadvertised spec")
 		}
+		support := &registration.Specs[index]
 		snapshot, _ := lookup(buildcatalog.Reference{Name: ref.Name, Version: ref.Version, Digest: ref.Digest})
 		if !matchesCatalogCapability(snapshot, advertised.Capability) {
 			return buildscheduler.Registration{}, buildscheduler.Status{}, true, status.Error(codes.InvalidArgument, "capability differs from exact advertised spec")

@@ -20,30 +20,33 @@ schema defaults, source, provider, or live availability fields. Serialize the
 remaining JSON data model with [RFC 8785 JSON Canonicalization
 Scheme](https://www.rfc-editor.org/rfc/rfc8785), hash those UTF-8 bytes with
 SHA-256, and store the lowercase hex value as `sha256:<64 hex digits>`. The
-example digest checker covers the examples' integer/string/boolean data subset;
+validator covers the specs' integer/string/boolean data subset;
 production import must implement full RFC 8785 for finite non-integer numbers.
 An imported `(name, version)` cannot be replaced by different content. A
 content change needs a new version. A disconnected provider does not change a
 spec digest.
 
-For example, [`core-sliver.yaml`](examples/core-sliver.yaml) has digest
+For example, the installed
+[`core-sliver.yaml`](../../server/build/catalog/builtin/core-sliver.yaml) has digest
 `sha256:91dec1eb4394dbc34ab9e0594d7297424cff0d5523e6ab3b3f6d4ba4f90a1af0`.
 The value is calculated from the parsed definition, not from YAML formatting.
 
 ## Examples and capability meaning
 
-[`core-sliver.yaml`](examples/core-sliver.yaml) lists the current Sliver core's
+The installed
+[`core-sliver.yaml`](../../server/build/catalog/builtin/core-sliver.yaml)
+lists the current Sliver core's
 target/mode/protocol/output groups. Windows service output is a PE executable;
 the operator's `archive` output is a ZIP of a Go `c-archive` and headers.
 Windows shellcode takes an intermediate PIE executable through Donut. macOS
 arm64 and Linux amd64/arm64 shellcode take a `c-shared` library through Beignet
-or Malasada. Encoder examples cover the implemented architecture map: Shikata
+or Malasada. Installed encoder specs cover the implemented architecture map: Shikata
 Ga Nai on `386`/`amd64`, XOR and dynamic XOR on `amd64`/`arm64`.
 
-The Sliver example declares supported *definitions*, including conditional
+The Sliver spec declares supported *definitions*, including conditional
 CGo outputs. A provider is available for one of those tuples only after its
 installed toolchain, compatible compiler, and live capacity are checked. The
-example itself is not evidence that each target compiled on every host.
+spec itself is not evidence that each target compiled on every host.
 Transport rules are separate: HTTP and HTTPS are distinct, named pipes are
 Windows-only, and named pipes and TCP pivot are session-only.
 
@@ -94,8 +97,10 @@ With Python, PyYAML, and `jsonschema` installed, run:
 python3 docs/build-pipeline/validate_examples.py
 ```
 
-The validator checks restricted YAML parsing, each schema, real spec digests,
-duplicate option names, option defaults and assignments, conflicting
+The validator reads installed specs from `server/build/catalog/builtin/` and
+the remaining contract fixtures from `examples/`. It checks restricted YAML
+parsing, each schema, real spec digests, duplicate option names, option
+defaults and assignments, conflicting
 `(name, version)` definitions, spec references, and each profile's artifact
 edges, including per-build input slot bindings. Structural schemas also reject
 nested unknown fields and invalid artifact kind/container/build-mode pairs.

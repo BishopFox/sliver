@@ -4,14 +4,47 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/server/assets"
+	buildplan "github.com/bishopfox/sliver/server/build/plan"
 	"github.com/bishopfox/sliver/server/db"
 	"google.golang.org/protobuf/proto"
 	"gorm.io/gorm"
 )
+
+func TestRemoteInputsRequireDigestBoundMetadataConfig(t *testing.T) {
+	secret := []byte("private")
+	donor := []byte("donor")
+	ref := "metadata-sha256:" + strings.Repeat("a", 64)
+	step := buildplan.Step{Options: []buildplan.Option{
+		{Name: "stageKey", ValueJSON: []byte(`{"kind":"secret","name":"stage/key"}`)},
+		{Name: "donorArtifact", ValueJSON: []byte(`{"kind":"input-artifact","name":"` + ref + `"}`)},
+	}}
+	resolve := func(kind, name string) ([]byte, error) {
+		switch {
+		case kind == "secret" && name == "stage/key":
+			return secret, nil
+		case kind == "input-artifact" && name == ref:
+			return donor, nil
+		default:
+			return nil, errors.New("missing metadata configuration")
+		}
+	}
+	inputs, err := remoteInputsForStep(step, resolve)
+	if err == nil || len(inputs) != 0 {
+		t.Fatalf("missing metadata config returned inputs=%d, err=%v", len(inputs), err)
+	}
+	for _, material := range [][]byte{secret, donor} {
+		for _, value := range material {
+			if value != 0 {
+				t.Fatal("resolved private input was not cleared after failure")
+			}
+		}
+	}
+}
 
 //nolint:gocyclo // The test compares build records and cleanup state through one injected failure.
 func TestRemotePreparedSliverBuildDiscardedOnFailure(t *testing.T) {

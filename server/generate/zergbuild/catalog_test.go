@@ -38,8 +38,7 @@ func expectedZergTuples() []zergTuple {
 }
 
 // TestZergCatalogBuildMatrix checks every target and mode independently of
-// the host's installed compiler. The live-build test uses the same matrix on
-// the matching native runner.
+// the host's installed compiler. The live RPC tests cover native builds.
 func TestZergCatalogBuildMatrix(t *testing.T) {
 	catalog, err := buildcatalog.Open(t.TempDir(), nil)
 	if err != nil {

@@ -71,6 +71,14 @@ func TestZergRustUnitTests(t *testing.T) {
 	t.Logf("Zerg Rust unit tests passed on %s:\n%s", triple, output)
 }
 
+func requireOrSkipRust(t *testing.T, err error) {
+	t.Helper()
+	if os.Getenv("SLIVER_REQUIRE_RUST_TEST") == "1" {
+		t.Fatal(err)
+	}
+	t.Skip(err)
+}
+
 func stageZergVendor(t *testing.T, crateDir string) {
 	t.Helper()
 	archivePath := filepath.Join("..", "..", "build", "core", "minimal", "vendor.tar.gz")

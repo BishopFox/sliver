@@ -59,7 +59,7 @@ def check_source():
     binaries = source("server/generate/binaries.go")
     adapter = source("server/generate/sliver_adapter.go")
     core_step = source("server/generate/core_step.go")
-    pipeline = source("server/rpc/build-pipeline-execute.go")
+    pipeline = source("server/rpc/build-pipeline-execute.go") + source("server/rpc/build-pipeline-remote.go")
     legacy_plan = source("server/rpc/legacy-build-plan.go")
     rpc = source("server/rpc/rpc-generate.go")
     runner = source("implant/sliver/source/runner/runner.go")

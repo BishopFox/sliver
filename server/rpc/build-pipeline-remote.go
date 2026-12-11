@@ -37,11 +37,11 @@ func hasRemoteStep(plan buildplan.Plan) bool {
 	return false
 }
 
-// runMixedPlan executes the same frozen step sequence as the local pipeline.
-// Each remote result is accepted before the following step sees its bytes.
+// runPipeline executes one frozen sequence of local and remote steps. Each
+// result is accepted before the following step sees its bytes.
 
 //nolint:gocyclo // Local and remote actions share an ordered step lifecycle and failure cleanup.
-func (rpc *Server) runMixedPlan(ctx context.Context, plan *buildplan.Plan, adapter buildcore.Adapter,
+func (rpc *Server) runPipeline(ctx context.Context, plan *buildplan.Plan, adapter buildcore.Adapter,
 	config *clientpb.ImplantConfig, resolve buildtransform.ResolveInput) (run pipelineRun) {
 	run.failed = 0
 	if ctx == nil {
@@ -60,7 +60,7 @@ func (rpc *Server) runMixedPlan(ctx context.Context, plan *buildplan.Plan, adapt
 		run.err = err
 		return
 	}
-	if config != nil {
+	if config != nil && hasRemoteStep(*plan) {
 		run.err = errors.New("legacy configuration cannot execute a remote step")
 		return
 	}
@@ -85,7 +85,14 @@ func (rpc *Server) runMixedPlan(ctx context.Context, plan *buildplan.Plan, adapt
 			return
 		}
 		var err error
-		if coreAdapter, ok := adapter.(buildcore.StepAdapter); ok {
+		if config != nil {
+			sliver, ok := adapter.(generate.SliverCoreAdapter)
+			if !ok {
+				run.err = errors.New("legacy configuration requires the Sliver core adapter")
+				return
+			}
+			product, err = sliver.BuildCoreWithConfig(ctx, *plan, config)
+		} else if coreAdapter, ok := adapter.(buildcore.StepAdapter); ok {
 			product, err = coreAdapter.BuildCore(ctx, *plan)
 		} else {
 			corePlan := *plan
@@ -154,7 +161,7 @@ func (rpc *Server) runMixedPlan(ctx context.Context, plan *buildplan.Plan, adapt
 		run.result.ImplantName = plan.Request.Name
 	}
 	assignmentBuildID := run.result.BuildID
-	if assignmentBuildID == "" {
+	if assignmentBuildID == "" && hasRemoteStep(*plan) {
 		var err error
 		assignmentBuildID, err = newStepAssignmentID()
 		if err != nil {
@@ -180,12 +187,12 @@ func (rpc *Server) runMixedPlan(ctx context.Context, plan *buildplan.Plan, adapt
 			if step.Spec.Name == "builtin/malasada" && workDir == "" {
 				appDir, err := filepath.Abs(assets.GetRootAppDir())
 				if err != nil {
-					run.err = err
+					run.err = fmt.Errorf("resolve private transform root: %w", err)
 					return
 				}
 				workDir, err = os.MkdirTemp(appDir, "build-transform-*")
 				if err != nil {
-					run.err = err
+					run.err = fmt.Errorf("create private transform workspace: %w", err)
 					return
 				}
 				defer func() {
@@ -454,25 +461,26 @@ func saveRemoteSliverFinal(ctx context.Context, plan buildplan.Plan, prepared *c
 	return prepared.Build.ID, nil
 }
 
-func remoteInputsForStep(step buildplan.Step, resolve buildtransform.ResolveInput) ([]*clientpb.BuildInput, error) {
+func remoteInputsForStep(step buildplan.Step, resolve buildtransform.ResolveInput) (inputs []*clientpb.BuildInput, err error) {
 	var result []*clientpb.BuildInput
+	defer func() {
+		if err != nil {
+			for _, material := range result {
+				clear(material.Data)
+			}
+		}
+	}()
 	seen := make(map[string]bool)
-	add := func(kind, name string, required bool) error {
+	add := func(kind, name string) error {
 		if seen[kind+"\x00"+name] {
 			return nil
 		}
 		if resolve == nil {
-			if required {
-				return errors.New("per-build input resolver is unavailable")
-			}
-			return nil
+			return errors.New("per-build input resolver is unavailable")
 		}
 		data, err := resolve(kind, name)
 		if err != nil {
-			if required {
-				return err
-			}
-			return nil
+			return err
 		}
 		seen[kind+"\x00"+name] = true
 		result = append(result, &clientpb.BuildInput{Kind: kind, Name: name, Data: data})
@@ -488,11 +496,11 @@ func remoteInputsForStep(step buildplan.Step, resolve buildtransform.ResolveInpu
 		}
 		switch ref.Kind {
 		case "secret", "input-artifact", "metadata-config":
-			if err := add(ref.Kind, ref.Name, true); err != nil {
+			if err := add(ref.Kind, ref.Name); err != nil {
 				return nil, err
 			}
 			if ref.Kind == "input-artifact" && strings.HasPrefix(ref.Name, "metadata-sha256:") {
-				if err := add("metadata-config", ref.Name, false); err != nil {
+				if err := add("metadata-config", ref.Name); err != nil {
 					return nil, err
 				}
 			}

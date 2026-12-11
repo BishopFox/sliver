@@ -173,9 +173,19 @@ func retainWorkspaceFromFlags(cmd *cobra.Command) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("invalid --cleanup value %q: expected a boolean", raw)
 	}
-	if !cleanup {
+	preview, _ := cmd.Flags().GetBool("plan")
+	if !cleanup && !preview {
 		if remoteStepRequested(cmd) {
-			return false, errors.New("--cleanup false is supported only for local generation; remote builders do not return a local server workspace")
+			core, err := selectedGenerateCore(cmd)
+			if err != nil {
+				return false, err
+			}
+			pin, _ := cmd.Flags().GetString("builder")
+			external, _ := cmd.Flags().GetBool("external-builder")
+			remote, _ := cmd.Flags().GetBool("remote-step")
+			if core == "builtin/sliver" || pin != "server" || external || remote {
+				return false, errors.New("--cleanup false is supported only for local generation; remote builders do not return a local server workspace")
+			}
 		}
 	}
 	return !cleanup, nil

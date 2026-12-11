@@ -234,25 +234,7 @@ func (catalog *Catalog) ImportAdministrator(raw []byte) (Snapshot, error) {
 	}
 	catalog.mu.Lock()
 	defer catalog.mu.Unlock()
-	return catalog.importSpec(spec, "administrator", "server", time.Now().UTC())
-}
-
-// AdvertiseRemote stores an exact builder claim. A later disconnect changes
-// provider status, never the immutable YAML definition.
-func (catalog *Catalog) AdvertiseRemote(provider string, raw []byte, seen time.Time) (Snapshot, error) {
-	if provider == "" || provider == "server" {
-		return Snapshot{}, fmt.Errorf("invalid remote provider %q", provider)
-	}
-	spec, err := parseSpec(raw)
-	if err != nil {
-		return Snapshot{}, err
-	}
-	if err := catalog.checkInstalled(spec); err != nil {
-		return Snapshot{}, err
-	}
-	catalog.mu.Lock()
-	defer catalog.mu.Unlock()
-	return catalog.importSpec(spec, "remote", provider, seen)
+	return catalog.importAdministratorSpec(spec)
 }
 
 // AdvertiseRemoteBatch replaces a builder's active claims as one transaction.
@@ -358,7 +340,7 @@ func (catalog *Catalog) parseRemoteBatch(provider string, raws [][]byte) ([]pars
 	return specs, nil
 }
 
-func (catalog *Catalog) importSpec(spec parsedSpec, source, provider string, seen time.Time) (Snapshot, error) {
+func (catalog *Catalog) importAdministratorSpec(spec parsedSpec) (Snapshot, error) {
 	key := recordKey(spec.kind, spec.reference)
 	old, existed := catalog.records[key]
 	if existed && (old.spec.kind != spec.kind || old.spec.reference.Digest != spec.reference.Digest) {
@@ -370,12 +352,9 @@ func (catalog *Catalog) importSpec(spec parsedSpec, source, provider string, see
 	} else {
 		rec = &record{spec: spec, sources: make(map[string]Origin), providers: make(map[string]ProviderStatus)}
 	}
-	if seen.IsZero() {
-		seen = time.Now().UTC()
-	}
-	seen = seen.UTC()
-	rec.sources[source+"\x00"+provider] = Origin{Source: source, Provider: provider, LastSeen: seen}
-	rec.providers[provider] = ProviderStatus{Name: provider, Online: true, LastSeen: seen}
+	seen := time.Now().UTC()
+	rec.sources["administrator\x00server"] = Origin{Source: "administrator", Provider: "server", LastSeen: seen}
+	rec.providers["server"] = ProviderStatus{Name: "server", Online: true, LastSeen: seen}
 	catalog.records[key] = rec
 	if err := catalog.save(); err != nil {
 		if existed {

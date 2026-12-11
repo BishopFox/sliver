@@ -41,13 +41,6 @@ func TestInstalledSpecAndMageBinding(t *testing.T) {
 			t.Fatalf("capability requires an unexpected toolchain or Go build mode: %+v", capability)
 		}
 	}
-	example, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "docs", "build-pipeline", "examples", "core-zerg.yaml"))
-	if err != nil {
-		t.Fatalf("read matching example: %v", err)
-	}
-	if !bytes.Equal(example, spec.RawYAML) {
-		t.Fatal("documentation example differs from the installed core spec")
-	}
 }
 
 func checkInstalledMageBinding(t *testing.T, spec buildcatalog.Snapshot) {

@@ -56,9 +56,9 @@ escape, validates its format and target against the frozen plan, and computes
 the size and SHA-256 itself. The resulting typed bytes can be passed to the
 next transform. Archives are inspected without extraction: ZIP and AR inputs
 have bounded member counts and sizes, path and link checks, and ZIP CRC checks.
-Installed core source archives are extracted into an empty private workspace
-with bounded ZIP, TAR, and TAR.GZ readers that reject traversal, links, and
-duplicate names.
+Installed core source and Magefiles are copied from trusted bundled
+filesystems into an empty private workspace. Operator requests cannot provide
+source or Magefile archives.
 
 The RPC executor validates the core output, then applies each resolved local
 transform in order. Sliver shellcode builds expose their Windows PIE, Linux

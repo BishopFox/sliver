@@ -3,8 +3,6 @@ package builder
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -465,10 +463,4 @@ func stepInputResolver(inputs []*clientpb.BuildInput) (buildtransform.ResolveInp
 		}
 		return bytes.Clone(value), nil
 	}, cleanup, nil
-}
-
-// Keep the digest calculation in this package for tests of typed payloads.
-func payloadSHA256(data []byte) string {
-	digest := sha256.Sum256(data)
-	return hex.EncodeToString(digest[:])
 }

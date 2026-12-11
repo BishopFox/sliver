@@ -2,6 +2,8 @@ package builder
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"strings"
 	"testing"
 
@@ -12,6 +14,11 @@ import (
 	buildplan "github.com/bishopfox/sliver/server/build/plan"
 	"google.golang.org/protobuf/proto"
 )
+
+func payloadSHA256(data []byte) string {
+	digest := sha256.Sum256(data)
+	return hex.EncodeToString(digest[:])
+}
 
 func TestSplitAssignedEvent(t *testing.T) {
 	name, assignment, err := splitAssignedEvent([]byte("builder:with:colon:step-123"))

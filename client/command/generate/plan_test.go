@@ -1,13 +1,9 @@
 package generate
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"os"
-	"os/exec"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -197,23 +193,7 @@ func TestPreviewMetadataTransformBindsFullConfigWithoutBytes(t *testing.T) {
 }
 
 func TestPlanRequestFromFlagsIncludesMetadataStep(t *testing.T) {
-	goCmd, err := exec.LookPath("go")
-	if err != nil {
-		t.Skip("Go compiler unavailable")
-	}
-	root := t.TempDir()
-	source := filepath.Join(root, "main.go")
-	if err := os.WriteFile(source, []byte("package main\nfunc main() {}\n"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	donor := filepath.Join(root, "donor.exe")
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-	defer cancel()
-	command := exec.CommandContext(ctx, goCmd, "build", "-trimpath", "-o", donor, source)
-	command.Env = append(os.Environ(), "GOOS=windows", "GOARCH=amd64", "CGO_ENABLED=0", "GOFLAGS=", "GO111MODULE=off", "GOTOOLCHAIN=local")
-	if output, err := command.CombinedOutput(); err != nil {
-		t.Fatalf("compile donor PE: %v\n%s", err, output)
-	}
+	donor := goPEFixturePath(t, "gcc-amd64-mingw-exec")
 	cmd := previewTestCommand(t, false)
 	for flag, value := range map[string]string{
 		"os": "windows", "arch": "amd64", "format": "exe", "mtls": "example.test",

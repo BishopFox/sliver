@@ -16,6 +16,15 @@ import (
 	"runtime"
 	"strings"
 	"unicode/utf8"
+
+	"golang.org/x/text/cases"
+	"golang.org/x/text/unicode/norm"
+)
+
+const (
+	maxSourceEntries    = 50000
+	maxSourceFileBytes  = 128 << 20
+	maxSourceTotalBytes = 512 << 20
 )
 
 var componentPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
@@ -264,10 +273,8 @@ func copyFS(source fs.FS, dest string) error {
 		return fmt.Errorf("open copy destination: %w", err)
 	}
 	defer func() { _ = root.Close() }()
-	paths := extractionBudget{
-		limits: ArchiveLimits{MaxEntries: defaultMaxEntries},
-		seen:   make(map[string]archivePathEntry),
-	}
+	seen := make(map[string]struct{})
+	entries := 0
 	var totalBytes int64
 	return fs.WalkDir(source, ".", func(name string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
@@ -276,10 +283,19 @@ func copyFS(source fs.FS, dest string) error {
 		if name == "." {
 			return nil
 		}
-		local, err := paths.addPath(name, entry.IsDir())
+		local, err := safeEntryPath(name)
 		if err != nil {
 			return err
 		}
+		entries++
+		if entries > maxSourceEntries {
+			return errors.New("source bundle has too many entries")
+		}
+		key := norm.NFC.String(cases.Fold().String(norm.NFC.String(name)))
+		if _, exists := seen[key]; exists {
+			return fmt.Errorf("duplicate or conflicting source path %q", name)
+		}
+		seen[key] = struct{}{}
 		info, err := entry.Info()
 		if err != nil {
 			return err
@@ -290,11 +306,11 @@ func copyFS(source fs.FS, dest string) error {
 		if !info.Mode().IsRegular() {
 			return fmt.Errorf("nonregular source path %q", name)
 		}
-		if info.Size() < 0 || info.Size() > defaultMaxFileBytes || info.Size() > defaultMaxTotalBytes-totalBytes {
+		if info.Size() < 0 || info.Size() > maxSourceFileBytes || info.Size() > maxSourceTotalBytes-totalBytes {
 			return fmt.Errorf("source file %q exceeds size limit", name)
 		}
-		limit := int64(defaultMaxFileBytes)
-		if remaining := defaultMaxTotalBytes - totalBytes; remaining < limit {
+		limit := int64(maxSourceFileBytes)
+		if remaining := maxSourceTotalBytes - totalBytes; remaining < limit {
 			limit = remaining
 		}
 		count, err := copySourceFile(source, root, name, local, info, limit)

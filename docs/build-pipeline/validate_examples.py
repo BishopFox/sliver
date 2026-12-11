@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the M0 YAML examples against their structural and plan contracts.
+"""Validate installed specs and contract examples against their schemas and plans.
 
 Requires PyYAML and jsonschema. Catalog import must additionally check the
 installed executor and command registries before accepting a spec.
@@ -20,6 +20,7 @@ from referencing import Registry, Resource
 ROOT = Path(__file__).resolve().parent
 SCHEMAS = ROOT / "schemas"
 EXAMPLES = ROOT / "examples"
+BUILTIN_SPECS = ROOT.parents[1] / "server" / "build" / "catalog" / "builtin"
 SCHEMA_FILES = {
     "CoreSpec": "core-spec.schema.json",
     "TransformSpec": "transform-spec.schema.json",
@@ -248,7 +249,7 @@ def main() -> None:
     specs = {}
     name_versions = {}
     profiles = []
-    for path in sorted(EXAMPLES.glob("*.yaml")):
+    for path in sorted((*BUILTIN_SPECS.glob("*.yaml"), *EXAMPLES.glob("*.yaml"))):
         document = load_yaml(path)
         schema_name = SCHEMA_FILES[document["kind"]]
         schema = schema_docs[schema_name]
