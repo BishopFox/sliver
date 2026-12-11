@@ -1,3 +1,4 @@
+// Package cli defines the standalone sliver-client commands.
 package cli
 
 /*

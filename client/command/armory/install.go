@@ -137,10 +137,9 @@ func ArmoryInstallCmd(cmd *cobra.Command, con *console.SliverClient, args []stri
 				if extCount == 1 {
 					pluralExtensions = ""
 				}
-				forms.Confirm(fmt.Sprintf("Install %d alias%s and %d extension%s?",
-					aliasCount, pluralAliases, extCount, pluralExtensions,
-				), &confirm)
-				if !confirm {
+				prompt := fmt.Sprintf("Install %d alias%s and %d extension%s?",
+					aliasCount, pluralAliases, extCount, pluralExtensions)
+				if err := forms.Confirm(prompt, &confirm); err != nil || !confirm {
 					return
 				}
 			}
@@ -419,36 +418,18 @@ func buildInstallListWithOptions(name, armoryPK string, forceInstallation, allow
 	packageInstallList := []string{}
 	installedPackages := getInstalledPackageNames()
 
-	/*
-		Gather information about what we are working with
-
-		Find all conflicts within aliases for a given name (or all names), same thing with extensions
-		Then if there are aliases and extensions with a given name, make sure to note that for when we ask the user what to do
-	*/
-	var requestedPackageList []string
+	requestedPackageList := []string{name}
 	if name == "all" {
-		requestedPackageList = []string{}
-		allCommands := getCommandsInCache(armoryPK)
-		for _, cmdName := range allCommands {
-			if !slices.Contains(installedPackages, cmdName) || forceInstallation {
-				// Check to see if there is a package pending with that name
-				if _, ok := pendingPackages[cmdName]; !ok {
-					requestedPackageList = append(requestedPackageList, cmdName)
-				}
-			}
-		}
-	} else {
-		if !slices.Contains(installedPackages, name) || forceInstallation {
-			// Check to see if there is a package pending with that name
-			if _, ok := pendingPackages[name]; !ok {
-				requestedPackageList = []string{name}
-			}
-		} else {
-			return nil, ErrPackageAlreadyInstalled
-		}
+		requestedPackageList = getCommandsInCache(armoryPK)
 	}
 
 	for _, packageName := range requestedPackageList {
+		if !forceInstallation && slices.Contains(installedPackages, packageName) {
+			if name == "all" {
+				continue
+			}
+			return nil, ErrPackageAlreadyInstalled
+		}
 		if _, ok := pendingPackages[packageName]; ok {
 			// We are already going to install a package with this name, so do not try to resolve it
 			continue
