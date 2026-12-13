@@ -258,9 +258,9 @@
   width: 120%;
   height: 115%;
   inset: -7.5% auto auto -10%;
-  opacity: .49;
+  opacity: .85;
   mix-blend-mode: screen;
-  mask-image: radial-gradient(ellipse, black, transparent 69%);
+  mask-image: radial-gradient(ellipse, black 32%, #000b 48%, transparent 69%);
 }
 .eva-emblem > svg {
   position: absolute;
@@ -268,7 +268,7 @@
   height: 100%;
   width: 100%;
   pointer-events: none;
-  background: radial-gradient(circle, #160b06 8%, #1f0f07ab 35%, transparent 58%);
+  background: radial-gradient(circle, #160b06bd 8%, #1f0f0770 35%, transparent 58%);
 }
 .eva-emblem text { font: 13px var(--eva-mono); letter-spacing: .09em; }
 @media (prefers-reduced-motion: no-preference) {
