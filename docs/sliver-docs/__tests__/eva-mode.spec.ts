@@ -53,11 +53,10 @@ test("documentation search stays in EVA mode", async ({ page }) => {
   await search.fill("Themes");
   await search.press("Enter");
   await expect(page).toHaveURL(/\/search\/?\?search=Themes$/);
-  await expect(
-    page.locator("main").getByText("Themes", { exact: true }),
-  ).toBeVisible();
+  const result = page.getByRole("link", { name: "Themes", exact: true });
+  await expect(result).toBeVisible();
   await expect(evaToggle(page)).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("link", { name: "Themes", exact: true }).click();
+  await result.click();
   await expect(page.locator(".markdown-body")).toBeVisible();
   await expect(page).toHaveURL(/\/docs\/?\?name=Themes$/);
 });
