@@ -280,7 +280,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
   gap: clamp(1.25rem, 2vw, 2rem);
-  align-items: start;
 }
 
 .eva-recordings section {
@@ -324,7 +323,9 @@
   margin: 0 7px 1px 0;
 }
 
+.eva-console { display: flex; flex-direction: column; }
 .eva-console .sliver-terminal-frame {
+  flex: auto;
   background: #0b0b0b;
   padding: 12px;
   min-height: 12rem;
@@ -337,39 +338,116 @@
   background-color: var(--accent);
 }
 
+/* The recordings are decorative. Only the guide link and preview receive input. */
+.eva-guides {
+  display: grid;
+  grid-template-rows: auto 1fr 1fr auto;
+}
 .eva-guides .eva-hatch {
   flex-grow: 1;
   margin-left: 10px;
   background-size: 8px;
   opacity: .5;
 }
-.eva-guide {
-  display: flex;
+.eva-guides button {
+  display: inline-flex;
   align-items: center;
-  gap: 1rem;
-  padding: 0 20px;
-  border-bottom: 1px solid #3b2a1e;
-}
-.eva-guide a {
-  flex: 1;
-  padding-block: 24px;
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  font-weight: 500;
-}
-.eva-guide a span { font: 400 15px/1 var(--eva-mono); color: var(--accent); }
-.eva-guide a svg { margin-left: auto; color: var(--muted); font-size: 13px; }
-.eva-guide button {
-  border: 1px solid var(--separator);
+  justify-content: center;
+  gap: 9px;
+  min-width: 34px;
+  min-height: 34px;
   color: var(--accent);
-  width: 34px;
-  height: 34px;
-  font-size: 12px;
+  border: 1px solid var(--separator);
+  background: #100c09e6;
   cursor: pointer;
 }
-.eva-guide button:is(:hover, [aria-pressed="true"]) { color: #100b06; background: var(--accent); }
-.eva-guide a:hover, .eva-guide a:hover svg { color: var(--accent); }
+.eva-guides button:is(:hover, [aria-pressed="true"]) {
+  background: var(--accent);
+  color: #100b06;
+}
+.eva-guides button svg { font-size: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .eva-guides .eva-guide-motion { display: none; }
+}
+.eva-guide {
+  --inset: 14px;
+  position: relative;
+  isolation: isolate;
+  min-height: 9.5rem;
+  background: #0b0b0b;
+  border-bottom: 1px solid var(--separator);
+}
+.eva-guide-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: -1;
+  pointer-events: none;
+}
+.eva-guide-backdrop > div { min-width: 36rem; }
+.eva-guide-backdrop .ap-wrapper .ap-player {
+  border-radius: 0;
+  --term-color-background: #0b0b0b;
+}
+.eva-guide-backdrop .ap-overlay { display: none; }
+.eva-guide-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, #090808 1%, #090808e0 40px, transparent 105px),
+    linear-gradient(90deg, #0a080619, #0a08065e);
+}
+.eva-guide a {
+  position: absolute;
+  inset: 0;
+  padding: var(--inset);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.eu-shell .eva-guide a:focus-visible { outline-offset: -3px; }
+.eva-guide h3 {
+  display: flex;
+  align-self: flex-end;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--separator);
+  background: #0d0b09ed;
+  color: var(--foreground);
+  font: 700 18px/1.1 var(--eva-telop);
+  padding: 8px 12px;
+  text-transform: uppercase;
+  letter-spacing: .035em;
+  backdrop-filter: blur(8px);
+}
+.eva-guide h3 span {
+  font: 400 14px/1 var(--eva-mono);
+  color: var(--accent);
+  padding-right: 10px;
+  border-right: 1px solid var(--separator);
+}
+.eva-read-guide,
+.eva-guide button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  font: 700 15px/1 var(--eva-telop);
+  text-transform: uppercase;
+  letter-spacing: .075em;
+  color: var(--accent);
+}
+.eva-read-guide svg { font-size: 12px; }
+.eva-guide button {
+  position: absolute;
+  right: var(--inset);
+  bottom: var(--inset);
+  padding: 0 12px;
+}
+.eva-guide a:is(:hover, :focus-visible) h3 { border-color: var(--accent); }
+.eva-guide a:is(:hover, :focus-visible) .eva-read-guide { color: var(--foreground); }
 .eva-all-guides {
   display: flex;
   align-items: center;
@@ -537,8 +615,7 @@
   .eu-shell .sliver-navbar li a { padding-inline: 12px; }
   .eu-shell .sliver-navbar .search-field { max-width: 23vw; }
   .eva-recordings { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
-  .eva-guide { gap: 10px; padding-inline: 14px; }
-  .eva-guide a { gap: 12px; font-size: 15px; }
+  .eva-guide { --inset: 12px; }
   .eva-hero { grid-template-columns: 1fr 1fr; }
   .eva-actions .eu-btn { padding: 0 16px; gap: 12px; font-size: 16px; }
   .eva-description { max-width: 95%; }
@@ -554,7 +631,7 @@
   .eva-kicker { font-size: 13px; }
   .eva-description { font-size: .98rem; }
   .eva-intro h1 { font-size: 14vw; }
-  .eva-guide { padding-inline: 20px; }
+  .eva-guide { min-height: clamp(12rem, 34vw, 16rem); }
 }
 
 @media (max-width: 767px) {
@@ -579,7 +656,6 @@
   .eva-recordings header { gap: 10px; padding-inline: 14px; height: 48px; }
   .eva-recordings h2 { font-size: 17px; }
   .eva-signal { width: 14vw; height: 18px; }
-  .eva-guide { padding-inline: 14px; }
   .eva-console .sliver-terminal-frame { padding: 4px; min-height: 0; }
   .eva-menu { border-left: 1px solid var(--separator); }
   .eva-menu .drawer__heading { font: 700 23px/1 var(--eva-telop); text-transform: uppercase; }
@@ -588,7 +664,6 @@
 @media (max-width: 400px) {
   .eva-signal { display: none; }
   .eva-console .eu-sync-plate { margin-left: auto; }
-  .eva-guide a { font-size: 14px; }
-  .eva-guide a svg { display: none; }
+  .eva-guide h3 { font-size: 16px; }
   .eva-resources a + a { margin-left: 12px; padding-left: 12px; }
 }

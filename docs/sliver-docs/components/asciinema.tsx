@@ -6,6 +6,7 @@ type AsciinemaPlayerProps = {
   className?: string;
   hideControls?: boolean;
   onPlayingChange?: (playing: boolean) => void;
+  paused?: boolean;
 
   cols?: string;
   rows?: string;
@@ -26,6 +27,7 @@ function AsciinemaPlayer({
   className,
   hideControls,
   onPlayingChange,
+  paused,
   cols,
   rows,
   autoPlay,
@@ -40,6 +42,9 @@ function AsciinemaPlayer({
   fontSize,
 }: AsciinemaPlayerProps) {
   const ref = React.useRef<HTMLDivElement>(null);
+  const playerRef = React.useRef<ReturnType<
+    typeof import("asciinema-player").create
+  > | null>(null);
   const [prefersReducedMotion, setPrefersReducedMotion] = React.useState(false);
   const [player, setPlayer] =
     React.useState<typeof import("asciinema-player")>();
@@ -91,15 +96,25 @@ function AsciinemaPlayer({
   React.useEffect(() => {
     const currentRef = ref.current;
     const instance = player?.create(src, currentRef, asciinemaOptions);
+    playerRef.current = instance;
     if (instance && onPlayingChange) {
       instance.addEventListener("playing", () => onPlayingChange(true));
       instance.addEventListener("pause", () => onPlayingChange(false));
       instance.addEventListener("ended", () => onPlayingChange(false));
     }
     return () => {
+      playerRef.current = null;
       instance?.dispose();
     };
   }, [src, player, asciinemaOptions, onPlayingChange]);
+
+  // Controlled backgrounds pause in place without restarting the recording.
+  React.useEffect(() => {
+    const instance = playerRef.current;
+    if (!instance || paused === undefined || prefersReducedMotion) return;
+    if (paused) void instance.pause();
+    else void instance.play();
+  }, [paused, prefersReducedMotion, src, player, asciinemaOptions]);
 
   return (
     <div

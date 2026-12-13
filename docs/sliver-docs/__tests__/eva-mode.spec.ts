@@ -146,6 +146,46 @@ test("EVA plays, pauses and switches recordings", async ({ page }) => {
   );
 });
 
+test("EVA guide backgrounds leave mobile links and previews usable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/");
+  const guides = page.locator(".eva-guide");
+  await expect(guides).toHaveCount(2);
+  await expect(page.locator(".eva-guide-motion")).toBeHidden();
+
+  for (const guide of await guides.all()) {
+    await guide.scrollIntoViewIfNeeded();
+    const backdrop = guide.locator(
+      '.eva-guide-backdrop[inert][aria-hidden="true"]',
+    );
+    await expect(backdrop.locator(".ap-player")).toBeVisible();
+    const link = guide.getByRole("link").filter({ hasText: /read guide/i });
+    await link.click({ trial: true });
+    const preview = guide.getByRole("button", { name: /preview/i });
+    await preview.click();
+    await expect(preview).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#console .ap-overlay-start")).toBeVisible();
+  }
+});
+
+test("guide animations pause and resume independently of the main player", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const guides = page.locator(".eva-guides");
+  await guides.scrollIntoViewIfNeeded();
+  await expect(guides.locator(".ap-player")).toHaveCount(2);
+  await guides.getByRole("button", { name: "Pause guide animations" }).click();
+  await expect(page.locator("#console .eu-sync-plate")).toHaveText("Playing");
+  await guides.getByRole("button", { name: "Resume guide animations" }).click();
+  await expect(
+    guides.getByRole("button", { name: "Pause guide animations" }),
+  ).toBeVisible();
+});
+
 test("EVA mobile navigation opens tutorials and talks", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/");
