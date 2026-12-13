@@ -18,6 +18,7 @@ util/__generated__/
 
 # testing
 /coverage
+/test-results/
 
 # next.js
 /.next/

@@ -1,3 +1,5 @@
+import TopicLink from "@/components/eva/topic-link";
+import { useEvaMode } from "@/util/eva-mode";
 import LoadingState from "@/components/loading-state";
 import { PREBUILD_VERSION } from "@/util/__generated__/prebuild-version";
 import { fetchDocs as fetchDocsContent } from "@/util/content-fetchers";
@@ -30,6 +32,7 @@ const createExcerpt = (markdown: string) => {
 
 const SearchPage: NextPage = (props: SearchPageProps) => {
   const router = useRouter();
+  const eva = useEvaMode();
   const query = useSearchParams().get("search")?.trim() || "";
   const { data: docs, isLoading } = useQuery({
     queryKey: ["docs", PREBUILD_VERSION],
@@ -60,7 +63,7 @@ const SearchPage: NextPage = (props: SearchPageProps) => {
       <Head>
         <title>{query ? `Search: ${query} · Sliver Docs` : "Search · Sliver Docs"}</title>
       </Head>
-      <div className="mx-auto w-full max-w-5xl px-4 pb-20 pt-12 sm:px-6 lg:px-8 lg:pt-16">
+      <div className="sliver-search mx-auto w-full max-w-5xl px-4 pb-20 pt-12 sm:px-6 lg:px-8 lg:pt-16">
         <header className="max-w-3xl">
           <p className="text-sm font-medium text-accent">Search the reference</p>
           <h1 className="mt-2 text-balance text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
@@ -108,7 +111,14 @@ const SearchPage: NextPage = (props: SearchPageProps) => {
 
         {searchResults.length > 0 ? (
           <div className="mt-5 grid gap-4">
-            {searchResults.map((doc) => (
+            {searchResults.map((doc) => eva ? (
+              <TopicLink
+                key={doc.name}
+                name={doc.name}
+                section="docs"
+                excerpt={createExcerpt(doc.content) + (doc.content.length > 240 ? "…" : "")}
+              />
+            ) : (
               <Card key={doc.name}>
                 <Card.Header>
                   <Card.Title>{doc.name}</Card.Title>

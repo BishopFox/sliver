@@ -1,5 +1,5 @@
 import CodeViewer, { CodeSchema } from "@/components/code";
-import { Themes } from "@/util/themes";
+import { Themes, useDisplayTheme } from "@/util/themes";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -15,7 +15,6 @@ import {
 } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { useTheme } from "next-themes";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import {
   oneDark,
@@ -131,7 +130,7 @@ const headingClassNames: Record<HeadingLevel, string> = {
 };
 
 const MarkdownViewer = (props: MarkdownProps) => {
-  const { theme } = useTheme();
+  const theme = useDisplayTheme();
   const router = useRouter();
 
   const slugCounterRef = useRef<Map<string, number>>(new Map());

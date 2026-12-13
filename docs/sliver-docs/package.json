@@ -13,7 +13,10 @@
     "postinstall": "node ./prebuild/run-prebuild.js"
   },
   "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
     "@fontsource/fira-code": "^5.3.0",
+    "@fontsource/league-gothic": "^5.3.1",
+    "@fontsource/share-tech-mono": "^5.3.1",
     "@fortawesome/fontawesome-svg-core": "^7.3.1",
     "@fortawesome/free-brands-svg-icons": "^7.3.1",
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
@@ -36,6 +39,7 @@
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/typography": "^0.5.20",
     "@types/lunr": "^2.3.7",
     "@types/node": "^25.9.9",

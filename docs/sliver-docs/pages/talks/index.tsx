@@ -120,7 +120,7 @@ const TalksIndexPage: NextPage = () => {
         />
       </Head>
 
-      <div className="relative overflow-hidden">
+      <div className="sliver-talks relative overflow-hidden">
         <div className="sliver-grid-surface pointer-events-none absolute inset-x-0 top-0 h-72 opacity-35" />
 
         <div className="relative mx-auto w-full max-w-7xl px-4 pb-20 pt-8 sm:px-6 sm:pt-10 lg:px-8 lg:pt-12">
