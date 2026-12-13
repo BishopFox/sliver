@@ -144,7 +144,6 @@
 :is(.eu-shell, .eva-menu) .search-field__search-icon { color: var(--accent); }
 
 .eu-shell .sliver-fixed-footer {
-  position: static;
   background: #0d0b0b;
   border-color: var(--separator);
   font-family: var(--eva-mono);
@@ -157,7 +156,6 @@
 }
 
 .eu-shell .sliver-page-content {
-  padding-bottom: 0;
   background:
     linear-gradient(90deg, #ffb66106 1px, transparent 1px) center top / 42px 42px,
     linear-gradient(#ffb66106 1px, transparent 1px) center top / 42px 42px,
@@ -442,7 +440,6 @@
 }
 
 .eu-shell .sliver-sticky-sidebar {
-  height: calc(100dvh - var(--sliver-navbar-height) - 4rem);
   border-color: var(--separator);
 }
 .eu-shell .sliver-library p.text-sm.text-foreground {

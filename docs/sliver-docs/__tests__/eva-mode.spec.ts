@@ -86,6 +86,43 @@ test("mobile mode changes preserve Markdown deep links and fit the viewport", as
   }
 });
 
+for (const width of [375, 1280]) {
+  test(`EVA keeps the footer pinned while scrolling at ${width}px`, async ({
+    page,
+  }) => {
+    const height = 800;
+    await page.setViewportSize({ width, height });
+    await page.goto("/docs/?name=Themes");
+    const article = page.locator(".markdown-body");
+    await expect(article).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+
+    const footer = page.getByRole("contentinfo");
+    await expect(footer).toHaveCSS("position", "fixed");
+    const top = await footer.evaluate((el) => el.getBoundingClientRect().top);
+    expect(
+      await footer.evaluate((el) => el.getBoundingClientRect().bottom),
+    ).toBe(height);
+    if (width >= 1024) {
+      const sidebar = page.locator(".sliver-sticky-sidebar");
+      expect(
+        await sidebar.evaluate((el) => el.getBoundingClientRect().bottom),
+      ).toBeLessThanOrEqual(top);
+    }
+
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight),
+    );
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    expect(await footer.evaluate((el) => el.getBoundingClientRect().top)).toBe(
+      top,
+    );
+    expect(
+      await article.evaluate((el) => el.getBoundingClientRect().bottom),
+    ).toBeLessThanOrEqual(top);
+  });
+}
+
 test("EVA plays, pauses and switches recordings", async ({ page }) => {
   await page.goto("/");
   await page.locator("main .ap-player").first().waitFor();
