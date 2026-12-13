@@ -6,9 +6,9 @@ let fallback: boolean | undefined;
 function readMode() {
   if (fallback !== undefined) return fallback;
   try {
-    return localStorage.getItem(preference) === "on";
+    return localStorage.getItem(preference) !== "off";
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -22,7 +22,7 @@ function subscribe(update: () => void) {
 }
 
 export function useEvaMode() {
-  return useSyncExternalStore(subscribe, readMode, () => false);
+  return useSyncExternalStore(subscribe, readMode, () => true);
 }
 
 export function toggleEvaMode() {

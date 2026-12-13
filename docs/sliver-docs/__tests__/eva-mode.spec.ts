@@ -8,13 +8,16 @@ test.use({
 const evaToggle = (page: Page) =>
   page.getByRole("button", { name: "EVA mode", exact: true });
 
-test("EVA is opt-in, persists and preserves the classic color preference", async ({
+test("EVA is the default and remembers the classic design and color preference", async ({
   page,
 }) => {
   await page.goto("/");
   const player = page.locator("main .ap-player").first();
   const toggle = evaToggle(page);
   await expect(player).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".eva-emblem")).toBeVisible();
+  await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator(".eu-shell")).toHaveCount(0);
 
@@ -37,6 +40,7 @@ test("EVA is opt-in, persists and preserves the classic color preference", async
   await page.reload();
   await expect(player).toBeVisible();
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("html")).toHaveClass(/\blight\b/);
 });
 
 test("documentation search stays in EVA mode", async ({ page }) => {
@@ -44,7 +48,6 @@ test("documentation search stays in EVA mode", async ({ page }) => {
   await expect(
     page.getByRole("listbox", { name: "Documentation" }),
   ).toBeVisible();
-  await evaToggle(page).click();
   await expect(evaToggle(page)).toHaveAttribute("aria-pressed", "true");
   const search = page.getByRole("searchbox", { name: "Search documentation" });
   await search.fill("Themes");
@@ -68,7 +71,7 @@ test("mobile mode changes preserve Markdown deep links and fit the viewport", as
   const heading = page.locator(".markdown-body #palette-structure");
   await expect(heading).toBeVisible();
   const toggle = evaToggle(page);
-  for (const pressed of ["true", "false"]) {
+  for (const pressed of ["false", "true"]) {
     await expect(toggle).toBeInViewport();
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-pressed", pressed);
@@ -86,7 +89,6 @@ test("mobile mode changes preserve Markdown deep links and fit the viewport", as
 test("EVA plays, pauses and switches recordings", async ({ page }) => {
   await page.goto("/");
   await page.locator("main .ap-player").first().waitFor();
-  await evaToggle(page).click();
   const consolePanel = page.locator("#console");
   const status = consolePanel.locator(".eu-sync-plate");
   await expect(status).toHaveText("Paused");
@@ -111,7 +113,6 @@ test("EVA mobile navigation opens tutorials and talks", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/");
   await page.locator("main .ap-player").first().waitFor();
-  await evaToggle(page).click();
   await expect(page.locator(".eva-emblem")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
@@ -145,8 +146,9 @@ test("the switch works even if storage writes fail", async ({ page }) => {
     page.getByRole("listbox", { name: "Documentation" }),
   ).toBeVisible();
   const toggle = evaToggle(page);
-  await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
 });

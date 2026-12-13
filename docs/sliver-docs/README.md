@@ -15,7 +15,7 @@ Markdown is compiled into JSON for the site. `npm run dev` watches Markdown file
 
 ### EVA mode
 
-The **EVA** button switches between the default site and the optional amber design.
+The site opens in EVA mode by default. Use the **EVA** button to switch to the classic design or back.
 The browser saves this choice separately from the classic light or dark preference.
 The adapted [EVA-UI components](https://www.ff.bio/ui/evangelion) live in
 `components/evangelion`, with the site layout in `components/eva` and `styles/eva.css`.
