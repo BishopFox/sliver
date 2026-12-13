@@ -13,6 +13,22 @@ npm run dev
 
 Markdown is compiled into JSON for the site. `npm run dev` watches Markdown files and regenerates this content automatically.
 
+### EVA mode
+
+The **EVA** button switches between the default site and the optional amber design.
+The browser saves this choice separately from the classic light or dark preference.
+The adapted [EVA-UI components](https://www.ff.bio/ui/evangelion) live in
+`components/evangelion`, with the site layout in `components/eva` and `styles/eva.css`.
+
+With the site running locally, run the browser checks from this directory.
+
+```bash
+npx playwright install chromium
+npx playwright test __tests__/eva-mode.spec.ts
+```
+
+The checks use `http://localhost:3000` by default. Set `PLAYWRIGHT_BASE_URL` to test a static export.
+
 ### Offline Docs
 
 To run your own copy of the documentation first install the dependencies and then run the `offline` npm script:

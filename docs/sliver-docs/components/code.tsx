@@ -1,8 +1,7 @@
-import { Themes } from "@/util/themes";
+import { Themes, useDisplayTheme } from "@/util/themes";
 import { faLinux, faPython } from "@fortawesome/free-brands-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Editor, { loader } from "@monaco-editor/react";
-import { useTheme } from "next-themes";
 import React, { useRef } from "react";
 
 export type CodeSchema = {
@@ -35,7 +34,7 @@ export function renderScriptTypeIcon(key: string, className?: string) {
 }
 
 const CodeViewer = (props: CodeViewerProps) => {
-  const { theme } = useTheme();
+  const theme = useDisplayTheme();
 
   // Editor
   loader.config({ paths: { vs: "/js/monaco" } });

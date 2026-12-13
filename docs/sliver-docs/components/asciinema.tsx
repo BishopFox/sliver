@@ -5,6 +5,7 @@ type AsciinemaPlayerProps = {
   src: string;
   className?: string;
   hideControls?: boolean;
+  onPlayingChange?: (playing: boolean) => void;
 
   cols?: string;
   rows?: string;
@@ -24,6 +25,7 @@ function AsciinemaPlayer({
   src,
   className,
   hideControls,
+  onPlayingChange,
   cols,
   rows,
   autoPlay,
@@ -89,10 +91,15 @@ function AsciinemaPlayer({
   React.useEffect(() => {
     const currentRef = ref.current;
     const instance = player?.create(src, currentRef, asciinemaOptions);
+    if (instance && onPlayingChange) {
+      instance.addEventListener("playing", () => onPlayingChange(true));
+      instance.addEventListener("pause", () => onPlayingChange(false));
+      instance.addEventListener("ended", () => onPlayingChange(false));
+    }
     return () => {
       instance?.dispose();
     };
-  }, [src, player, asciinemaOptions]);
+  }, [src, player, asciinemaOptions, onPlayingChange]);
 
   return (
     <div

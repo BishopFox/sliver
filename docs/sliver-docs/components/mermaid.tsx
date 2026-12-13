@@ -1,5 +1,4 @@
-import { Themes } from "@/util/themes";
-import { useTheme } from "next-themes";
+import { Themes, useDisplayTheme } from "@/util/themes";
 import React from "react";
 
 type MermaidProps = {
@@ -8,7 +7,7 @@ type MermaidProps = {
 };
 
 const Mermaid = ({ diagram, minHeight }: MermaidProps) => {
-  const { theme } = useTheme();
+  const theme = useDisplayTheme();
   const containerRef = React.useRef<HTMLDivElement>(null);
   const [error, setError] = React.useState<string | null>(null);
   const normalizedMinHeight =

@@ -1,3 +1,5 @@
+import TopicLink from "@/components/eva/topic-link";
+import { useEvaMode } from "@/util/eva-mode";
 import MarkdownViewer from "@/components/markdown";
 import LoadingState from "@/components/loading-state";
 import { Docs } from "@/util/docs";
@@ -35,6 +37,7 @@ const featuredDocNames = [
 
 const DocsIndexPage: NextPage = () => {
   const router = useRouter();
+  const eva = useEvaMode();
 
   const { data: docs, isLoading } = useQuery({
     queryKey: ["docs", PREBUILD_VERSION],
@@ -121,7 +124,7 @@ const DocsIndexPage: NextPage = () => {
       <Head>
         <title>{name ? `${name} · Sliver Docs` : "Sliver Documentation"}</title>
       </Head>
-      <div className="w-full px-4 pt-8 sm:px-6 lg:px-8 lg:pt-10">
+      <div className="sliver-library w-full px-4 pt-8 sm:px-6 lg:px-8 lg:pt-10">
         <div className="mb-8 lg:hidden">
           <div className="flex items-center gap-3">
             <span className="flex size-9 items-center justify-center rounded-2xl bg-surface-secondary text-accent">
@@ -228,8 +231,10 @@ const DocsIndexPage: NextPage = () => {
                   troubleshooting guidance for the Sliver framework.
                 </p>
 
-                <div className="mt-10 grid gap-4 sm:grid-cols-2">
-                  {featuredDocs.map((doc) => (
+                <div className="sliver-topics mt-10 grid gap-4 sm:grid-cols-2">
+                  {featuredDocs.map((doc) => eva ? (
+                    <TopicLink key={doc.name} name={doc.name} section="docs" />
+                  ) : (
                     <Card key={doc.name} className="h-full">
                       <Card.Header>
                         <Card.Title>{doc.name}</Card.Title>

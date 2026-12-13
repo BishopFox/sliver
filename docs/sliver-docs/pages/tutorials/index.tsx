@@ -1,3 +1,5 @@
+import TopicLink from "@/components/eva/topic-link";
+import { useEvaMode } from "@/util/eva-mode";
 import MarkdownViewer from "@/components/markdown";
 import LoadingState from "@/components/loading-state";
 import { Tutorials } from "@/util/tutorials";
@@ -26,6 +28,7 @@ import React from "react";
 
 const TutorialsIndexPage: NextPage = () => {
   const router = useRouter();
+  const eva = useEvaMode();
 
   const { data: tutorials, isLoading } = useQuery({
     queryKey: ["tutorials", PREBUILD_VERSION],
@@ -106,7 +109,7 @@ const TutorialsIndexPage: NextPage = () => {
       <Head>
         <title>{name ? `${name} · Sliver Tutorials` : "Sliver Tutorials"}</title>
       </Head>
-      <div className="mx-auto w-full max-w-[90rem] px-4 pt-8 sm:px-6 lg:px-8 lg:pt-10">
+      <div className="sliver-library mx-auto w-full max-w-[90rem] px-4 pt-8 sm:px-6 lg:px-8 lg:pt-10">
         <div className="mb-8 lg:hidden">
           <div className="flex items-center gap-3">
             <span className="flex size-9 items-center justify-center rounded-2xl bg-surface-secondary text-accent">
@@ -215,8 +218,10 @@ const TutorialsIndexPage: NextPage = () => {
                   staging, pivots, scripting, and post-exploitation workflows.
                 </p>
 
-                <div className="mt-10 grid gap-4 sm:grid-cols-2">
-                  {tutorials.tutorials.slice(0, 6).map((tutorial) => (
+                <div className="sliver-topics mt-10 grid gap-4 sm:grid-cols-2">
+                  {tutorials.tutorials.slice(0, 6).map((tutorial) => eva ? (
+                    <TopicLink key={tutorial.name} name={tutorial.name} section="tutorials" />
+                  ) : (
                     <Card key={tutorial.name} className="h-full">
                       <Card.Header>
                         <Card.Title>{tutorial.name}</Card.Title>

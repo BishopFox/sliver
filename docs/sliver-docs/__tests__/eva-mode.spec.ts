@@ -1,0 +1,152 @@
+import { expect, test, type Page } from "@playwright/test";
+
+test.use({
+  baseURL: process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3000",
+  reducedMotion: "reduce",
+});
+
+const evaToggle = (page: Page) =>
+  page.getByRole("button", { name: "EVA mode", exact: true });
+
+test("EVA is opt-in, persists and preserves the classic color preference", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const player = page.locator("main .ap-player").first();
+  const toggle = evaToggle(page);
+  await expect(player).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".eu-shell")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
+  await expect(page.locator("html")).toHaveClass(/\blight\b/);
+  await toggle.press("Space");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".eu-shell")).toBeVisible();
+  await expect(player).toBeVisible();
+
+  await page.reload();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(player).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".eu-shell")).toHaveCount(0);
+  await expect(page.locator("html")).toHaveClass(/\blight\b/);
+  await expect(player).toBeVisible();
+
+  await page.reload();
+  await expect(player).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+});
+
+test("documentation search stays in EVA mode", async ({ page }) => {
+  await page.goto("/docs/");
+  await expect(
+    page.getByRole("listbox", { name: "Documentation" }),
+  ).toBeVisible();
+  await evaToggle(page).click();
+  await expect(evaToggle(page)).toHaveAttribute("aria-pressed", "true");
+  const search = page.getByRole("searchbox", { name: "Search documentation" });
+  await search.fill("Themes");
+  await search.press("Enter");
+  await expect(page).toHaveURL(/\/search\/?\?search=Themes$/);
+  await expect(
+    page.locator("main").getByText("Themes", { exact: true }),
+  ).toBeVisible();
+  await expect(evaToggle(page)).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link", { name: "Themes", exact: true }).click();
+  await expect(page.locator(".markdown-body")).toBeVisible();
+  await expect(page).toHaveURL(/\/docs\/?\?name=Themes$/);
+});
+
+test("mobile mode changes preserve Markdown deep links and fit the viewport", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const article = "/docs/?name=Themes#palette-structure";
+  await page.goto(article);
+  const heading = page.locator(".markdown-body #palette-structure");
+  await expect(heading).toBeVisible();
+  const toggle = evaToggle(page);
+  for (const pressed of ["true", "false"]) {
+    await expect(toggle).toBeInViewport();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", pressed);
+    await expect(page).toHaveURL(article);
+    await expect(heading).toBeVisible();
+    await expect(page.locator(".markdown-body pre").first()).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      )
+      .toBe(true);
+  }
+});
+
+test("EVA plays, pauses and switches recordings", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("main .ap-player").first().waitFor();
+  await evaToggle(page).click();
+  const consolePanel = page.locator("#console");
+  const status = consolePanel.locator(".eu-sync-plate");
+  await expect(status).toHaveText("Paused");
+  await consolePanel.locator(".ap-overlay-start").click();
+  await expect(status).toHaveText("Playing");
+  await consolePanel.locator(".ap-player").hover();
+  await consolePanel.locator(".ap-playback-button").click();
+  await expect(status).toHaveText("Paused");
+  const preview = page.getByRole("button", {
+    name: "Preview Getting Started recording",
+  });
+  await preview.click();
+  await expect(consolePanel.getByRole("heading")).toHaveText("Getting Started");
+  await expect(consolePanel.locator(".ap-overlay-start")).toBeVisible();
+  await preview.click();
+  await expect(consolePanel.getByRole("heading")).toHaveText(
+    "Operator console",
+  );
+});
+
+test("EVA mobile navigation opens tutorials and talks", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/");
+  await page.locator("main .ap-player").first().waitFor();
+  await evaToggle(page).click();
+  await expect(page.locator(".eva-emblem")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+
+  const menu = page.getByRole("button", { name: "Open menu" });
+  const drawer = page.getByRole("navigation", { name: "Mobile navigation" });
+  await menu.click();
+  await drawer.getByRole("link", { name: "Tutorials" }).click();
+  await expect(page.locator("#tutorials-mobile-selector")).toBeVisible();
+  await expect(page.locator(".eva-topic").first()).toBeVisible();
+
+  await menu.click();
+  await drawer.getByRole("link", { name: "Talks" }).click();
+  const section = page.getByRole("button", { name: /^Community/ });
+  await section.click();
+  await expect(section).toHaveAttribute("aria-expanded", "true");
+  await evaToggle(page).click();
+  await expect(section).toHaveAttribute("aria-expanded", "true");
+});
+
+test("the switch works even if storage writes fail", async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("Storage full", "QuotaExceededError");
+    };
+  });
+  await page.goto("/docs/");
+  await expect(
+    page.getByRole("listbox", { name: "Documentation" }),
+  ).toBeVisible();
+  const toggle = evaToggle(page);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+});
