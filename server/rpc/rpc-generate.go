@@ -43,6 +43,7 @@ import (
 	"github.com/bishopfox/sliver/server/db/models"
 	"github.com/bishopfox/sliver/server/encoders"
 	"github.com/bishopfox/sliver/server/generate"
+	"github.com/bishopfox/sliver/server/hostmetrics"
 	"github.com/bishopfox/sliver/server/log"
 	"github.com/bishopfox/sliver/util"
 	utilEncoders "github.com/bishopfox/sliver/util/encoders"
@@ -736,6 +737,17 @@ func (rpc *Server) BuilderRegister(req *clientpb.Builder, stream rpcpb.SliverRPC
 		core.EventBroker.Unsubscribe(events)
 		core.RemoveBuilder(req.Name)
 	}()
+
+	metrics, header := rpc.registerMetrics(stream.Context(), hostmetrics.Source{
+		Kind: clientpb.HostMetricsKind_BUILDER, Owner: req.OperatorName,
+		Name: req.Name, GOOS: req.GOOS, GOARCH: req.GOARCH,
+	})
+	defer metrics.Close()
+	if header != nil {
+		if err := stream.SendHeader(header); err != nil {
+			return rpcError(err)
+		}
+	}
 
 	// Only forward these event types to the builder
 	buildEvents := []string{

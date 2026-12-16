@@ -49,10 +49,11 @@ const (
 	enableTargetFlagStr  = "enable-target"
 	disableTargetFlagStr = "disable-target"
 
-	operatorConfigFlagStr    = "config"
-	operatorConfigDirFlagStr = "config-dir"
-	quietFlagStr             = "quiet"
-	logLevelFlagStr          = "log-level"
+	operatorConfigFlagStr     = "config"
+	operatorConfigDirFlagStr  = "config-dir"
+	quietFlagStr              = "quiet"
+	disableHostMetricsFlagStr = "disable-host-metrics"
+	logLevelFlagStr           = "log-level"
 )
 
 func initBuilderCmd() *cobra.Command {
@@ -60,6 +61,7 @@ func initBuilderCmd() *cobra.Command {
 	builderCmd.Flags().IntP(logLevelFlagStr, "L", 4, "Logging level: 1/fatal, 2/error, 3/warn, 4/info, 5/debug, 6/trace")
 	builderCmd.Flags().StringP(operatorConfigFlagStr, "c", "", "operator config file path")
 	builderCmd.Flags().StringP(operatorConfigDirFlagStr, "d", "", "operator config directory path")
+	builderCmd.Flags().Bool(disableHostMetricsFlagStr, false, "disable whole-host CPU, RAM, disk and network monitoring")
 	builderCmd.Flags().BoolP(quietFlagStr, "q", false, "do not write any content to stdout")
 	builderCmd.Flags().Bool(enableWGFlagStr, false, "force multiplayer connections through the operator config's WireGuard wrapper")
 	builderCmd.Flags().Bool(disableWGFlagStr, false, "force direct multiplayer connections even when the operator config enables WireGuard")
@@ -235,6 +237,10 @@ func reloadBuilders(cmd *cobra.Command, config string, multiple bool) {
 }
 
 func createBuilder(cmd *cobra.Command, configPath string, mutex *sync.Mutex) (*builder.Builder, error) {
+	disableMetrics, err := cmd.Flags().GetBool(disableHostMetricsFlagStr)
+	if err != nil {
+		return nil, err
+	}
 	externalBuilder := parseBuilderConfigFlags(cmd)
 	externalBuilder.Templates = []string{"sliver"}
 
@@ -262,7 +268,9 @@ func createBuilder(cmd *cobra.Command, configPath string, mutex *sync.Mutex) (*b
 		return nil, err
 	}
 
-	return builder.NewBuilder(externalBuilder, mutex, rpc, ln), nil
+	instance := builder.NewBuilder(externalBuilder, mutex, rpc, ln)
+	instance.DisableHostMetrics = disableMetrics
+	return instance, nil
 }
 
 func parseBuilderConfigFlags(cmd *cobra.Command) *clientpb.Builder {

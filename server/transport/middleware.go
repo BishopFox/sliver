@@ -27,10 +27,12 @@ import (
 
 	consts "github.com/bishopfox/sliver/client/constants"
 	"github.com/bishopfox/sliver/protobuf/clientpb"
+	"github.com/bishopfox/sliver/protobuf/rpcpb"
 	"github.com/bishopfox/sliver/server/configs"
 	"github.com/bishopfox/sliver/server/core"
 	"github.com/bishopfox/sliver/server/db"
 	"github.com/bishopfox/sliver/server/db/models"
+	"github.com/bishopfox/sliver/server/hostmetrics"
 	"github.com/bishopfox/sliver/server/log"
 	grpc_auth "github.com/grpc-ecosystem/go-grpc-middleware/auth"
 	grpc_logrus "github.com/grpc-ecosystem/go-grpc-middleware/logging/logrus"
@@ -162,7 +164,8 @@ func tokenAuthFunc(ctx context.Context) (context.Context, error) {
 var (
 	// Builder - Allowed methods
 	builderMethods = map[string]bool{
-		"/rpcpb.SliverRPC/GetVersion": true,
+		"/rpcpb.SliverRPC/GetVersion":                    true,
+		rpcpb.SliverRPC_ReportHostMetrics_FullMethodName: true,
 
 		"/rpcpb.SliverRPC/GenerateExternalGetBuildConfig": true,
 		"/rpcpb.SliverRPC/GenerateExternalSaveBuild":      true,
@@ -172,7 +175,8 @@ var (
 	}
 	// Crackstation - Allowed methods
 	crackstationMethods = map[string]bool{
-		"/rpcpb.SliverRPC/GetVersion": true,
+		"/rpcpb.SliverRPC/GetVersion":                    true,
+		rpcpb.SliverRPC_ReportHostMetrics_FullMethodName: true,
 
 		"/rpcpb.SliverRPC/CrackstationRegister":   true,
 		"/rpcpb.SliverRPC/CrackstationTrigger":    true,
@@ -215,6 +219,12 @@ func permissionsStreamServerInterceptor() grpc.StreamServerInterceptor {
 		if operator == nil {
 			return status.Error(codes.Unauthenticated, "Authentication failure")
 		}
+		if info.FullMethod == rpcpb.SliverRPC_ReportHostMetrics_FullMethodName {
+			ctx := hostmetrics.WithReporter(ss.Context(), operator.Name,
+				operator.PermissionAll || operator.PermissionBuilder,
+				operator.PermissionAll || operator.PermissionCrackstation)
+			ss = &trackedServerStream{ServerStream: ss, ctx: ctx}
+		}
 		if operator.PermissionAll {
 			return handler(srv, ss)
 		}
@@ -235,7 +245,8 @@ func permissionsStreamServerInterceptor() grpc.StreamServerInterceptor {
 
 func deciderUnary(_ context.Context, fullMethod string, _ interface{}) bool {
 	switch fullMethod {
-	case "/rpcpb.SliverRPC/Crack",
+	case rpcpb.SliverRPC_GetHostMetrics_FullMethodName,
+		"/rpcpb.SliverRPC/Crack",
 		"/rpcpb.SliverRPC/CrackJobByID",
 		"/rpcpb.SliverRPC/CrackJobCancel",
 		"/rpcpb.SliverRPC/CrackJobPause",
@@ -264,7 +275,10 @@ func deciderUnary(_ context.Context, fullMethod string, _ interface{}) bool {
 }
 
 func deciderStream(_ context.Context, fullMethod string, _ interface{}) bool {
-	if fullMethod == "/rpcpb.SliverRPC/CrackstationRegister" {
+	switch fullMethod {
+	case rpcpb.SliverRPC_ReportHostMetrics_FullMethodName,
+		rpcpb.SliverRPC_WatchHostMetrics_FullMethodName,
+		"/rpcpb.SliverRPC/CrackstationRegister":
 		return false
 	}
 	return serverConfig.Logs.GRPCStreamPayloads
