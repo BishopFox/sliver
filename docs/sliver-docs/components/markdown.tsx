@@ -703,7 +703,7 @@ const MarkdownViewer = (props: MarkdownProps) => {
                 <code
                   {...rest}
                   className={mergeClassNames(
-                    "rounded-md bg-surface-secondary px-1.5 py-0.5 font-mono text-[13px] text-foreground",
+                    "rounded-md bg-surface-secondary px-1.5 py-0.5 wrap-anywhere font-mono text-[13px] text-foreground",
                     className
                   )}
                 >
