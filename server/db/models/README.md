@@ -24,3 +24,10 @@ Database models and ORM definitions for server state. Defines data schemas, rela
 - `resource_id.go` – Allocates human-readable resource identifiers.
 - `website.go` – Captures hosted website configurations and assets.
 - `wgkeys.go` – Stores WireGuard peer keys and metadata.
+
+### Additional source files
+
+- `ai.go`
+- `legacy_slice_serializer.go`
+- `uuid.go`
+- `wgip_reservations.go`

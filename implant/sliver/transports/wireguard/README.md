@@ -8,3 +8,8 @@ WireGuard transport implementation for implants. Manages keypairs, peer configur
 
 - `wireguard.go` – Implements the WireGuard transport, including key management and session loops.
 - `wireguard_generic.go` – Platform-neutral pieces shared across WireGuard builds.
+
+### Additional source files
+
+- `bind_default.go`
+- `bind_windows_arm64.go`

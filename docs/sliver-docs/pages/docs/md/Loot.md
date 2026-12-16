@@ -1,4 +1,4 @@
-The `loot` command is a server-side store of looted files and credentials. Since this is implemented server-side, all files and credentials in the loot store are shared amongst all operators in multiplayer mode. See `loot --help` for a complete list of sub-commands.
+The server stores files and their metadata separately from credential records. In multiplayer mode, operators with full permissions share the file store. Restricted builder and crackstation roles do not grant access to it. See `loot --help` for a complete list of sub-commands.
 
 ### Adding Loot
 
@@ -14,4 +14,4 @@ To fetch (i.e., look at) a piece of loot use the `loot fetch` command, it will p
 
 ### Remove Loot
 
-The `loot rm` command is used to remove loot from the server.
+When processing `loot rm`, the local storage backend attempts to delete the file and then removes its database record. If file deletion fails, the server logs the error and returns the database result. A successful response alone cannot confirm deletion from disk. Removing a file leaves separate credential records and previously downloaded copies untouched.

@@ -14,6 +14,12 @@ Server-side embedded assets such as default profiles and resources. Packages def
 - `assets_linux_arm64.go` – Embeds Linux arm64 asset blobs.
 - `assets_windows_amd64.go` – Embeds Windows amd64 asset blobs.
 
+### Additional source files
+
+- `ai.go`
+- `assets_lint.go`
+- `assets_windows_arm64.go`
+
 ## Sub-packages
 
 - `traffic-encoders/` – Managed traffic encoder templates bundled with the server. Provides default encoder definitions and related tests.

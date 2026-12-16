@@ -14,6 +14,10 @@ Outbound transport implementations compiled into the implant. Registers availabl
 - `transports_windows.go` – Windows-specific transport adjustments and APIs.
 - `tunnel.go` – Provides transport tunnel abstractions and helpers.
 
+### Additional source files
+
+- `nilcheck.go`
+
 ## Sub-packages
 
 - `dnsclient/` – DNS-based transport client used for low-and-slow comms. Encodes tasking into DNS queries and parses responses.

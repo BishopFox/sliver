@@ -13,3 +13,8 @@ Manages embedded client asset manifests such as operator profiles, settings, and
 - `config.go` – Tracks client configuration paths and manages persistence of runtime options.
 - `extensions.go` – Handles embedded extension manifests and supports lookup by command name.
 - `settings.go` – Stores default console settings and manages serialization to disk.
+
+### Additional source files
+
+- `legacy.go`
+- `spoof_metadata.go`

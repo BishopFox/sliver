@@ -15,3 +15,7 @@ Extension host runtime allowing implants to load optional capabilities. Manages 
 - `memfs_test.go` *(tests)* – Tests the in-memory filesystem behavior for extensions.
 - `wasm.go` – Sets up the WASM runtime for implant extensions and handles module lifecycle.
 - `wasm_generic.go` – Provides WASM runtime glue for non-platform-specific builds.
+
+### Additional source files
+
+- `extension_linux_unsupported.go`

@@ -19,6 +19,10 @@ Core server runtime coordination, state, and dispatch. Oversees lifecycle manage
 - `socks.go` – Tracks SOCKS proxy instances managed by the server.
 - `tunnels.go` – Maintains tunnel state and routing entries.
 
+### Additional source files
+
+- `externalbuilds.go`
+
 ## Sub-packages
 
 - `rtunnels/` – Reverse tunnel coordination within the server core. Handles tunnel registration, negotiation, and multiplexing.

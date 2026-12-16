@@ -33,6 +33,6 @@ Contributing to Sliver
     - SHA1
     - AES-ECB
     - AES-CBC, AES-CTR, etc. -without use case justification
-* `math/random` should _always_ be imported as `insecureRand` and _never_ used to generate values related to a security context.
+* Import `math/rand` as `insecureRand`. Never use it to generate security-sensitive values.
 * Always apply the most restrictive file permissions possible.
 * Apply obfuscation techniques when possible, but _do not rely upon_ obfuscation for security.
