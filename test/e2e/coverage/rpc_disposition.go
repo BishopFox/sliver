@@ -45,6 +45,9 @@ func ComprehensiveRPCDispositions() []RPCDisposition {
 
 	add(RPCServerOnly, false, "server control-plane operation; no implant command is dispatched",
 		"GetVersion",
+		"GetHostMetrics",
+		"WatchHostMetrics",
+		"ReportHostMetrics",
 		"ClientLog",
 		"GetOperators",
 		"Rename",

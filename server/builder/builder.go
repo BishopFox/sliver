@@ -35,8 +35,10 @@ import (
 	"github.com/bishopfox/sliver/server/db/models"
 	"github.com/bishopfox/sliver/server/encoders"
 	"github.com/bishopfox/sliver/server/generate"
+	"github.com/bishopfox/sliver/server/hostmetrics"
 	"github.com/bishopfox/sliver/server/log"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/metadata"
 )
 
 var (
@@ -50,6 +52,8 @@ type Config struct {
 }
 
 type Builder struct {
+	DisableHostMetrics bool
+
 	externalBuilder *clientpb.Builder
 	mutex           *sync.Mutex
 	rpc             rpcpb.SliverRPCClient
@@ -87,13 +91,29 @@ func (b *Builder) Stop() {
 }
 
 func (b *Builder) buildEvents() (<-chan *clientpb.Event, error) {
-	eventStream, err := b.rpc.BuilderRegister(context.Background(), b.externalBuilder)
+	ctx, cancel := context.WithCancel(context.Background())
+	if !b.DisableHostMetrics {
+		ctx = metadata.AppendToOutgoingContext(ctx, hostmetrics.CapabilityHeader, "v1")
+	}
+	eventStream, err := b.rpc.BuilderRegister(ctx, b.externalBuilder)
 	if err != nil {
+		cancel()
 		builderLog.Errorf("failed to register builder: %s", err)
 		return nil, err
 	}
 	events := make(chan *clientpb.Event)
 	go func() {
+		defer cancel()
+		defer close(events)
+		// Older servers send no monitoring header. Header and Recv must
+		// execute sequentially on the same registration stream.
+		if !b.DisableHostMetrics {
+			if header, err := eventStream.Header(); err == nil {
+				if ids := header.Get(hostmetrics.RegistrationHeader); len(ids) == 1 {
+					go hostmetrics.Report(ctx, b.rpc, ids[0])
+				}
+			}
+		}
 		for {
 			event, err := eventStream.Recv()
 			if err == io.EOF || event == nil {
