@@ -80,8 +80,6 @@ jobs:
         working-directory: ${{ env.working-directory}}
         run: ${{ steps.detect-package-manager.outputs.manager }} ${{ steps.detect-package-manager.outputs.command }}
 
-      # The package build uses Webpack. Turbopack emits inline startup code
-      # that the site's Content Security Policy blocks on static Pages exports.
       - name: Build with Next.js
         working-directory: ${{ env.working-directory}}
         run: ${{ steps.detect-package-manager.outputs.manager }} run build

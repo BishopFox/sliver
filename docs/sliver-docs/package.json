@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "npm run prebuild && concurrently -k -n prebuild,dev \"npm run prebuild:watch -- --skip-initial\" \"next dev --webpack\"",
-    "build": "npm run prebuild && next build --webpack",
+    "build": "npm run prebuild && next build --turbopack",
     "start": "next start",
     "lint": "eslint .",
     "prebuild": "node ./prebuild/run-prebuild.js",
