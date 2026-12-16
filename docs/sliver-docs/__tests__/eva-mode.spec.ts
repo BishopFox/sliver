@@ -145,6 +145,31 @@ test("EVA plays, pauses and switches recordings", async ({ page }) => {
   );
 });
 
+test("recording subtitles are omitted on the landing page and retained in Markdown", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  const label = "macOS source build · v1.7.9 · 2026-12-16";
+  await expect(page.getByText(label, { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Console · v1.7.9 · 2026-12-16", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Sliver v1.7.9 installation · recorded 2026-12-16", { exact: true })).toHaveCount(0);
+  await evaToggle(page).click();
+  await expect(evaToggle(page)).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByText(label, { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Console · v1.7.9 · 2026-12-16", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Sliver v1.7.9 installation · recorded 2026-12-16", { exact: true })).toHaveCount(0);
+  await page.goto("/docs/?name=Compile+from+Source");
+  const captions = page.locator(".markdown-body figcaption");
+  await expect(captions).toHaveText([
+    label,
+    "Sliver version unknown · 2024-05-02",
+  ]);
+  await evaToggle(page).click();
+  await expect(captions.first()).toBeVisible();
+  await expect(captions.last()).toBeVisible();
+});
+
 test("EVA guide backgrounds leave mobile links and previews usable", async ({
   page,
 }) => {

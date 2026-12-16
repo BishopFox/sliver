@@ -1,5 +1,11 @@
 import "asciinema-player/dist/bundle/asciinema-player.css";
+import captions from "@/util/__generated__/recording-labels.json";
+import sizes from "@/util/__generated__/recording-sizes.json";
 import React from "react";
+
+export const consolePreview = "/asciinema/console-preview.cast";
+export const recordingLabels: Readonly<Record<string, string | undefined>> = captions;
+const recordingSizes: Readonly<Record<string, { rows: string; cols: string } | undefined>> = sizes;
 
 type AsciinemaPlayerProps = {
   src: string;
@@ -41,6 +47,9 @@ function AsciinemaPlayer({
   fit,
   fontSize,
 }: AsciinemaPlayerProps) {
+  const recordedSize = recordingSizes[new URL(src, "https://recording.invalid").pathname];
+  const playerCols = recordedSize?.cols || cols;
+  const playerRows = recordedSize?.rows || rows;
   const ref = React.useRef<HTMLDivElement>(null);
   const playerRef = React.useRef<ReturnType<
     typeof import("asciinema-player").create
@@ -51,7 +60,7 @@ function AsciinemaPlayer({
   const asciinemaOptions = React.useMemo(
     () => ({
       autoPlay: prefersReducedMotion ? false : autoPlay,
-      cols,
+      cols: playerCols,
       controls: hideControls ? false : undefined,
       fit,
       fontSize,
@@ -59,14 +68,14 @@ function AsciinemaPlayer({
       loop: prefersReducedMotion ? false : loop,
       poster,
       preload,
-      rows,
+      rows: playerRows,
       speed,
       startAt,
       theme,
     }),
     [
       autoPlay,
-      cols,
+      playerCols,
       fit,
       fontSize,
       hideControls,
@@ -75,7 +84,7 @@ function AsciinemaPlayer({
       poster,
       preload,
       prefersReducedMotion,
-      rows,
+      playerRows,
       speed,
       startAt,
       theme,

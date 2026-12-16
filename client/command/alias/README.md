@@ -12,3 +12,7 @@ Implements the 'alias' command group for the Sliver client console. Handlers map
 - `install.go` – Handles installing alias bundles from directories or archives, writing manifests and payload artifacts to disk.
 - `load.go` – Loads alias manifests, validates target compatibility, and registers commands against the active console.
 - `remove.go` – Removes installed aliases, prompting for confirmation and deleting associated on-disk assets.
+
+### Additional source files
+
+- `args.go`

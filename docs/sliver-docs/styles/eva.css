@@ -288,8 +288,8 @@
   border-top: 2px solid var(--accent);
 }
 .eva-recordings header {
-  padding: 0 20px;
-  height: 54px;
+  padding: 10px 20px;
+  min-height: 54px;
   display: flex;
   align-items: center;
   gap: 13px;
@@ -408,19 +408,21 @@
   justify-content: space-between;
 }
 .eu-shell .eva-guide a:focus-visible { outline-offset: -3px; }
-.eva-guide h3 {
-  display: flex;
+.eva-guide-title {
   align-self: flex-end;
-  align-items: center;
-  gap: 10px;
   border: 1px solid var(--separator);
   background: #0d0b09ed;
+  padding: 8px 12px;
+  backdrop-filter: blur(8px);
+}
+.eva-guide h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   color: var(--foreground);
   font: 700 18px/1.1 var(--eva-telop);
-  padding: 8px 12px;
   text-transform: uppercase;
   letter-spacing: .035em;
-  backdrop-filter: blur(8px);
 }
 .eva-guide h3 span {
   font: 400 14px/1 var(--eva-mono);
@@ -446,7 +448,7 @@
   bottom: var(--inset);
   padding: 0 12px;
 }
-.eva-guide a:is(:hover, :focus-visible) h3 { border-color: var(--accent); }
+.eva-guide a:is(:hover, :focus-visible) .eva-guide-title { border-color: var(--accent); }
 .eva-guide a:is(:hover, :focus-visible) .eva-read-guide { color: var(--foreground); }
 .eva-all-guides {
   display: flex;
@@ -653,7 +655,7 @@
   .eva-actions { margin: 1.4rem 0 1rem; gap: .6rem; }
   .eva-actions .eu-btn { flex: 1; font-size: clamp(14px, 4vw, 17px); padding-inline: 6px; }
   .eva-resources { font-size: 13px; }
-  .eva-recordings header { gap: 10px; padding-inline: 14px; height: 48px; }
+  .eva-recordings header { gap: 10px; padding: 8px 14px; min-height: 48px; height: auto; }
   .eva-recordings h2 { font-size: 17px; }
   .eva-signal { width: 14vw; height: 18px; }
   .eva-console .sliver-terminal-frame { padding: 4px; min-height: 0; }

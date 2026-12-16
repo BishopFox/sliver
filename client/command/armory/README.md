@@ -7,7 +7,6 @@ Implements the 'armory' command group for the Sliver client console. Handlers ma
 ## Go Files
 
 - `armory.go` – Maintains the armory cache lifecycle, fetching package metadata, verifying signatures, and presenting bundle listings.
-- `armory_test.go` *(tests)* – Placeholder for armory command tests; currently used to keep the package's test harness wired up.
 - `commands.go` – Declares the Cobra command hierarchy for armory actions and binds shared flag/completion plumbing.
 - `install.go` – Resolves dependencies and installs aliases or extensions from cached metadata, prompting when overwriting existing packages.
 - `manage.go` – Implements management helpers for viewing, adding, verifying, and persisting armory configurations.

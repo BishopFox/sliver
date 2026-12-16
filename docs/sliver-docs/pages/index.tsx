@@ -1,4 +1,6 @@
-import AsciinemaPlayer from "@/components/asciinema";
+import AsciinemaPlayer, {
+  consolePreview,
+} from "@/components/asciinema";
 import { SliversIcon } from "@/components/icons/slivers";
 import TutorialCard from "@/components/tutorial-card";
 import { useEvaMode } from "@/util/eva-mode";
@@ -60,9 +62,6 @@ export default function Home() {
                       <p className="truncate text-xs font-semibold">
                         Sliver operator console
                       </p>
-                      <p className="truncate text-[11px] text-white/60">
-                        Interactive command tour
-                      </p>
                     </div>
                   </Link>
                 </div>
@@ -70,7 +69,7 @@ export default function Home() {
                 <div className="sliver-terminal-frame min-h-[20rem] flex-1 overflow-x-auto bg-[#111315] sm:min-h-[24rem]">
                   <AsciinemaPlayer
                     className="sliver-asciinema-bottom-aligned h-full w-full sm:min-w-[35rem]"
-                    src="/asciinema/intro.cast"
+                    src={consolePreview}
                     fit="width"
                     hideControls
                     rows="18"

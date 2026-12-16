@@ -11,6 +11,11 @@ Interactive shell functionality exposed by the implant. Coordinates IO loops, PT
 - `shell_generic.go` – Generic shell helpers for non-Windows platforms.
 - `shell_windows.go` – Windows-specific shell execution and token handling.
 
+### Additional source files
+
+- `path.go`
+- `session.go`
+
 ## Sub-packages
 
 - `pty/` – Pseudo-terminal management for implant shells. Handles PTY allocation, resizing, and IO forwarding.

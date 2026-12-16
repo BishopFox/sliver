@@ -20,7 +20,7 @@ import {
   oneDark,
   oneLight,
 } from "react-syntax-highlighter/dist/cjs/styles/prism";
-import AsciinemaPlayer from "./asciinema";
+import AsciinemaPlayer, { recordingLabels } from "./asciinema";
 import Mermaid from "./mermaid";
 import Youtube from "./youtube";
 
@@ -673,19 +673,29 @@ const MarkdownViewer = (props: MarkdownProps) => {
               if (srcUrl.protocol !== "http:" && srcUrl.protocol !== "https:") {
                 return <></>;
               }
+              const caption = srcUrl.origin === window.location.origin
+                ? recordingLabels[srcUrl.pathname]
+                : undefined;
               return (
-                <div className="sliver-terminal-frame not-prose my-8 w-full max-w-full overflow-x-auto rounded-2xl bg-[#111315]">
-                  <AsciinemaPlayer
-                    className="min-w-[42rem]"
-                    src={srcUrl.toString()}
-                    rows={asciiCast.rows || "18"}
-                    cols={asciiCast.cols || "75"}
-                    idleTimeLimit={asciiCast.idleTimeLimit || 2}
-                    preload={true}
-                    autoPlay={true}
-                    loop={true}
-                  />
-                </div>
+                <figure className="not-prose my-8 w-full max-w-full">
+                  {caption && (
+                    <figcaption className="mb-2 text-sm text-muted">
+                      {caption}
+                    </figcaption>
+                  )}
+                  <div className="sliver-terminal-frame overflow-x-auto rounded-2xl bg-[#111315]">
+                    <AsciinemaPlayer
+                      className="min-w-[42rem]"
+                      src={srcUrl.toString()}
+                      rows={asciiCast.rows || "18"}
+                      cols={asciiCast.cols || "75"}
+                      idleTimeLimit={asciiCast.idleTimeLimit || 2}
+                      preload={true}
+                      autoPlay={true}
+                      loop={true}
+                    />
+                  </div>
+                </figure>
               );
             }
 

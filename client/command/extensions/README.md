@@ -14,3 +14,7 @@ Implements the 'extensions' command group for the Sliver client console. Handler
 - `list.go` – Queries the server for matching extensions and renders results categorized by hash or type.
 - `load.go` – Loads extension binaries for the active target, registers generated commands, and dispatches execution RPCs.
 - `remove.go` – Removes installed extensions, coordinating manifest lookups and filesystem cleanup.
+
+### Additional source files
+
+- `args.go`

@@ -12,3 +12,12 @@ Defines the Cobra root command and CLI initialization for the Sliver client bina
 - `implant.go` – Implements CLI entry points for implant-specific operations without launching the console.
 - `import.go` – Provides import routines for bringing external state into the client (e.g., implants or loot).
 - `version.go` – Prints version/build information for the CLI binary.
+
+### Additional source files
+
+- `armory.go`
+- `connect_spinner.go`
+- `connection_lost.go`
+- `mcp.go`
+- `rc.go`
+- `transport_mode.go`

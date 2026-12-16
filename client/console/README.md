@@ -6,5 +6,9 @@ Renders the interactive console UI, logging, and terminal helpers for the client
 
 ## Go Files
 
-- `console.go` – Implements the interactive console, prompt rendering, and RPC client integration.
-- `log.go` – Provides structured logging utilities and output filters tailored to the console experience.
+- `command_fallback.go` – Resolves menu commands and completions.
+- `connection.go` – Manages the console connection and background streams.
+- `console.go` – Runs the console and selects the prompt style.
+- `log.go` – Records structured command logs and interactive terminal output.
+- `prompt_template.go` – Renders custom prompts with Go templates.
+- `style.go` – Applies the theme to console text styles.

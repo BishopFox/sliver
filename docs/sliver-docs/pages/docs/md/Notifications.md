@@ -55,7 +55,7 @@ Notifications are disabled by default. Enable them globally, then enable one or 
 - `notifications.events` - Optional list of event types to send. Empty means all events.
 - `notifications.services.<service>.enabled` - Enable a specific service.
 - `notifications.services.<service>.events` - Optional per-service event filter. If empty, the global list is used.
-- Any string field can reference an environment variable by using `$ENV_VAR` or `${ENV_VAR}`.
+- String settings such as API keys, tokens, URLs, and HTTP header values can reference an environment variable. The entire value must be `$ENV_VAR` or `${ENV_VAR}`. Sliver leaves references embedded in longer strings unchanged and skips map keys and entries under `notifications.templates`. An unset variable expands to an empty string and generates a warning.
 
 #### Global Examples
 
@@ -429,6 +429,8 @@ services:
 
 ##### Syslog
 
+Windows servers do not support syslog notifications. They log a warning and skip this service.
+
 ```yaml
 services:
   syslog:
@@ -545,13 +547,9 @@ services:
 
 #### Custom Templates
 
-You can render notification messages using Go templates with either `template/text` or `template/html`. Templates are loaded from:
+Sliver renders notification bodies with Go's `text/template` or `html/template` package. It loads templates from `notifications/templates/` under the server root. The default template directory is `~/.sliver/notifications/templates/`. Template filenames cannot contain path separators or `..`.
 
-```
-<app dir>/notifications/templates/
-```
-
-By default this is `~/.sliver/notifications/templates/`. Only a filename is allowed (no path separators) and `..` is rejected to prevent path traversal.
+**A template error can expose more data than intended.** If a template fails to load or render, Sliver logs a warning and sends the default message to services that accept the event. That message can include usernames, hostnames, and network addresses. Make sure recipients are authorized to see those details even if the custom template omits them.
 
 Configure per-event templates under `notifications.templates`:
 
@@ -599,5 +597,4 @@ Example `session.html` (html):
 
 #### Notes
 
-- Environment variable expansion only applies to string fields (API keys, tokens, URLs, etc.).
 - If a service configuration is incomplete, that service is skipped and the server continues without it.

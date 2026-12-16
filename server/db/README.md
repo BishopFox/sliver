@@ -14,6 +14,10 @@ Database access layer including migrations and helpers. Establishes database con
 - `sql-wasm.go` – WebAssembly SQLite integration for embedded builds.
 - `sql.go` – Common SQL helpers and abstractions.
 
+### Additional source files
+
+- `wgips.go`
+
 ## Sub-packages
 
 - `models/` – Database models and ORM definitions for server state. Defines data schemas, relationships, and query helpers.

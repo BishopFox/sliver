@@ -1,4 +1,6 @@
-import AsciinemaPlayer from "@/components/asciinema";
+import AsciinemaPlayer, {
+  consolePreview,
+} from "@/components/asciinema";
 import { EvaStatusPlate } from "@/components/evangelion/sync/status-plate";
 import { EvaWaveform } from "@/components/evangelion/waveform";
 import {
@@ -16,7 +18,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import Emblem from "./emblem";
 
-const intro = { name: "Operator console", src: "/asciinema/intro.cast" };
+const intro = { name: "Operator console", src: consolePreview };
 const guides = [
   { name: "Getting Started", src: "/asciinema/install-1.cast" },
   { name: "Compile from Source", src: "/asciinema/compile-from-source.cast" },
@@ -45,8 +47,8 @@ function GuideBackdrop({ src, paused }: { src: string; paused: boolean }) {
           rows="32"
           fit="width"
           idleTimeLimit={1}
-          startAt={12}
-          poster="npt:0:12"
+          startAt={0}
+          poster="npt:0:5"
           hideControls
           loop
         />
@@ -73,7 +75,9 @@ function Recordings() {
       >
         <header>
           <FontAwesomeIcon icon={faTerminal} />
-          <h2 id="console-heading">{cast.name}</h2>
+          <div>
+            <h2 id="console-heading">{cast.name}</h2>
+          </div>
           <div className="eva-signal" aria-hidden="true">
             <EvaWaveform
               cycles={3}
@@ -127,10 +131,12 @@ function Recordings() {
           <div key={guide.name} className="eva-guide">
             <GuideBackdrop src={guide.src} paused={paused || cast === guide} />
             <Link href={{ pathname: "/docs", query: { name: guide.name } }}>
-              <h3>
-                <span aria-hidden="true">0{index + 1}</span>
-                {guide.name}
-              </h3>
+              <div className="eva-guide-title">
+                <h3>
+                  <span aria-hidden="true">0{index + 1}</span>
+                  {guide.name}
+                </h3>
+              </div>
               <span className="eva-read-guide">
                 Read guide <FontAwesomeIcon icon={faArrowRight} />
               </span>

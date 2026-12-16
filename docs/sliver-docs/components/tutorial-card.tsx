@@ -37,9 +37,9 @@ export default function TutorialCard(props: TutorialCardCardProps) {
         />
 
         <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex justify-end">
-          <h3 className="max-w-[80%] rounded-xl border border-white/15 bg-black/55 px-3 py-2 text-right text-sm font-semibold text-white/85 shadow-lg backdrop-blur-xl">
-            {props.name}
-          </h3>
+          <div className="max-w-[80%] rounded-xl border border-white/15 bg-black/70 px-3 py-2 text-right shadow-lg backdrop-blur-xl">
+            <h3 className="text-sm font-semibold text-white">{props.name}</h3>
+          </div>
         </div>
       </div>
 

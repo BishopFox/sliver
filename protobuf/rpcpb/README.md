@@ -2,9 +2,9 @@
 
 ## Overview
 
-Generated RPC service definitions and gRPC stubs. Contains service interfaces and server/client scaffolding. Key modules cover services grpc.
+This package contains the generated service descriptor and gRPC bindings for [services.proto](services.proto).
 
 ## Go Files
 
-- `services.pb.go` *(generated)* – Contains service request/response types for Sliver RPC APIs.
+- `services.pb.go` *(generated)* – Describes the service and references message types from the imported schemas.
 - `services_grpc.pb.go` *(generated)* – Provides gRPC client/server bindings for the RPC services.

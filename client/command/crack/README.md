@@ -15,3 +15,12 @@ Implements the 'crack' command group for the Sliver client console. Handlers map
 - `internal/hashcatdisplay/` – Shares Hashcat mode names and rate formatting between the command handlers and monitor without coupling the packages.
 - `crack.go` – Implements station status reporting, health checks, and list rendering for distributed cracking nodes.
 - `helpers.go` – Supplies completion helpers and byte formatting utilities for crack subcommands.
+
+### Additional source files
+
+- `crack-backend-info.go`
+- `crack-command.go`
+- `crack-dispatch.go`
+- `crack-file-references.go`
+- `crack-flags.go`
+- `hashcat_types.go`

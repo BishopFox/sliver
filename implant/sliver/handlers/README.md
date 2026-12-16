@@ -27,6 +27,11 @@ Runtime message handlers that react to server instructions. Dispatches inbound R
 - `tun-rportfwd.go` – Handles tunnel messages specific to reverse port forwarding channels.
 - `tun.go` – Processes generic tunnel control messages and orchestrates link state.
 
+### Additional source files
+
+- `execute_children.go`
+- `handlers_bof.go`
+
 ## Sub-packages
 
 - `matcher/` – Matcher logic for routing inbound messages to the right handlers. Builds lookup tables and rule evaluations for message dispatch.

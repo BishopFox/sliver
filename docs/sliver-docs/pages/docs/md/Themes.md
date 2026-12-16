@@ -91,7 +91,7 @@ Active target:
 Theme colors:
 
 - `.Colors.Primary.Default`
-- `.Colors.Primary.Mods` (map; use `index`, e.g. `index .Colors.Primary.Mods 500`)
+- `.Colors.Primary.Mods` maps numeric shades to hex strings. For example, `index .Colors.Primary.Mods 500` returns the primary 500 color as a string.
 - same structure for `.Colors.Secondary`, `.Colors.Default`, `.Colors.Success`, `.Colors.Warning`, `.Colors.Danger`
 
 Theme styles (lipgloss styles already wired to `theme.yaml`):
@@ -124,10 +124,9 @@ Basic prompt everywhere:
 {{ .Styles.Underline.Render "sliver" }}{{ .Target.Suffix }} >
 ```
 
-Use a lighter primary modifier for the host tag:
+Use the lighter primary 500 shade for the host tag. The console maps `.Styles.Cyan` to this shade. Lipgloss's `Foreground` method expects a Go `color.Color` value, so passing a hex string from `.Colors` directly will cause the template to fail.
 
 ```gotemplate
-{{- $c := index .Colors.Primary.Mods 500 -}}
-{{- if .Host -}}{{ (.Styles.Bold.Foreground $c).Render (printf "[%s]" .Host) }} {{- end -}}
+{{- if .Host -}}{{ (.Styles.Cyan.Bold true).Render (printf "[%s]" .Host) }} {{ end -}}
 {{ .Styles.Underline.Render "sliver" }}{{ .Target.Suffix }} >
 ```
