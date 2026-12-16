@@ -43,7 +43,7 @@ test("EVA is the default and remembers the classic design and color preference",
   await expect(page.locator("html")).toHaveClass(/\blight\b/);
 });
 
-test("documentation search stays in EVA mode", async ({ page }) => {
+test("documentation search stays in EVA mode @smoke", async ({ page }) => {
   await page.goto("/docs/");
   await expect(
     page.getByRole("listbox", { name: "Documentation" }),

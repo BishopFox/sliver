@@ -80,9 +80,22 @@ jobs:
         working-directory: ${{ env.working-directory}}
         run: ${{ steps.detect-package-manager.outputs.manager }} ${{ steps.detect-package-manager.outputs.command }}
 
+      # The package build uses Webpack. Turbopack emits inline startup code
+      # that the site's Content Security Policy blocks on static Pages exports.
       - name: Build with Next.js
         working-directory: ${{ env.working-directory}}
-        run: ${{ steps.detect-package-manager.outputs.runner }} next build
+        run: ${{ steps.detect-package-manager.outputs.manager }} run build
+
+      - name: Smoke test the static export
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:8000
+        run: |
+          ${{ steps.detect-package-manager.outputs.runner }} playwright install --with-deps --only-shell chromium
+          python3 -m http.server 8000 --bind 127.0.0.1 --directory out &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          curl --fail --silent --retry 5 --retry-connrefused "$PLAYWRIGHT_BASE_URL/" -o /dev/null
+          ${{ steps.detect-package-manager.outputs.runner }} playwright test --grep @smoke
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
