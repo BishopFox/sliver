@@ -1,9 +1,9 @@
 package assets
 
 const (
-	goVersion      = "1.27.3"
-	garbleVersion  = "1.27.3b"
-	zigVersion     = "0.15.2"
+	goVersion      = "1.27.5"
+	garbleVersion  = "1.27.5a"
+	zigVersion     = "0.17.1"
 	zigSourceParam = "source=sliver"
 
 	zigMinisignPublicKey = "RWSGOq2NVecA2UPNdBUZykf1CCb147pkmdtYxgb3Ti+JO/wCYvhbAb/U"
