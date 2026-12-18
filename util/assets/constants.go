@@ -2,7 +2,7 @@ package assets
 
 const (
 	goVersion      = "1.27.5"
-	garbleVersion  = "1.27.5a"
+	garbleVersion  = "1.27.5c"
 	zigVersion     = "0.17.1"
 	zigSourceParam = "source=sliver"
 
