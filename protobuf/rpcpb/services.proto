@@ -25,6 +25,7 @@ service SliverRPC {
 
   // *** Sessions ***
   rpc GetSessions(commonpb.Empty) returns (clientpb.Sessions);
+  rpc SetActiveSession(clientpb.SetActiveSessionReq) returns (commonpb.Empty);
 
   // ***Threat monitoring ***
   rpc MonitorStart(commonpb.Empty) returns (commonpb.Response);
