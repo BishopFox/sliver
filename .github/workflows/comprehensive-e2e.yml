@@ -83,6 +83,11 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      - name: Prepare Cargo vendor archive
+        run: |
+          cargo --version
+          go run -buildvcs=false -mod=vendor ./util/cmd/vendor-archive
+
       - name: Download Sliver build assets
         env:
           SLIVER_ROOT_DIR: ${{ runner.temp }}/sliver-rportfwd-security
@@ -132,6 +137,11 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+
+      - name: Prepare Cargo vendor archive
+        run: |
+          cargo --version
+          go run -buildvcs=false -mod=vendor ./util/cmd/vendor-archive
 
       - name: Download Sliver build assets
         run: go run -buildvcs=false -mod=vendor ./util/cmd/assets
@@ -225,6 +235,11 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      - name: Prepare Cargo vendor archive
+        run: |
+          cargo --version
+          go run -buildvcs=false -mod=vendor ./util/cmd/vendor-archive
+
       - name: Download Sliver build assets
         run: go run -buildvcs=false -mod=vendor ./util/cmd/assets
 
@@ -316,6 +331,11 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+
+      - name: Prepare Cargo vendor archive
+        run: |
+          cargo --version
+          go run -buildvcs=false -mod=vendor ./util/cmd/vendor-archive
 
       - name: Download Sliver build assets
         run: go run -buildvcs=false -mod=vendor ./util/cmd/assets

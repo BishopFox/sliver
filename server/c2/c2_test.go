@@ -19,12 +19,14 @@ package c2
 */
 
 import (
+	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"os"
 	"testing"
 
-	implantCrypto "github.com/bishopfox/sliver/implant/sliver/cryptography"
+	implantCrypto "github.com/bishopfox/sliver/implant/sliver/source/cryptography"
 	"github.com/bishopfox/sliver/server/certs"
 	"github.com/bishopfox/sliver/server/cryptography"
 	"github.com/bishopfox/sliver/server/db"
@@ -32,7 +34,7 @@ import (
 )
 
 var (
-	serverAgeKeyPair *cryptography.AgeKeyPair
+	serverHybridKeyPair *cryptography.HybridKeyPair
 )
 
 func TestMain(m *testing.M) {
@@ -43,32 +45,45 @@ func TestMain(m *testing.M) {
 }
 
 func setup() *models.ImplantBuild {
-	var err error
 	certs.SetupCAs()
-	serverAgeKeyPair = cryptography.AgeServerKeyPair()
-	peerAgeKeyPair, _ := cryptography.RandomAgeKeyPair()
+	var err error
+	serverHybridKeyPair = cryptography.HybridServerKeyPair()
+	peerHybridKeyPair, err := cryptography.RandomHybridKeyPair()
+	if err != nil {
+		panic(err)
+	}
+	authSecret := make([]byte, 32)
+	if _, err := rand.Read(authSecret); err != nil {
+		panic(err)
+	}
+	signingSeed := make([]byte, 32)
+	if _, err := rand.Read(signingSeed); err != nil {
+		panic(err)
+	}
+	authSecretString := base64.RawStdEncoding.EncodeToString(authSecret)
+	signingSeedString := base64.RawStdEncoding.EncodeToString(signingSeed)
 	implantCrypto.SetSecrets(
-		peerAgeKeyPair.Public,
-		peerAgeKeyPair.Private,
-		"",
-		serverAgeKeyPair.Public,
+		peerHybridKeyPair.Public,
+		peerHybridKeyPair.Private,
+		cryptography.MinisignServerSign([]byte(peerHybridKeyPair.Public)),
+		serverHybridKeyPair.Public,
+		authSecretString,
+		signingSeedString,
 		cryptography.MinisignServerPublicKey(),
 	)
 
-	digest := sha256.New()
-	digest.Write([]byte(peerAgeKeyPair.Public))
-	publicKeyDigest := hex.EncodeToString(digest.Sum(nil))
-
+	digest := sha256.Sum256([]byte(peerHybridKeyPair.Public))
+	publicKeyDigest := hex.EncodeToString(digest[:])
 	implantBuild := &models.ImplantBuild{
-		Name:                "test-" + publicKeyDigest,
-		PeerPublicKey:       peerAgeKeyPair.Public,
-		PeerPublicKeyDigest: publicKeyDigest,
-		PeerPrivateKey:      peerAgeKeyPair.Private,
-
-		AgeServerPublicKey: serverAgeKeyPair.Public,
+		Name:                  "test-" + publicKeyDigest,
+		PeerPublicKey:         peerHybridKeyPair.Public,
+		PeerPublicKeyDigest:   publicKeyDigest,
+		PeerPrivateKey:        peerHybridKeyPair.Private,
+		HybridServerPublicKey: serverHybridKeyPair.Public,
+		KeyExchangeAuthSecret: authSecretString,
+		EnvelopeSigningSeed:   signingSeedString,
 	}
-	err = db.Session().Create(implantBuild).Error
-	if err != nil {
+	if err := db.Session().Create(implantBuild).Error; err != nil {
 		panic(err)
 	}
 	return implantBuild

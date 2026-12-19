@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	implantWG "github.com/bishopfox/sliver/implant/sliver/transports/wireguard"
+	implantWG "github.com/bishopfox/sliver/implant/sliver/source/transports/wireguard"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
 	"github.com/bishopfox/sliver/util/minisign"
 )
@@ -21,7 +21,7 @@ func TestWGSocketReadEnvelopeAcceptsValidSignature(t *testing.T) {
 		Type: sliverpb.MsgPing,
 		Data: []byte("hello"),
 	}
-	frame, keyID, pub := newImplantSignedEnvelopeFrame(t, "peer-private-key-test", want)
+	frame, keyID, pub := newImplantSignedEnvelopeFrame(t, testEnvelopeSigningSeed, want)
 	mtlsImplantSigKeyCache.Store(keyID, pub)
 
 	srv, cli := net.Pipe()
@@ -45,7 +45,7 @@ func TestWGSocketReadEnvelopeAcceptsValidSignature(t *testing.T) {
 func TestWGSocketReadEnvelopeRejectsUnsupportedAlgorithm(t *testing.T) {
 	clearMTLSImplantSigKeyCache(t)
 
-	frame, keyID, pub := newImplantSignedEnvelopeFrame(t, "peer-private-key-test", &sliverpb.Envelope{
+	frame, keyID, pub := newImplantSignedEnvelopeFrame(t, testEnvelopeSigningSeed, &sliverpb.Envelope{
 		Type: sliverpb.MsgPing,
 		Data: []byte("hello"),
 	})
@@ -76,7 +76,7 @@ func TestWGSocketReadEnvelopeRejectsUnsupportedAlgorithm(t *testing.T) {
 func TestWGSocketReadEnvelopeRejectsInvalidSignature(t *testing.T) {
 	clearMTLSImplantSigKeyCache(t)
 
-	frame, keyID, pub := newImplantSignedEnvelopeFrame(t, "peer-private-key-test", &sliverpb.Envelope{
+	frame, keyID, pub := newImplantSignedEnvelopeFrame(t, testEnvelopeSigningSeed, &sliverpb.Envelope{
 		Type: sliverpb.MsgPing,
 		Data: []byte("hello"),
 	})
@@ -107,7 +107,7 @@ func TestWGSocketReadEnvelopeRejectsInvalidSignature(t *testing.T) {
 func TestWGSocketReadEnvelopeRejectsTamperedMessage(t *testing.T) {
 	clearMTLSImplantSigKeyCache(t)
 
-	frame, keyID, pub := newImplantSignedEnvelopeFrame(t, "peer-private-key-test", &sliverpb.Envelope{
+	frame, keyID, pub := newImplantSignedEnvelopeFrame(t, testEnvelopeSigningSeed, &sliverpb.Envelope{
 		Type: sliverpb.MsgPing,
 		Data: []byte("hello"),
 	})
@@ -139,7 +139,7 @@ func TestWGSocketReadEnvelopeRejectsTamperedMessage(t *testing.T) {
 func TestWGSocketReadEnvelopeRejectsTruncatedSignature(t *testing.T) {
 	clearMTLSImplantSigKeyCache(t)
 
-	frame, _, _ := newImplantSignedEnvelopeFrame(t, "peer-private-key-test", &sliverpb.Envelope{
+	frame, _, _ := newImplantSignedEnvelopeFrame(t, testEnvelopeSigningSeed, &sliverpb.Envelope{
 		Type: sliverpb.MsgPing,
 		Data: []byte("hello"),
 	})

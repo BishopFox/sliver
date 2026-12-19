@@ -12,6 +12,7 @@ import (
 	"github.com/bishopfox/sliver/client/assets"
 	"github.com/bishopfox/sliver/client/core"
 	"github.com/bishopfox/sliver/client/transport"
+	"github.com/bishopfox/sliver/client/version"
 	"github.com/bishopfox/sliver/protobuf/rpcpb"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/connectivity"
@@ -38,6 +39,11 @@ func (con *SliverClient) CurrentConnection() (*ConnectionDetails, connectivity.S
 // SetConnection swaps the active RPC connection, restarting streams (events/tunnels/logs).
 // It is safe to call multiple times (e.g., on server switch).
 func (con *SliverClient) SetConnection(rpc rpcpb.SliverRPCClient, grpcConn *grpc.ClientConn, details *ConnectionDetails) error {
+	return con.setConnection(rpc, grpcConn, details, true)
+}
+
+func (con *SliverClient) setConnection(rpc rpcpb.SliverRPCClient, grpcConn *grpc.ClientConn, details *ConnectionDetails, checkVersion bool) error {
+	warnServerCompatibility(rpc, grpcConn, details, checkVersion)
 	con.connMu.Lock()
 	defer con.connMu.Unlock()
 
@@ -108,6 +114,15 @@ func (con *SliverClient) SetConnection(rpc rpcpb.SliverRPCClient, grpcConn *grpc
 	con.refreshRemoteLogStreamsLocked()
 
 	return nil
+}
+
+func warnServerCompatibility(rpc rpcpb.SliverRPCClient, grpcConn *grpc.ClientConn, details *ConnectionDetails, checkVersion bool) {
+	if !checkVersion || details == nil || details.Config == nil || rpc == nil || grpcConn == nil {
+		return
+	}
+	if warning := version.CheckServerCompatibility(context.Background(), rpc); warning != "" {
+		_, _ = fmt.Fprintln(os.Stderr, "Warning:", warning)
+	}
 }
 
 func useDedicatedCommandConnection(details *ConnectionDetails) bool {

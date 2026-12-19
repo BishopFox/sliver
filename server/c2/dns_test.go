@@ -30,9 +30,9 @@ import (
 	"testing"
 	"time"
 
-	implantCrypto "github.com/bishopfox/sliver/implant/sliver/cryptography"
-	implantEncoders "github.com/bishopfox/sliver/implant/sliver/encoders"
-	"github.com/bishopfox/sliver/implant/sliver/transports/dnsclient"
+	implantCrypto "github.com/bishopfox/sliver/implant/sliver/source/cryptography"
+	implantEncoders "github.com/bishopfox/sliver/implant/sliver/source/encoders"
+	"github.com/bishopfox/sliver/implant/sliver/source/transports/dnsclient"
 	"github.com/bishopfox/sliver/protobuf/dnspb"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
 	"github.com/bishopfox/sliver/server/core"
@@ -241,12 +241,11 @@ func TestDNSSessionInitRoundTrip(t *testing.T) {
 		t.Fatalf("expected session %d to not exist before init", sessionID)
 	}
 
-	key := implantCrypto.RandomSymmetricKey()
-	cipherCtx := implantCrypto.NewCipherContext(key)
-	initData, err := implantCrypto.AgeKeyExToServer(key[:])
+	initData, key, err := implantCrypto.NewKeyExchange()
 	if err != nil {
-		t.Fatalf("AgeKeyExToServer failed: %s", err)
+		t.Fatalf("NewKeyExchange failed: %s", err)
 	}
+	cipherCtx := implantCrypto.NewCipherContext(key)
 	initMsg := &dnspb.DNSMessage{
 		Type: dnspb.DNSMessageType_INIT,
 		ID:   0x01000000 | sessionID,

@@ -81,6 +81,10 @@ func renameImportDir(dir, oldImportPrefix, newImportPrefix string) error {
 	if len(oldParts) == 0 || len(newParts) == 0 {
 		return nil
 	}
+	sharedPrefix := 0
+	for sharedPrefix < len(oldParts) && sharedPrefix < len(newParts) && oldParts[sharedPrefix] == newParts[sharedPrefix] {
+		sharedPrefix++
+	}
 
 	for i := 0; i < len(oldParts); i++ {
 		suffixParts := oldParts[i:]
@@ -96,10 +100,18 @@ func renameImportDir(dir, oldImportPrefix, newImportPrefix string) error {
 			continue
 		}
 
-		if len(newParts) < len(suffixParts) {
-			return fmt.Errorf("new import prefix has fewer path segments than old import prefix")
+		var newSuffixParts []string
+		if i <= sharedPrefix && i < len(newParts) {
+			// A staged module drops the same leading module path from both
+			// import prefixes. Keep their remaining package paths aligned even
+			// when the old and new packages have different depths.
+			newSuffixParts = newParts[i:]
+		} else {
+			if len(newParts) < len(suffixParts) {
+				return fmt.Errorf("new import prefix has fewer path segments than old import prefix")
+			}
+			newSuffixParts = newParts[len(newParts)-len(suffixParts):]
 		}
-		newSuffixParts := newParts[len(newParts)-len(suffixParts):]
 		newDir := filepath.Join(append([]string{dir}, newSuffixParts...)...)
 
 		if oldDir == newDir {

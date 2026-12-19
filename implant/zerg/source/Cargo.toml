@@ -1,0 +1,24 @@
+[package]
+name = "zerg"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+base64 = "=0.22.1"
+flate2 = { version = "=1.1.5", default-features = false, features = ["rust_backend"] }
+futures = "=0.3.31"
+glob = "=0.3.3"
+purecrypto = { version = "=0.10.6", default-features = false, features = ["tokio"] }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
+tar = { version = "=0.4.46", default-features = false }
+tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "net", "time", "io-util", "sync"] }
+tokio-util = { version = "=0.7.20", features = ["compat"] }
+yamux = "=0.14.1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "=0.2.191"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_System_Registry", "Win32_System_WindowsProgramming"] }

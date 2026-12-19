@@ -22,9 +22,10 @@ func (w gormWriter) Printf(format string, args ...interface{}) {
 
 func getGormLogger(dbConfig *configs.DatabaseConfig) logger.Interface {
 	logConfig := logger.Config{
-		SlowThreshold: time.Second,
-		Colorful:      true,
-		LogLevel:      logger.Info,
+		SlowThreshold:        time.Second,
+		Colorful:             true,
+		LogLevel:             logger.Info,
+		ParameterizedQueries: true,
 	}
 	switch strings.ToLower(dbConfig.LogLevel) {
 	case "silent":

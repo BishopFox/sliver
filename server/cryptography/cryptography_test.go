@@ -21,12 +21,14 @@ package cryptography
 import (
 	"bytes"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
 	insecureRand "math/rand"
 	"os"
 	"sync"
 	"testing"
 
-	implantCrypto "github.com/bishopfox/sliver/implant/sliver/cryptography"
+	implantCrypto "github.com/bishopfox/sliver/implant/sliver/source/cryptography"
 	"github.com/bishopfox/sliver/util/minisign"
 )
 
@@ -34,8 +36,9 @@ var (
 	sample1 = randomData()
 	sample2 = randomData()
 
-	serverAgeKeyPair      *AgeKeyPair
-	implantPeerAgeKeyPair *AgeKeyPair
+	serverHybridKeyPair      *HybridKeyPair
+	implantPeerHybridKeyPair *HybridKeyPair
+	keyExchangeAuthSecret    string
 )
 
 func randomData() []byte {
@@ -51,137 +54,227 @@ func TestMain(m *testing.M) {
 
 func setup() {
 	var err error
-	serverAgeKeyPair, err = RandomAgeKeyPair()
+	serverHybridKeyPair, err = RandomHybridKeyPair()
 	if err != nil {
 		panic(err)
 	}
-	implantPeerAgeKeyPair, err = RandomAgeKeyPair()
+	implantPeerHybridKeyPair, err = RandomHybridKeyPair()
 	if err != nil {
+		panic(err)
+	}
+	secret := make([]byte, 32)
+	if _, err := rand.Read(secret); err != nil {
+		panic(err)
+	}
+	keyExchangeAuthSecret = base64.RawStdEncoding.EncodeToString(secret)
+	if _, err := rand.Read(secret); err != nil {
 		panic(err)
 	}
 	implantCrypto.SetSecrets(
-		implantPeerAgeKeyPair.Public,
-		implantPeerAgeKeyPair.Private,
-		MinisignServerSign([]byte(implantPeerAgeKeyPair.Public)),
-		serverAgeKeyPair.Public,
+		implantPeerHybridKeyPair.Public,
+		implantPeerHybridKeyPair.Private,
+		MinisignServerSign([]byte(implantPeerHybridKeyPair.Public)),
+		serverHybridKeyPair.Public,
+		keyExchangeAuthSecret,
+		base64.RawStdEncoding.EncodeToString(secret),
 		MinisignServerPublicKey(),
 	)
 }
 
-func TestAgeEncryptDecrypt(t *testing.T) {
-	encrypted, err := AgeEncrypt(serverAgeKeyPair.Public, sample1)
+func TestHybridEncryptDecrypt(t *testing.T) {
+	encrypted, err := HybridEncrypt(serverHybridKeyPair.Public, sample1, "sliver-test-hybrid")
 	if err != nil {
 		t.Fatal(err)
 	}
-	decrypted, err := AgeDecrypt(serverAgeKeyPair.Private, encrypted)
+	decrypted, err := HybridDecrypt(serverHybridKeyPair.Private, encrypted, "sliver-test-hybrid")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(sample1, decrypted) {
-		t.Fatalf("Sample does not match decrypted data")
+		t.Fatal("hybrid round trip changed the plaintext")
 	}
 }
 
-func TestAgeTamperEncryptDecrypt(t *testing.T) {
-	encrypted, err := AgeEncrypt(serverAgeKeyPair.Public, sample1)
+func TestHybridServerKeyPairPersists(t *testing.T) {
+	first := HybridServerKeyPair()
+	second := HybridServerKeyPair()
+	if first.Public == "" || first.Private == "" || *first != *second {
+		t.Fatal("server hybrid key pair changed between database reads")
+	}
+	message := []byte("persistent recipient")
+	ciphertext, err := HybridEncrypt(first.Public, message, "sliver-test-persistence")
 	if err != nil {
 		t.Fatal(err)
 	}
-	encrypted[insecureRand.Intn(len(encrypted))] ^= 0xFF
-	_, err = AgeDecrypt(serverAgeKeyPair.Private, encrypted)
-	if err == nil {
-		t.Fatal(err)
+	plaintext, err := HybridDecrypt(second.Private, ciphertext, "sliver-test-persistence")
+	if err != nil || !bytes.Equal(plaintext, message) {
+		t.Fatalf("reloaded server hybrid key could not decrypt: %v", err)
 	}
 }
 
-func TestAgeWrongKeyEncryptDecrypt(t *testing.T) {
-	encrypted, err := AgeEncrypt(serverAgeKeyPair.Public, sample1)
+func TestHybridDecryptRejectsTamperingWrongKeyAndContext(t *testing.T) {
+	encrypted, err := HybridEncrypt(serverHybridKeyPair.Public, sample1, "sliver-test-hybrid")
 	if err != nil {
 		t.Fatal(err)
 	}
-	keyPair, _ := RandomAgeKeyPair()
-	_, err = AgeDecrypt(keyPair.Private, encrypted)
-	if err == nil {
+	tampered := bytes.Clone(encrypted)
+	tampered[len(tampered)-1] ^= 0xff
+	if _, err := HybridDecrypt(serverHybridKeyPair.Private, tampered, "sliver-test-hybrid"); err == nil {
+		t.Fatal("hybrid decryption accepted altered ciphertext")
+	}
+	other, err := RandomHybridKeyPair()
+	if err != nil {
 		t.Fatal(err)
+	}
+	if _, err := HybridDecrypt(other.Private, encrypted, "sliver-test-hybrid"); err == nil {
+		t.Fatal("hybrid decryption accepted the wrong private key")
+	}
+	if _, err := HybridDecrypt(serverHybridKeyPair.Private, encrypted, "sliver-test-other-context"); err == nil {
+		t.Fatal("hybrid decryption accepted the wrong context")
 	}
 }
 
-func TestAgeKeyEx(t *testing.T) {
-	sessionKey := RandomSymmetricKey()
-	plaintext := sessionKey[:]
-	ciphertext, err := implantCrypto.AgeKeyExToServer(plaintext)
+func TestKeyExchangeRoundTrip(t *testing.T) {
+	wire, implantKey, err := implantCrypto.NewKeyExchange()
 	if err != nil {
 		t.Fatal(err)
 	}
-	decrypted, err := AgeKeyExFromImplant(
-		serverAgeKeyPair.Private,
-		implantPeerAgeKeyPair.Private,
-		ciphertext[32:], // Remove prepended public key hash
-	)
+	if len(wire) != 1233 {
+		t.Fatalf("key-exchange wire length = %d, want 1233", len(wire))
+	}
+	wantDigest := sha256.Sum256([]byte(implantPeerHybridKeyPair.Public))
+	if !bytes.Equal(wire[:32], wantDigest[:]) {
+		t.Fatal("key exchange did not identify the implant build")
+	}
+	if wire[32] != 1 {
+		t.Fatalf("key-exchange version = %d, want 1", wire[32])
+	}
+	serverKey, err := OpenKeyExchange(serverHybridKeyPair.Private, keyExchangeAuthSecret, wire)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(plaintext, decrypted) {
-		t.Fatalf("Session key does not match")
+	if implantKey != serverKey {
+		t.Fatal("implant and server derived different session keys")
 	}
 }
 
-func TestAgeKeyExTamper(t *testing.T) {
-	sessionKey := RandomSymmetricKey()
-	plaintext := sessionKey[:]
-	allCiphertext, err := implantCrypto.AgeKeyExToServer(plaintext)
+func TestKeyExchangeRejectsTamperingAndWrongSecrets(t *testing.T) {
+	wire, _, err := implantCrypto.NewKeyExchange()
 	if err != nil {
 		t.Fatal(err)
 	}
-
-	tamperedCiphertext := bytes.Clone(allCiphertext[32:])
-	tamperedCiphertext[len(tamperedCiphertext)-1] ^= 0xFF
-
-	for _, test := range []struct {
-		name       string
-		ciphertext []byte
+	for _, tc := range []struct {
+		name   string
+		mutate func([]byte)
 	}{
-		{name: "tampered ciphertext", ciphertext: tamperedCiphertext},
-		// Retaining the public key hash adds an invalid header to otherwise valid ciphertext.
-		{name: "invalid header", ciphertext: bytes.Clone(allCiphertext)},
+		{"build digest", func(w []byte) { w[0] ^= 1 }},
+		{"version", func(w []byte) { w[32] ^= 1 }},
+		{"encapsulation", func(w []byte) { w[100] ^= 1 }},
+		{"ciphertext", func(w []byte) { w[len(w)-33] ^= 1 }},
+		{"authentication tag", func(w []byte) { w[len(w)-1] ^= 1 }},
 	} {
-		t.Run(test.name, func(t *testing.T) {
-			_, err := AgeKeyExFromImplant(
-				serverAgeKeyPair.Private,
-				implantPeerAgeKeyPair.Private,
-				test.ciphertext,
-			)
-			if err == nil {
-				t.Fatal("expected key exchange decryption to reject invalid ciphertext")
+		t.Run(tc.name, func(t *testing.T) {
+			changed := bytes.Clone(wire)
+			tc.mutate(changed)
+			if _, err := OpenKeyExchange(serverHybridKeyPair.Private, keyExchangeAuthSecret, changed); err == nil {
+				t.Fatal("accepted a modified key exchange")
+			}
+		})
+	}
+	otherSecret := make([]byte, 32)
+	if _, err := rand.Read(otherSecret); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := OpenKeyExchange(serverHybridKeyPair.Private, base64.RawStdEncoding.EncodeToString(otherSecret), wire); err == nil {
+		t.Fatal("accepted the wrong authentication secret")
+	}
+	otherKey, err := RandomHybridKeyPair()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := OpenKeyExchange(otherKey.Private, keyExchangeAuthSecret, wire); err == nil {
+		t.Fatal("accepted the wrong server private key")
+	}
+	for _, truncated := range [][]byte{nil, wire[:32], wire[:len(wire)-1]} {
+		if _, err := OpenKeyExchange(serverHybridKeyPair.Private, keyExchangeAuthSecret, truncated); err == nil {
+			t.Fatalf("accepted truncated key exchange of %d bytes", len(truncated))
+		}
+	}
+}
+
+func TestKeyExchangeRejectsReplay(t *testing.T) {
+	wire, _, err := implantCrypto.NewKeyExchange()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := OpenKeyExchange(serverHybridKeyPair.Private, keyExchangeAuthSecret, wire); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := OpenKeyExchange(serverHybridKeyPair.Private, keyExchangeAuthSecret, wire); err == nil {
+		t.Fatal("accepted replayed key exchange")
+	}
+}
+
+func TestInvalidKeyExchangeDoesNotPoisonReplayHistory(t *testing.T) {
+	otherSecret := make([]byte, 32)
+	if _, err := rand.Read(otherSecret); err != nil {
+		t.Fatal(err)
+	}
+	otherKey, err := RandomHybridKeyPair()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name       string
+		privateKey string
+		authSecret string
+	}{
+		{"wrong authentication secret", serverHybridKeyPair.Private, base64.RawStdEncoding.EncodeToString(otherSecret)},
+		{"wrong server private key", otherKey.Private, keyExchangeAuthSecret},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			wire, _, err := implantCrypto.NewKeyExchange()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := OpenKeyExchange(tc.privateKey, tc.authSecret, wire); err == nil {
+				t.Fatal("accepted the wrong secret")
+			}
+			if _, err := OpenKeyExchange(serverHybridKeyPair.Private, keyExchangeAuthSecret, wire); err != nil {
+				t.Fatalf("failed exchange poisoned its valid retry: %v", err)
 			}
 		})
 	}
 }
 
-func TestAgeKeyExReplay(t *testing.T) {
-	sessionKey := RandomSymmetricKey()
-	plaintext := sessionKey[:]
-	allCiphertext, err := implantCrypto.AgeKeyExToServer(plaintext)
+func TestHybridPeerKeyExchangeRoundTrip(t *testing.T) {
+	sender, err := RandomHybridKeyPair()
 	if err != nil {
 		t.Fatal(err)
 	}
-
-	ciphertext := allCiphertext[32:]
-	_, err = AgeKeyExFromImplant(
-		serverAgeKeyPair.Private,
-		implantPeerAgeKeyPair.Private,
-		ciphertext,
-	)
+	recipientPublic := []byte(implantPeerHybridKeyPair.Public)
+	recipientSignature := MinisignServerSign(recipientPublic)
+	senderPublic := []byte(sender.Public)
+	senderSignature := MinisignServerSign(senderPublic)
+	seed := bytes.Repeat([]byte{0x6a}, 32)
+	ciphertext, err := implantCrypto.HybridEncryptToPeer(recipientPublic, recipientSignature, seed)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = AgeKeyExFromImplant(
-		serverAgeKeyPair.Private,
-		implantPeerAgeKeyPair.Private,
-		ciphertext,
-	)
-	if err == nil {
-		t.Fatal(err)
+	opened, err := implantCrypto.HybridDecryptFromPeer(senderPublic, senderSignature, ciphertext)
+	if err != nil || !bytes.Equal(opened, seed) {
+		t.Fatalf("hybrid peer exchange did not deliver the seed: %v", err)
+	}
+	if _, err := implantCrypto.HybridEncryptToPeer(recipientPublic, senderSignature, seed); err == nil {
+		t.Fatal("accepted a recipient signature for a different peer")
+	}
+	if _, err := implantCrypto.HybridDecryptFromPeer(senderPublic, recipientSignature, ciphertext); err == nil {
+		t.Fatal("accepted a sender signature for a different peer")
+	}
+	tampered := bytes.Clone(ciphertext)
+	tampered[len(tampered)-1] ^= 1
+	if _, err := implantCrypto.HybridDecryptFromPeer(senderPublic, senderSignature, tampered); err == nil {
+		t.Fatal("accepted altered peer key-exchange ciphertext")
 	}
 }
 
