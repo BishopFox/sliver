@@ -26,7 +26,6 @@ import (
 	"bufio"
 	"bytes"
 	"crypto/ed25519"
-	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
@@ -74,8 +73,6 @@ var (
 	failedConn   = 0
 )
 
-const wgEnvelopeSigningSeedPrefix = "env-signing-v1:"
-
 const maxEnvelopeLength = 512 * 1024 * 1024
 
 var errEnvelopeTooLarge = errors.New("[wireguard] envelope exceeds maximum length")
@@ -89,16 +86,13 @@ var (
 
 func wgEnvelopeSigningKey() (ed25519.PrivateKey, uint64, error) {
 	envelopeSigningOnce.Do(func() {
-		peerKeyPair := cryptography.GetPeerAgeKeyPair()
-		// NOTE: This file is rendered with Go's text/template; avoid literal template
-		// delimiters in string checks or the template parser will treat it as an action.
-		if peerKeyPair == nil || peerKeyPair.Private == "" || strings.Contains(peerKeyPair.Private, ".Build.PeerPrivateKey") {
-			envelopeSigningErr = errors.New("[wireguard] missing peer private key")
+		seed, err := cryptography.GetEnvelopeSigningSeed()
+		if err != nil {
+			envelopeSigningErr = err
 			return
 		}
-
-		seed := sha256.Sum256([]byte(wgEnvelopeSigningSeedPrefix + peerKeyPair.Private))
 		envelopeSigningPriv = ed25519.NewKeyFromSeed(seed[:])
+		clear(seed[:])
 
 		pub := envelopeSigningPriv.Public().(ed25519.PublicKey)
 		digest := blake2b.Sum256(pub)

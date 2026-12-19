@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"fmt"
 	"net"
@@ -162,29 +163,41 @@ func setupDNSKeyExImplantBuild(t *testing.T) {
 	t.Helper()
 
 	certs.SetupCAs()
-	serverAgeKeyPair := serverCrypto.AgeServerKeyPair()
-	peerAgeKeyPair, err := serverCrypto.RandomAgeKeyPair()
+	serverHybridKeyPair := serverCrypto.HybridServerKeyPair()
+	peerHybridKeyPair, err := serverCrypto.RandomHybridKeyPair()
 	if err != nil {
-		t.Fatalf("random age key pair: %v", err)
+		t.Fatalf("random hybrid key pair: %v", err)
 	}
-
+	authSecret := make([]byte, 32)
+	if _, err := rand.Read(authSecret); err != nil {
+		t.Fatalf("random authentication secret: %v", err)
+	}
+	signingSeed := make([]byte, 32)
+	if _, err := rand.Read(signingSeed); err != nil {
+		t.Fatalf("random envelope signing seed: %v", err)
+	}
+	authSecretString := base64.RawStdEncoding.EncodeToString(authSecret)
+	signingSeedString := base64.RawStdEncoding.EncodeToString(signingSeed)
 	implantCrypto.SetSecrets(
-		peerAgeKeyPair.Public,
-		peerAgeKeyPair.Private,
-		"",
-		serverAgeKeyPair.Public,
+		peerHybridKeyPair.Public,
+		peerHybridKeyPair.Private,
+		serverCrypto.MinisignServerSign([]byte(peerHybridKeyPair.Public)),
+		serverHybridKeyPair.Public,
+		authSecretString,
+		signingSeedString,
 		serverCrypto.MinisignServerPublicKey(),
 	)
 
-	digest := sha256.Sum256([]byte(peerAgeKeyPair.Public))
+	digest := sha256.Sum256([]byte(peerHybridKeyPair.Public))
 	publicKeyDigest := hex.EncodeToString(digest[:])
-
 	implantBuild := &models.ImplantBuild{
-		Name:                "test-" + publicKeyDigest,
-		PeerPublicKey:       peerAgeKeyPair.Public,
-		PeerPublicKeyDigest: publicKeyDigest,
-		PeerPrivateKey:      peerAgeKeyPair.Private,
-		AgeServerPublicKey:  serverAgeKeyPair.Public,
+		Name:                  "test-" + publicKeyDigest,
+		PeerPublicKey:         peerHybridKeyPair.Public,
+		PeerPublicKeyDigest:   publicKeyDigest,
+		PeerPrivateKey:        peerHybridKeyPair.Private,
+		HybridServerPublicKey: serverHybridKeyPair.Public,
+		KeyExchangeAuthSecret: authSecretString,
+		EnvelopeSigningSeed:   signingSeedString,
 	}
 
 	if err := db.Session().Create(implantBuild).Error; err != nil {

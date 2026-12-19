@@ -220,6 +220,13 @@ func TestYamuxTransportStopsDispatchAfterImplantConnectionClose(t *testing.T) {
 			case <-time.After(time.Second):
 				t.Fatal("yamux transport survived implant connection close")
 			}
+			// The peer observes EOF asynchronously after the server handler exits.
+			// Wait for that shutdown before checking its local stream admission.
+			select {
+			case <-clientSession.CloseChan():
+			case <-time.After(time.Second):
+				t.Fatal("yamux client did not observe implant connection close")
+			}
 			type openResult struct {
 				connection net.Conn
 				err        error
@@ -247,7 +254,7 @@ func TestYamuxTransportStopsDispatchAfterImplantConnectionClose(t *testing.T) {
 //nolint:gocyclo // This table-driven lifecycle test keeps both transports on the same synchronized scenario.
 func TestYamuxInFlightStreamDoesNotDispatchAfterImplantConnectionClose(t *testing.T) {
 	const messageType = uint32(0x7ffffffe)
-	frame, keyID, publicKey := newImplantSignedEnvelopeFrame(t, "lifecycle-dispatch-peer", &sliverpb.Envelope{
+	frame, keyID, publicKey := newImplantSignedEnvelopeFrame(t, testEnvelopeSigningSeed, &sliverpb.Envelope{
 		Type: messageType,
 		Data: []byte("must-not-dispatch"),
 	})

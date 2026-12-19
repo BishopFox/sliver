@@ -159,8 +159,9 @@ func TestM7RemoteMinimalCoreLiveWorker(t *testing.T) {
 		t.Fatalf("remote artifact checksum differs from record: got %s, want %s", record.FinalArtifact.SHA256, want)
 	}
 	build, err := db.ImplantBuildByName(name)
-	if err != nil || build.PeerPrivateKey == "" || build.ID != record.ID {
-		t.Fatalf("remote core did not register server-side runtime authentication: %+v, %v", build, err)
+	if err != nil || build == nil || build.PeerPrivateKey == "" || build.HybridServerPublicKey == "" ||
+		build.KeyExchangeAuthSecret == "" || build.EnvelopeSigningSeed == "" || build.ID != record.ID {
+		t.Fatalf("remote core did not register server-side runtime authentication: %v", err)
 	}
 	assertM7MinimalCoreLivePing(t, name, artifactResult.File.Name, artifactResult.File.Data, artifactResult.Metadata.SHA256)
 }

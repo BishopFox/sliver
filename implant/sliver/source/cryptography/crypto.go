@@ -21,21 +21,19 @@ package cryptography
 import (
 	"bytes"
 	"compress/gzip"
+	"crypto/hpke"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
 	"errors"
-	"io"
 	"os"
-	"strings"
 	"sync"
 
 	// {{if .Config.Debug}}
 	"log"
 	// {{end}}
 
-	"filippo.io/age"
 	"golang.org/x/crypto/chacha20poly1305"
 )
 
@@ -46,14 +44,10 @@ var (
 	ErrDecryptFailed = errors.New("decryption failed")
 
 	gzipWriterPools = &sync.Pool{}
-
-	ageMsgPrefix        = []byte("age-encryption.org/v1\n-> X25519 ")
-	agePublicKeyPrefix  = "age1"
-	agePrivateKeyPrefix = "AGE-SECRET-KEY-1"
 )
 
-// AgeKeyPair - Holds the public/private key pair
-type AgeKeyPair struct {
+// HybridKeyPair holds a serialized ML-KEM-768/X25519 key pair.
+type HybridKeyPair struct {
 	Public  string
 	Private string
 }
@@ -67,51 +61,32 @@ func init() {
 	}
 }
 
-// AgeEncrypt - Encrypt using Nacl Box
-func AgeEncrypt(recipientPublicKey string, plaintext []byte) ([]byte, error) {
-	if !strings.HasPrefix(recipientPublicKey, agePublicKeyPrefix) {
-		recipientPublicKey = agePublicKeyPrefix + recipientPublicKey
-	}
-	recipient, err := age.ParseX25519Recipient(recipientPublicKey)
+// HybridEncrypt encrypts a single message to an ML-KEM-768/X25519 recipient.
+// Public keys and ciphertexts use the binary HPKE format, with public keys
+// encoded as unpadded standard base64 in implant build material.
+func HybridEncrypt(recipientPublicKey string, plaintext []byte, info string) ([]byte, error) {
+	publicBytes, err := base64.RawStdEncoding.DecodeString(recipientPublicKey)
 	if err != nil {
 		return nil, err
 	}
-	buf := bytes.NewBuffer([]byte{})
-	stream, err := age.Encrypt(buf, recipient)
+	recipient, err := hpke.MLKEM768X25519().NewPublicKey(publicBytes)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := stream.Write(plaintext); err != nil {
-		return nil, err
-	}
-	if err := stream.Close(); err != nil {
-		return nil, err
-	}
-	return bytes.TrimPrefix(buf.Bytes(), ageMsgPrefix), nil
+	return hpke.Seal(recipient, hpke.HKDFSHA256(), hpke.ChaCha20Poly1305(), []byte(info), plaintext)
 }
 
-// AgeDecrypt - Decrypt using Curve 25519 + ChaCha20Poly1305
-func AgeDecrypt(recipientPrivateKey string, ciphertext []byte) ([]byte, error) {
-	if len(ciphertext) < 24 {
-		return nil, errors.New("ciphertext too short")
-	}
-	if !strings.HasPrefix(recipientPrivateKey, agePrivateKeyPrefix) {
-		recipientPrivateKey = agePrivateKeyPrefix + recipientPrivateKey
-	}
-	identity, err := age.ParseX25519Identity(recipientPrivateKey)
+// HybridDecrypt opens a single HPKE message with a serialized hybrid private key.
+func HybridDecrypt(recipientPrivateKey string, ciphertext []byte, info string) ([]byte, error) {
+	privateBytes, err := base64.RawStdEncoding.DecodeString(recipientPrivateKey)
 	if err != nil {
 		return nil, err
 	}
-	buf := bytes.NewBuffer(append(ageMsgPrefix, ciphertext...))
-	stream, err := age.Decrypt(buf, identity)
+	identity, err := hpke.MLKEM768X25519().NewPrivateKey(privateBytes)
 	if err != nil {
 		return nil, err
 	}
-	plaintext, err := io.ReadAll(stream)
-	if err != nil {
-		return nil, err
-	}
-	return plaintext, nil
+	return hpke.Open(identity, hpke.HKDFSHA256(), hpke.ChaCha20Poly1305(), []byte(info), ciphertext)
 }
 
 // RandomSymmetricKey - Generate random ID of randomIDSize bytes

@@ -178,19 +178,15 @@ type SliverHTTPClient struct {
 
 // SessionInit - Initialize the session
 func (s *SliverHTTPClient) SessionInit() error {
-	sKey := cryptography.RandomSymmetricKey()
-	s.SessionCtx = cryptography.NewCipherContext(sKey)
-	httpSessionInit := &pb.HTTPSessionInit{Key: sKey[:]}
-	data, _ := proto.Marshal(httpSessionInit)
-
-	encryptedSessionInit, err := cryptography.AgeKeyExToServer(data)
+	initData, sessionKey, err := cryptography.NewKeyExchange()
 	if err != nil {
 		// {{if .Config.Debug}}
-		log.Printf("Nacl encrypt failed %v", err)
+		log.Printf("key exchange initialization failed %v", err)
 		// {{end}}
 		return err
 	}
-	err = s.establishSessionID(encryptedSessionInit)
+	s.SessionCtx = cryptography.NewCipherContext(sessionKey)
+	err = s.establishSessionID(initData)
 	if err != nil {
 		return err
 	}

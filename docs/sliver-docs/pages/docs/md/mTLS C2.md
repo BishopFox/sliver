@@ -65,9 +65,8 @@ Sliver signs each envelope payload even though the channel is already mTLS-prote
 ### Implant -> Server
 
 - Implant signs the marshaled `sliverpb.Envelope` payload in `implant/sliver/source/transports/mtls/mtls.go` (`WriteEnvelope`).
-- Signing key derivation is deterministic from the implant peer private key:
-  - seed = `sha256("env-signing-v1:" + peerPrivateKey)`
-  - ed25519 keypair from that seed
+- The build contains an independent, random 32-byte `EnvelopeSigningSeed` (base64 encoded in build material):
+  - the implant decodes this seed and creates an Ed25519 keypair from it
   - key ID = first 8 bytes of `blake2b(pubKey)` as little-endian uint64
 - Server verifies in `server/c2/mtls.go` (`socketReadEnvelope`):
   - algorithm must be `EdDSA`
@@ -78,6 +77,8 @@ Sliver signs each envelope payload even though the channel is already mTLS-prote
 
 - Server signs payloads in `server/c2/mtls.go` (`socketWriteEnvelope`) using the server minisign private key (`SignRawBuf`).
 - Implant verifies in `implant/sliver/source/transports/mtls/mtls.go` (`ReadEnvelope`) using the embedded server minisign public key (`MinisignVerifyRaw`).
+
+The TLS 1.3 key exchange can negotiate a hybrid post-quantum group when both Go peers support it, but this configuration does not require one. Certificate and envelope signatures are Ed25519/ECDSA based and remain separate from the application's hybrid HPKE exchange used by HTTP, DNS, and origin-to-server pivots.
 
 ## Runtime Behavior
 

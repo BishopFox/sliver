@@ -298,16 +298,15 @@ func (s *SliverDNSClient) SessionInit() error {
 		s.dnsSessionID = sid
 	}
 
-	// Key agreement with server
-	sKey := cryptography.RandomSymmetricKey()
-	s.cipherCtx = cryptography.NewCipherContext(sKey)
-	initData, err := cryptography.AgeKeyExToServer(sKey[:])
+	// Establish a session key with the server.
+	initData, sessionKey, err := cryptography.NewKeyExchange()
 	if err != nil {
 		// {{if .Config.Debug}}
-		log.Printf("[dns] failed to encrypt init msg %v", err)
+		log.Printf("[dns] failed to initialize key exchange %v", err)
 		// {{end}}
 		return err
 	}
+	s.cipherCtx = cryptography.NewCipherContext(sessionKey)
 	initMsg := &dnspb.DNSMessage{
 		ID:   s.nextMsgID(),
 		Type: dnspb.DNSMessageType_INIT,

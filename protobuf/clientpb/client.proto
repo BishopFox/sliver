@@ -352,7 +352,7 @@ message ImplantBuild {
 	uint64 ImplantID = 7;
 
 	string ImplantConfigID = 8;
-  string AgeServerPublicKey = 9;
+  string HybridServerPublicKey = 9;
   string PeerPublicKey = 10;
   string PeerPrivateKey = 11;
   string PeerPublicKeySignature = 12;
@@ -365,6 +365,8 @@ message ImplantBuild {
   string MtlsCert = 18;
   string MtlsKey = 19;
   bool Stage = 20;
+  string KeyExchangeAuthSecret = 21;
+  string EnvelopeSigningSeed = 22;
 }
 
 message CompilerTarget {

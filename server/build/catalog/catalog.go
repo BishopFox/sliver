@@ -32,7 +32,7 @@ var builtinExecutorIDs = []string{
 	"builtin-sliver-go-v1",
 	"minimal-sliver-v1-go",   // Retain catalog snapshots of the prior fixture.
 	"minimal-sliver-v1-rust", // Retain catalog snapshots of the prior Rust core.
-	"zerg-rust",
+	"zerg-rust-v3",
 	"donut-v1",
 	"beignet-v1",
 	"malasada-v1",

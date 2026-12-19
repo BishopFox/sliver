@@ -1323,18 +1323,28 @@ func (SliverCoreAdapter) generateConfig(name string, implantConfig *clientpb.Imp
 		Name: name,
 	}
 
-	// ECC keys - only generate if config is not set
-	implantKeyPair, err := cryptography.RandomAgeKeyPair()
+	// Generate an independent hybrid KEM identity and authentication keys.
+	implantKeyPair, err := cryptography.RandomHybridKeyPair()
 	if err != nil {
 		return nil, err
 	}
-	serverKeyPair := cryptography.AgeServerKeyPair()
+	authSecret, err := RandomBuildSecret()
+	if err != nil {
+		return nil, err
+	}
+	signingSeed, err := RandomBuildSecret()
+	if err != nil {
+		return nil, err
+	}
+	serverKeyPair := cryptography.HybridServerKeyPair()
 	digest := sha256.Sum256([]byte(implantKeyPair.Public))
 	build.PeerPublicKey = implantKeyPair.Public
 	build.PeerPublicKeyDigest = hex.EncodeToString(digest[:])
 	build.PeerPrivateKey = implantKeyPair.Private
 	build.PeerPublicKeySignature = cryptography.MinisignServerSign([]byte(implantKeyPair.Public))
-	build.AgeServerPublicKey = serverKeyPair.Public
+	build.HybridServerPublicKey = serverKeyPair.Public
+	build.KeyExchangeAuthSecret = authSecret
+	build.EnvelopeSigningSeed = signingSeed
 	build.MinisignServerPublicKey = cryptography.MinisignServerPublicKey()
 
 	// MTLS keys

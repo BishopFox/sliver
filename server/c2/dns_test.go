@@ -241,12 +241,11 @@ func TestDNSSessionInitRoundTrip(t *testing.T) {
 		t.Fatalf("expected session %d to not exist before init", sessionID)
 	}
 
-	key := implantCrypto.RandomSymmetricKey()
-	cipherCtx := implantCrypto.NewCipherContext(key)
-	initData, err := implantCrypto.AgeKeyExToServer(key[:])
+	initData, key, err := implantCrypto.NewKeyExchange()
 	if err != nil {
-		t.Fatalf("AgeKeyExToServer failed: %s", err)
+		t.Fatalf("NewKeyExchange failed: %s", err)
 	}
+	cipherCtx := implantCrypto.NewCipherContext(key)
 	initMsg := &dnspb.DNSMessage{
 		Type: dnspb.DNSMessageType_INIT,
 		ID:   0x01000000 | sessionID,

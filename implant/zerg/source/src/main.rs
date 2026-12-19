@@ -11,7 +11,6 @@ use base64::Engine;
 use futures::future::poll_fn;
 use futures::io::{AsyncReadExt, AsyncWriteExt};
 use purecrypto::ec::{BoxedEcdsaPrivateKey, Ed25519PrivateKey, Ed25519PublicKey, Ed25519Signature};
-use purecrypto::hash::sha256;
 #[cfg(test)]
 use purecrypto::rng::OsRng;
 use purecrypto::tls::tokio::TlsStream;
@@ -47,7 +46,7 @@ struct Config {
     #[serde(rename = "targetOS")]
     target_os: String,
     target_arch: String,
-    peer_private_key: String,
+    envelope_signing_seed: String,
     #[serde(rename = "peerSigningKeyID")]
     peer_signing_key_id: String,
     minisign_server_public_key: String,
@@ -192,7 +191,11 @@ fn tls_config(config: &Config, server_name: &str) -> Result<TlsConfig> {
 }
 
 fn signing_identity(config: &Config) -> Result<SigningIdentity> {
-    let seed = sha256(format!("env-signing-v1:{}", config.peer_private_key).as_bytes());
+    let raw =
+        base64::engine::general_purpose::STANDARD_NO_PAD.decode(&config.envelope_signing_seed)?;
+    let seed: [u8; 32] = raw
+        .try_into()
+        .map_err(|_| "invalid envelope signing seed length")?;
     let key = Ed25519PrivateKey::from_bytes(seed);
     let raw_id = wire::decode_hex(&config.peer_signing_key_id)?;
     let id: [u8; 8] = raw_id
@@ -218,7 +221,7 @@ fn verifying_identity(config: &Config) -> Result<VerifyingIdentity> {
 
 fn registration(config: &Config) -> Result<Vec<u8>> {
     static HOST_UUID: OnceLock<String> = OnceLock::new();
-    let uuid = HOST_UUID.get_or_init(|| os_info::host_uuid(&config.peer_private_key));
+    let uuid = HOST_UUID.get_or_init(|| os_info::host_uuid(&config.envelope_signing_seed));
     let mut message = Vec::new();
     wire::put_string(&mut message, 1, &config.name);
     wire::put_string(&mut message, 2, &os_info::hostname());
@@ -335,7 +338,7 @@ mod tests {
             beacon_jitter_seconds: 0,
             target_os: std::env::consts::OS.into(),
             target_arch: std::env::consts::ARCH.into(),
-            peer_private_key: "unique-test-build-secret".into(),
+            envelope_signing_seed: "unique-test-build-secret".into(),
             peer_signing_key_id: String::new(),
             minisign_server_public_key: String::new(),
             mtls_ca_cert: String::new(),
@@ -389,7 +392,7 @@ mod tests {
             beacon_jitter_seconds: 0,
             target_os: "linux".into(),
             target_arch: "amd64".into(),
-            peer_private_key: String::new(),
+            envelope_signing_seed: String::new(),
             peer_signing_key_id: String::new(),
             minisign_server_public_key: String::new(),
             mtls_ca_cert: client_ca.cert.clone(),
@@ -585,7 +588,7 @@ mod tests {
             beacon_jitter_seconds: 0,
             target_os: "linux".into(),
             target_arch: "amd64".into(),
-            peer_private_key: String::new(),
+            envelope_signing_seed: String::new(),
             peer_signing_key_id: String::new(),
             minisign_server_public_key: String::new(),
             mtls_ca_cert: ca.to_pem(),

@@ -26,16 +26,13 @@ package cryptography
 import (
 	"bytes"
 	"crypto/ed25519"
-	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"io"
 	"sync"
 
-	"filippo.io/age"
 	"github.com/bishopfox/sliver/server/db"
 	"github.com/bishopfox/sliver/util/encoders"
 	"github.com/bishopfox/sliver/util/minisign"
@@ -43,10 +40,7 @@ import (
 )
 
 const (
-	serverAgeKeyPairKey      = "server.age"
 	serverMinisignPrivateKey = "server.minisign"
-
-	sha256Size = 32 // size in bytes of a sha256 hash
 )
 
 var (
@@ -58,12 +52,6 @@ var (
 
 	// ErrDecryptFailed
 	ErrDecryptFailed = errors.New("decryption failed")
-
-	// This will be prepended to any age encrypted message, however
-	// since we already know what it is, and who the recipient is,
-	// and we can ensure there will only ever be a single recipient,
-	// we can just ignore add/remove it at runtime to safe space.
-	agePrefix = []byte("age-encryption.org/v1\n-> X25519 ")
 )
 
 // deriveKeyFrom - Derives a key from input data using SHA256
@@ -96,103 +84,6 @@ func KeyFromBytes(data []byte) ([chacha20poly1305.KeySize]byte, error) {
 	}
 	copy(key[:], data)
 	return key, nil
-}
-
-// AgeKeyPair - Holds the public/private key pair
-type AgeKeyPair struct {
-	Public  string `json:"public"`
-	Private string `json:"private"`
-}
-
-// PublicKey - Return the parsed public key
-func (e *AgeKeyPair) PublicKey() *age.X25519Recipient {
-	recipient, _ := age.ParseX25519Recipient(e.Public)
-	return recipient
-}
-
-// PrivateBase64 - Base64 encoded private key
-func (e *AgeKeyPair) PrivateKey() string {
-	return e.Private
-}
-
-// RandomAgeKeyPair - Generate a random Curve 25519 key pair
-func RandomAgeKeyPair() (*AgeKeyPair, error) {
-	k, err := age.GenerateX25519Identity()
-	if err != nil {
-		return nil, err
-	}
-	return &AgeKeyPair{
-		Public:  k.Recipient().String(),
-		Private: k.String(),
-	}, nil
-}
-
-// AgeEncrypt - Encrypt using Nacl Box
-func AgeEncrypt(recipientPublicKey string, plaintext []byte) ([]byte, error) {
-	recipient, err := age.ParseX25519Recipient(recipientPublicKey)
-	if err != nil {
-		return nil, err
-	}
-	buf := bytes.NewBuffer([]byte{})
-	stream, err := age.Encrypt(buf, recipient)
-	if err != nil {
-		return nil, err
-	}
-	if _, err := stream.Write(plaintext); err != nil {
-		return nil, err
-	}
-	if err := stream.Close(); err != nil {
-		return nil, err
-	}
-	return bytes.TrimPrefix(buf.Bytes(), agePrefix), nil
-}
-
-// AgeDecrypt - Decrypt using Curve 25519 + ChaCha20Poly1305
-func AgeDecrypt(recipientPrivateKey string, ciphertext []byte) ([]byte, error) {
-	identity, err := age.ParseX25519Identity(recipientPrivateKey)
-	if err != nil {
-		return nil, err
-	}
-	buf := bytes.NewBuffer(append(agePrefix, ciphertext...))
-	stream, err := age.Decrypt(buf, identity)
-	if err != nil {
-		return nil, err
-	}
-	plaintext, err := io.ReadAll(stream)
-	if err != nil {
-		return nil, err
-	}
-	return plaintext, nil
-}
-
-// AgeKeyPairFromImplant - Decrypt the session key from an implant
-func AgeKeyExFromImplant(serverPrivateKey string, implantPrivateKey string, ciphertext []byte) ([]byte, error) {
-	// Check for replay attacks
-	if err := db.CheckKeyExReplay(ciphertext); err != nil {
-		return nil, ErrDecryptFailed
-	}
-
-	// Decrypt the message
-	plaintext, err := AgeDecrypt(serverPrivateKey, ciphertext)
-	if err != nil {
-		return nil, err
-	}
-
-	// Check there's enough data for an HMAC check
-	if len(plaintext) <= sha256Size {
-		return nil, ErrDecryptFailed
-	}
-
-	// Recompute the HMAC to verify the message
-	privateKeyDigest := sha256.Sum256([]byte(implantPrivateKey))
-	mac := hmac.New(sha256.New, privateKeyDigest[:])
-	mac.Write(plaintext[sha256Size:])
-
-	// Constant-time comparison of the HMACs
-	if !hmac.Equal(mac.Sum(nil), plaintext[:sha256Size]) {
-		return nil, ErrDecryptFailed
-	}
-	return plaintext[sha256Size:], nil
 }
 
 // Encrypt - Encrypt using chacha20poly1305
@@ -284,37 +175,6 @@ func serverSignRawBuf(buf []byte) []byte {
 	privateKey := MinisignServerPrivateKey()
 	rawSig := minisign.SignRawBuf(*privateKey, buf)
 	return rawSig[:]
-}
-
-// AgeServerKeyPair - Get teh server's ECC key pair
-func AgeServerKeyPair() *AgeKeyPair {
-	data, err := db.GetKeyValue(serverAgeKeyPairKey)
-	if err == db.ErrRecordNotFound {
-		keyPair, err := generateServerKeyPair()
-		if err != nil {
-			panic(err)
-		}
-		return keyPair
-	}
-	keyPair := &AgeKeyPair{}
-	err = json.Unmarshal([]byte(data), keyPair)
-	if err != nil {
-		panic(err)
-	}
-	return keyPair
-}
-
-func generateServerKeyPair() (*AgeKeyPair, error) {
-	keyPair, err := RandomAgeKeyPair()
-	if err != nil {
-		return nil, err
-	}
-	data, err := json.Marshal(keyPair)
-	if err != nil {
-		return nil, err
-	}
-	err = db.SetKeyValue(serverAgeKeyPairKey, string(data))
-	return keyPair, err
 }
 
 // minisignPrivateKey - This is here so we can marshal to/from JSON

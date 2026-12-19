@@ -132,7 +132,7 @@ This fixture exercises the local Mage handoff.
 
 ## Installed zerg Rust core
 
-`builtin/zerg` version 2.2.0 declares a Rust toolchain and an
+`builtin/zerg` version 3.0.0 declares a Rust toolchain and an
 executable without `goBuildMode`. Its Magefile receives a versioned
 `rustConfig` with the selected Cargo and rustc paths, releases, and native
 target triple. rustc must be version 1.95 or newer. It checks those tools again
@@ -146,6 +146,10 @@ using the staged vendored sources. The core's mTLS cryptography is written
 in Rust and compiles no C or C++ dependencies. A native linker is still needed.
 The generated `config.json`
 contains private implant material and is removed with the workspace.
+
+This version changes the private build-material format. Workers advertising version
+2.2.0 are rejected at registration. Previously saved profiles retain their
+original core reference and require an explicit update to use 3.0.0.
 
 The native build matrix tests compile session and beacon executables on each
 advertised host. Live integration tests run Zerg against an mTLS listener and

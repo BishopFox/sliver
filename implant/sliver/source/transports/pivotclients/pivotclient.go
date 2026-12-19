@@ -75,9 +75,9 @@ func (p *NetConnPivotClient) KeyExchange() error {
 
 func (p *NetConnPivotClient) peerKeyExchange() error {
 	pivotHello, _ := proto.Marshal(&pb.PivotHello{
-		PublicKey:          []byte(cryptography.PeerAgePublicKey),
+		PublicKey:          []byte(cryptography.PeerPublicKey),
 		PeerID:             pivots.MyPeerID,
-		PublicKeySignature: cryptography.PeerAgePublicKeySignature,
+		PublicKeySignature: cryptography.PeerPublicKeySignature,
 	})
 
 	// Enforce deadlines on the key exchange
@@ -102,12 +102,15 @@ func (p *NetConnPivotClient) peerKeyExchange() error {
 		// {{end}}
 		return err
 	}
-	peerSessionKey, err := cryptography.AgeDecryptFromPeer(peerHello.PublicKey, peerHello.PublicKeySignature, peerHello.SessionKey)
-	if err != nil || len(peerSessionKey) != 32 {
+	peerSessionKey, err := cryptography.HybridDecryptFromPeer(peerHello.PublicKey, peerHello.PublicKeySignature, peerHello.SessionKey)
+	if err != nil {
 		// {{if .Config.Debug}}
 		log.Printf("[pivot] Error decrypting session key: %v", err)
 		// {{end}}
 		return err
+	}
+	if len(peerSessionKey) != 32 {
+		return cryptography.ErrInvalidPeerKey
 	}
 	peerSessionKeyBuf := [32]byte{}
 	copy(peerSessionKeyBuf[:], peerSessionKey)
@@ -116,12 +119,11 @@ func (p *NetConnPivotClient) peerKeyExchange() error {
 }
 
 func (p *NetConnPivotClient) serverKeyExchange() error {
-	serverSessionKey := cryptography.RandomSymmetricKey()
-	p.serverCipherCtx = cryptography.NewCipherContext(serverSessionKey)
-	ciphertext, err := cryptography.AgeKeyExToServer(serverSessionKey[:])
+	ciphertext, serverSessionKey, err := cryptography.NewKeyExchange()
 	if err != nil {
 		return err
 	}
+	p.serverCipherCtx = cryptography.NewCipherContext(serverSessionKey)
 	pivotServerKeyExchangeData, _ := proto.Marshal(&pb.PivotServerKeyExchange{
 		OriginID:   pivots.MyPeerID,
 		SessionKey: ciphertext,

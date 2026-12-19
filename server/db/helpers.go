@@ -95,7 +95,7 @@ func ImplantConfigWithC2sByID(id string) (*clientpb.ImplantConfig, error) {
 	return config.ToProtobuf(), err
 }
 
-// ImplantBuildByPublicKeyDigest - Fetch implant build by it's ecc public key
+// ImplantBuildByPublicKeyDigest fetches an implant build by its hybrid peer public-key digest.
 func ImplantBuildByPublicKeyDigest(publicKeyDigest [32]byte) (*clientpb.ImplantBuild, error) {
 	build := models.ImplantBuild{}
 	err := Session().Where(&models.ImplantBuild{
@@ -1217,6 +1217,18 @@ func GetKeyValue(key string) (string, error) {
 		Key: key,
 	}).First(keyValue).Error
 	return keyValue.Value, err
+}
+
+// LoadOrStoreKeyValue stores value only if key is absent and returns the persisted value.
+func LoadOrStoreKeyValue(key, value string) (string, error) {
+	err := Session().Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "key"}},
+		DoNothing: true,
+	}).Create(&models.KeyValue{Key: key, Value: value}).Error
+	if err != nil {
+		return "", err
+	}
+	return GetKeyValue(key)
 }
 
 // SetKeyValue - Set the value for a key/value pair

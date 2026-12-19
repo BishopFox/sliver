@@ -1,9 +1,3 @@
-# filippo.io/age v1.1.1
-## explicit; go 1.19
-filippo.io/age
-filippo.io/age/internal/bech32
-filippo.io/age/internal/format
-filippo.io/age/internal/stream
 # github.com/BurntSushi/xgb v0.0.0-20210121224620-deaf085860bc
 ## explicit
 github.com/BurntSushi/xgb

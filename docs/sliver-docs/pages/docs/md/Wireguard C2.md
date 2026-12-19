@@ -41,24 +41,15 @@ After repeated failures, the implant will refresh session keys by running key ex
 
 ## Key Exchange Payload Format
 
-The key-exchange response payload is a fixed 146-byte message:
+The key-exchange response is a `|`-delimited text message:
 
-```mermaid:minh=444
-%%{init: {'packet': {'bitsPerRow': 40, 'bitWidth': 24, 'rowHeight': 72}}}%%
-packet-beta
-title WireGuard Session Key Exchange Payload (146 bytes)
-0-63: "Sess PrivKey (hex)"
-64: "|"
-65-128: "Server PubKey (hex)"
-129: "|"
-130-145: "Sess TUN IP (16B)"
-```
+`<session private key>|<server public key>|<session tunnel IPv4 address>`
 
 Notes:
 
-- `Sess PrivKey (hex)` is the new implant WireGuard private key (64 hex chars).
-- `Server PubKey (hex)` is the server WireGuard public key (64 hex chars).
-- `Sess TUN IP (16B)` is raw `net.IP` bytes (not dotted string encoding).
+- The two keys are 64 hexadecimal characters each.
+- The tunnel address is dotted IPv4 text, so the total response length varies.
+- The implant rejects responses longer than 256 bytes or with malformed fields.
 
 ## C2 Envelope Wire Format (Per Yamux Stream)
 
@@ -102,9 +93,8 @@ Like mTLS, WireGuard C2 signs each envelope payload in addition to transport-lay
 ### Implant -> Server
 
 - Implant signs marshaled envelope payloads in `implant/sliver/source/transports/wireguard/wireguard.go` (`WriteEnvelope`).
-- Signing key derivation is deterministic from implant `PeerPrivateKey`:
-  - seed = `sha256("env-signing-v1:" + peerPrivateKey)`
-  - ed25519 keypair from that seed
+- The build contains an independent, random 32-byte `EnvelopeSigningSeed` (base64 encoded in build material):
+  - the implant decodes this seed and creates an Ed25519 keypair from it
   - key ID = first 8 bytes of `blake2b(pubKey)` as LE `uint64`
 - Server verifies in `server/c2/wireguard.go` (`socketWGReadEnvelope`) by:
   - checking `EdDSA` algorithm
@@ -115,6 +105,8 @@ Like mTLS, WireGuard C2 signs each envelope payload in addition to transport-lay
 
 - Server signs payloads in `server/c2/wireguard.go` (`socketWGWriteEnvelope`) using server minisign private key.
 - Implant verifies in `implant/sliver/source/transports/wireguard/wireguard.go` (`ReadEnvelope`) using embedded server minisign public key (`MinisignVerifyRaw`).
+
+WireGuard's tunnel handshake and in-tunnel peer provisioning are separate from the hybrid HPKE application exchange used by HTTP, DNS, and origin-to-server pivots. They are not changed by the application key-exchange update.
 
 ## Runtime Behavior
 

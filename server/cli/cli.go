@@ -137,7 +137,7 @@ var rootCmd = &cobra.Command{
 		assets.Setup(false, true)
 		certs.SetupCAs()
 		certs.SetupWGKeys()
-		cryptography.AgeServerKeyPair()
+		cryptography.HybridServerKeyPair()
 		cryptography.MinisignServerPrivateKey()
 		c2.SetupDefaultC2Profiles()
 		_, _ = configs.LoadCrackConfig()

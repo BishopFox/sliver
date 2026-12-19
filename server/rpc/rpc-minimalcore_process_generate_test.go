@@ -260,8 +260,9 @@ func TestM7RemoteMinimalCoreSeparateProcessWorker(t *testing.T) {
 		t.Fatalf("separate-process artifact differs from record or metadata: record=%+v metadata=%+v", record.FinalArtifact, result.Metadata)
 	}
 	build, err := db.ImplantBuildByName(name)
-	if err != nil || build == nil || build.PeerPrivateKey == "" || build.ID != record.ID {
-		t.Fatalf("remote core did not register runtime authentication: %+v, %v", build, err)
+	if err != nil || build == nil || build.PeerPrivateKey == "" || build.HybridServerPublicKey == "" ||
+		build.KeyExchangeAuthSecret == "" || build.EnvelopeSigningSeed == "" || build.ID != record.ID {
+		t.Fatalf("remote core did not register runtime authentication: %v", err)
 	}
 	assertM7MinimalCoreLivePing(t, name, result.File.Name, result.File.Data, checksum)
 	t.Logf("separate-process worker PID %d used spec %s@%s digest %s; artifact SHA-256 %s",

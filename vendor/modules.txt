@@ -98,22 +98,10 @@ cloud.google.com/go/storage/experimental
 cloud.google.com/go/storage/internal
 cloud.google.com/go/storage/internal/apiv2
 cloud.google.com/go/storage/internal/apiv2/storagepb
-# filippo.io/age v1.3.1
-## explicit; go 1.24.0
-filippo.io/age
-filippo.io/age/internal/bech32
-filippo.io/age/internal/format
-filippo.io/age/internal/stream
 # filippo.io/edwards25519 v1.2.0
 ## explicit; go 1.24.0
 filippo.io/edwards25519
 filippo.io/edwards25519/field
-# filippo.io/hpke v0.4.0
-## explicit; go 1.24.0
-filippo.io/hpke
-filippo.io/hpke/crypto
-filippo.io/hpke/crypto/ecdh
-filippo.io/hpke/internal/byteorder
 # firebase.google.com/go/v4 v4.21.0
 ## explicit; go 1.25.0
 firebase.google.com/go/v4
