@@ -52,6 +52,7 @@ func ComprehensiveRPCDispositions() []RPCDisposition {
 		"GetOperators",
 		"Rename",
 		"GetSessions",
+		"SetActiveSession",
 		"MonitorStart",
 		"MonitorStop",
 		"MonitorListConfig",
