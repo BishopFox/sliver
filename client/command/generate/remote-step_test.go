@@ -134,6 +134,18 @@ func TestVerifiedBuildArtifactRejectsMismatchedHandoff(t *testing.T) {
 		{"metadata filename", func(_ *clientpb.BuildRecord, response *clientpb.BuildArtifactResponse) {
 			response.Metadata.FileName = "other"
 		}},
+		{"record checksum", func(record *clientpb.BuildRecord, _ *clientpb.BuildArtifactResponse) {
+			record.FinalArtifact.SHA256 = "other"
+		}},
+		{"metadata checksum", func(_ *clientpb.BuildRecord, response *clientpb.BuildArtifactResponse) {
+			response.Metadata.SHA256 = "other"
+		}},
+		{"record size", func(record *clientpb.BuildRecord, _ *clientpb.BuildArtifactResponse) {
+			record.FinalArtifact.SizeBytes++
+		}},
+		{"metadata size", func(_ *clientpb.BuildRecord, response *clientpb.BuildArtifactResponse) {
+			response.Metadata.SizeBytes++
+		}},
 		{"unsafe filename", func(_ *clientpb.BuildRecord, response *clientpb.BuildArtifactResponse) {
 			response.File.Name = "../payload"
 		}},

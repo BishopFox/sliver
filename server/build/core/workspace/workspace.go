@@ -303,15 +303,9 @@ func copyFS(source fs.FS, dest string) error {
 		if entry.IsDir() {
 			return root.MkdirAll(local, 0o700)
 		}
-		if !info.Mode().IsRegular() {
-			return fmt.Errorf("nonregular source path %q", name)
-		}
-		if info.Size() < 0 || info.Size() > maxSourceFileBytes || info.Size() > maxSourceTotalBytes-totalBytes {
-			return fmt.Errorf("source file %q exceeds size limit", name)
-		}
-		limit := int64(maxSourceFileBytes)
-		if remaining := maxSourceTotalBytes - totalBytes; remaining < limit {
-			limit = remaining
+		limit, err := sourceFileCopyLimit(name, info, totalBytes)
+		if err != nil {
+			return err
 		}
 		count, err := copySourceFile(source, root, name, local, info, limit)
 		if err != nil {
@@ -320,6 +314,20 @@ func copyFS(source fs.FS, dest string) error {
 		totalBytes += count
 		return nil
 	})
+}
+
+func sourceFileCopyLimit(name string, info fs.FileInfo, totalBytes int64) (int64, error) {
+	if !info.Mode().IsRegular() {
+		return 0, fmt.Errorf("nonregular source path %q", name)
+	}
+	if info.Size() < 0 || info.Size() > maxSourceFileBytes || info.Size() > maxSourceTotalBytes-totalBytes {
+		return 0, fmt.Errorf("source file %q exceeds size limit", name)
+	}
+	limit := int64(maxSourceFileBytes)
+	if remaining := maxSourceTotalBytes - totalBytes; remaining < limit {
+		limit = remaining
+	}
+	return limit, nil
 }
 
 func copySourceFile(source fs.FS, root *os.Root, name, local string, info fs.FileInfo, limit int64) (int64, error) {

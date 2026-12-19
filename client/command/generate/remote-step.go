@@ -155,13 +155,16 @@ func verifiedBuildArtifact(record *clientpb.BuildRecord, response *clientpb.Buil
 	}
 	hash := sha256.Sum256(file.Data)
 	checksum := hex.EncodeToString(hash[:])
-	if checksum != record.FinalArtifact.SHA256 || checksum != response.Metadata.SHA256 ||
-		uint64(len(file.Data)) != record.FinalArtifact.SizeBytes || uint64(len(file.Data)) != response.Metadata.SizeBytes ||
-		!proto.Equal(record.FinalArtifact.Type, response.Metadata.Type) ||
-		file.Name != record.FinalArtifact.FileName || file.Name != response.Metadata.FileName {
+	if !artifactFileMatchesMetadata(file, checksum, record.FinalArtifact) ||
+		!artifactFileMatchesMetadata(file, checksum, response.Metadata) ||
+		!proto.Equal(record.FinalArtifact.Type, response.Metadata.Type) {
 		return nil, fmt.Errorf("%s artifact differs from its frozen record", kind)
 	}
 	return file, nil
+}
+
+func artifactFileMatchesMetadata(file *commonpb.File, checksum string, metadata *clientpb.BuildArtifactMetadata) bool {
+	return checksum == metadata.SHA256 && uint64(len(file.Data)) == metadata.SizeBytes && file.Name == metadata.FileName
 }
 
 //nolint:gocyclo // Metadata fields are validated together before the request is updated.
