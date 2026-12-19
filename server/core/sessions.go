@@ -285,12 +285,14 @@ func (s *sessions) RemoveIf(expected *Session) bool {
 		return false
 	}
 	cleanupSessionTunnels(parentSession.ID)
+	Clients.ClearActiveSession(parentSession.ID)
 	coreLog.Debugf("Removing %d children of session %s (%v)", len(children), parentSession.ID, children)
 	for _, child := range children {
 		childSession, ok := s.sessions.LoadAndDelete(child.SessionID)
 		if ok {
 			removedChild := childSession.(*Session)
 			cleanupSessionTunnels(removedChild.ID)
+			Clients.ClearActiveSession(removedChild.ID)
 			if removedChild.Connection != nil {
 				closePivotForConnection(removedChild.Connection)
 				removedChild.Connection.Close()
