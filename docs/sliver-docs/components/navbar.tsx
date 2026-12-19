@@ -1,6 +1,7 @@
 "use client";
 
 import { SliversIcon } from "@/components/icons/slivers";
+import { toggleEvaMode, useEvaMode } from "@/util/eva-mode";
 import { Themes } from "@/util/themes";
 import { faDiscord, faGithub } from "@fortawesome/free-brands-svg-icons";
 import {
@@ -29,6 +30,7 @@ const githubUrl = "https://github.com/BishopFox/sliver";
 
 export default function TopNavbar() {
   const router = useRouter();
+  const eva = useEvaMode();
   const { theme, setTheme } = useTheme();
   const [query, setQuery] = React.useState("");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
@@ -83,6 +85,20 @@ export default function TopNavbar() {
       </Tooltip>
     ),
     [],
+  );
+
+  const designToggle = (
+    <button
+      type="button"
+      aria-label="EVA mode"
+      aria-pressed={eva}
+      title={eva ? "Return to classic design" : "Switch to Evangelion design"}
+      className="eva-toggle"
+      onClick={toggleEvaMode}
+    >
+      <span aria-hidden="true" />
+      EVA
+    </button>
   );
 
   const renderSearchInput = (className?: string) => (
@@ -154,13 +170,13 @@ export default function TopNavbar() {
     <>
       <nav
         aria-label="Primary navigation"
-        className="sticky top-0 z-40 h-16 border-b border-separator bg-background/85 backdrop-blur-xl"
+        className="sliver-navbar sticky top-0 z-40 h-16 border-b border-separator bg-background/85 backdrop-blur-xl"
       >
         <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center gap-3 px-4 sm:px-6 lg:px-8">
           <NextLink
             href="/"
             aria-label="Sliver documentation home"
-            className="-ml-2 inline-flex h-10 shrink-0 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-foreground no-underline outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="sliver-brand -ml-2 inline-flex h-10 shrink-0 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-foreground no-underline outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-accent/40"
           >
             <span className="flex size-8 items-center justify-center rounded-xl bg-accent text-accent-foreground">
               <SliversIcon height={18} />
@@ -176,10 +192,11 @@ export default function TopNavbar() {
             )}
           </ul>
 
-          <div className="ml-auto hidden items-center gap-1 md:flex">
+          <div className="ml-auto hidden min-w-0 items-center gap-1 md:flex">
             {renderSearchInput("mr-2 w-56 xl:w-72")}
 
-            {renderTooltip(
+            {designToggle}
+            {!eva && renderTooltip(
               themeToggleLabel,
               <Button
                 isIconOnly
@@ -219,7 +236,8 @@ export default function TopNavbar() {
           </div>
 
           <div className="ml-auto flex items-center gap-1 md:hidden">
-            {renderTooltip(
+            {designToggle}
+            {!eva && renderTooltip(
               themeToggleLabel,
               <Button
                 isIconOnly
@@ -258,7 +276,7 @@ export default function TopNavbar() {
         <Drawer.Content placement="right">
           <Drawer.Dialog
             id="mobile-navigation"
-            className="w-[min(24rem,calc(100vw-1.5rem))]"
+            className={`w-[min(24rem,calc(100vw-1.5rem))] ${eva ? "eva-menu" : ""}`}
           >
             <Drawer.CloseTrigger />
             <Drawer.Header>

@@ -1,9 +1,11 @@
 const generateDocs = require('./generate-docs');
+const generateRecordingLabels = require('./generate-recording-labels');
 const generateTutorials = require('./generate-tutorials');
 const updateVersion = require('./update-version');
 
 async function runPrebuild() {
   await generateDocs();
+  await generateRecordingLabels();
   await generateTutorials();
   await updateVersion();
 }

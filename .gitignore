@@ -58,7 +58,7 @@ dist/
 .gocache/
 .gomodcache/
 
-# Flag to show that go-assets.sh has been run
+# Asset preparation marker
 .downloaded_assets
 /server/build/core/minimal/vendor.tar.gz
 /server/build/core/minimal/vendor.tar.gz.inputs

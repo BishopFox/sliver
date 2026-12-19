@@ -22,3 +22,7 @@ Implements the 'generate' command group for the Sliver client console. Handlers 
 - `profiles.go` – Lists profiles, prints detailed info, and resolves profile selections for other commands.
 - `regenerate.go` – Rebuilds implants from existing configuration IDs without re-specifying flags.
 - `traffic-encoders.go` – Manages generation of HTTP/DNS traffic encoder assets for implants.
+
+### Additional source files
+
+- `spoof_metadata_flag_value.go`

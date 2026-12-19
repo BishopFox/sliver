@@ -14,3 +14,7 @@ Maintains client application state, background workers, and RPC coordination. Or
 - `tunnel.go` – Represents individual tunnels and their configuration details.
 - `tunnel_io.go` – Implements IO handling and relay loops for tunnel data streams.
 - `tunnels.go` – Coordinates tunnel creation, lookup, and teardown across the client.
+
+### Additional source files
+
+- `reset.go`

@@ -13,7 +13,10 @@ Server-side code generation and scaffolding utilities. Automates creation of boi
 - `external.go` – Coordinates external builder invocations.
 - `implants.go` – Generates implant binaries from configs.
 - `profiles.go` – Creates implant profiles and configuration templates.
-- `profiles_test.go` *(tests)* – Tests profile generation logic.
 - `srdi-shellcode.go` – Produces SRDI shellcode payloads.
 - `srdi.go` – Shared SRDI generation helpers.
 - `wgips.go` – Generates WireGuard IP assignment tables.
+
+### Additional source files
+
+- `spoof.go`

@@ -18,6 +18,7 @@ import (
 	buildplan "github.com/bishopfox/sliver/server/build/plan"
 	buildscheduler "github.com/bishopfox/sliver/server/build/scheduler"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/metadata"
 )
 
 // workerStepClient exercises the real builder event loop and step executor
@@ -47,6 +48,8 @@ type workerStepEvents struct {
 	events <-chan *clientpb.Event
 	ready  chan<- struct{}
 }
+
+func (*workerStepEvents) Header() (metadata.MD, error) { return nil, nil }
 
 func (stream *workerStepEvents) Recv() (*clientpb.Event, error) {
 	select {

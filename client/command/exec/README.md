@@ -17,3 +17,9 @@ Implements the 'exec' command group for the Sliver client console. Handlers map 
 - `sideload.go` – Executes unmanaged DLL exports in a remote process and summarizes task output.
 - `spawndll.go` – Spawns new processes with DLL injection, capturing returned handles and statuses.
 - `ssh.go` – Runs remote commands over SSH, sourcing credentials from loot and presenting command output.
+
+### Additional source files
+
+- `execute-children.go`
+- `resize_unix.go`
+- `resize_windows.go`

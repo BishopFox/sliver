@@ -1,5 +1,5 @@
 import CodeViewer, { CodeSchema } from "@/components/code";
-import { Themes } from "@/util/themes";
+import { Themes, useDisplayTheme } from "@/util/themes";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -15,13 +15,12 @@ import {
 } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { useTheme } from "next-themes";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import {
   oneDark,
   oneLight,
 } from "react-syntax-highlighter/dist/cjs/styles/prism";
-import AsciinemaPlayer from "./asciinema";
+import AsciinemaPlayer, { recordingLabels } from "./asciinema";
 import Mermaid from "./mermaid";
 import Youtube from "./youtube";
 
@@ -131,7 +130,7 @@ const headingClassNames: Record<HeadingLevel, string> = {
 };
 
 const MarkdownViewer = (props: MarkdownProps) => {
-  const { theme } = useTheme();
+  const theme = useDisplayTheme();
   const router = useRouter();
 
   const slugCounterRef = useRef<Map<string, number>>(new Map());
@@ -674,19 +673,29 @@ const MarkdownViewer = (props: MarkdownProps) => {
               if (srcUrl.protocol !== "http:" && srcUrl.protocol !== "https:") {
                 return <></>;
               }
+              const caption = srcUrl.origin === window.location.origin
+                ? recordingLabels[srcUrl.pathname]
+                : undefined;
               return (
-                <div className="sliver-terminal-frame not-prose my-8 w-full max-w-full overflow-x-auto rounded-2xl bg-[#111315]">
-                  <AsciinemaPlayer
-                    className="min-w-[42rem]"
-                    src={srcUrl.toString()}
-                    rows={asciiCast.rows || "18"}
-                    cols={asciiCast.cols || "75"}
-                    idleTimeLimit={asciiCast.idleTimeLimit || 2}
-                    preload={true}
-                    autoPlay={true}
-                    loop={true}
-                  />
-                </div>
+                <figure className="not-prose my-8 w-full max-w-full">
+                  {caption && (
+                    <figcaption className="mb-2 text-sm text-muted">
+                      {caption}
+                    </figcaption>
+                  )}
+                  <div className="sliver-terminal-frame overflow-x-auto rounded-2xl bg-[#111315]">
+                    <AsciinemaPlayer
+                      className="min-w-[42rem]"
+                      src={srcUrl.toString()}
+                      rows={asciiCast.rows || "18"}
+                      cols={asciiCast.cols || "75"}
+                      idleTimeLimit={asciiCast.idleTimeLimit || 2}
+                      preload={true}
+                      autoPlay={true}
+                      loop={true}
+                    />
+                  </div>
+                </figure>
               );
             }
 
@@ -704,7 +713,7 @@ const MarkdownViewer = (props: MarkdownProps) => {
                 <code
                   {...rest}
                   className={mergeClassNames(
-                    "rounded-md bg-surface-secondary px-1.5 py-0.5 font-mono text-[13px] text-foreground",
+                    "rounded-md bg-surface-secondary px-1.5 py-0.5 wrap-anywhere font-mono text-[13px] text-foreground",
                     className
                   )}
                 >

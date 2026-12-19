@@ -1,4 +1,4 @@
-# go-assets.sh downloads
+# Downloaded build assets
 /server/assets/fs/**.zip
 /server/assets/fs/**/garble*
 /server/assets/fs/**/zig.tar.xz

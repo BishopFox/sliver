@@ -1,6 +1,7 @@
 ### Assets
 
-- `SLIVER_ROOT_DIR` - Override sliver root directory, the default is `~/.sliver/`
+- `SLIVER_ROOT_DIR` sets the server data directory. The default is `~/.sliver/`.
+- `SLIVER_CLIENT_ROOT_DIR` independently sets the client data directory for settings, profiles, and [client logs](/docs?name=Troubleshooting#client-logs). The default is `~/.sliver-client/`.
 
 ### Updates
 

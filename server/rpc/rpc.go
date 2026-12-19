@@ -31,6 +31,7 @@ import (
 	"github.com/bishopfox/sliver/server/core"
 	"github.com/bishopfox/sliver/server/core/rtunnels"
 	"github.com/bishopfox/sliver/server/db"
+	"github.com/bishopfox/sliver/server/hostmetrics"
 	"github.com/bishopfox/sliver/server/log"
 	"github.com/bishopfox/sliver/server/notifications"
 	"github.com/bishopfox/sliver/server/version"
@@ -87,6 +88,7 @@ type Server struct {
 	// Magical methods to break backwards compatibility
 	// Here be dragons: https://github.com/grpc/grpc-go/issues/3794
 	rpcpb.UnimplementedSliverRPCServer
+	metrics *hostmetrics.Registry
 
 	// genericHandler is a test seam for RPCs whose security invariants span the
 	// implant request/response boundary. Production servers leave it nil and use
@@ -143,7 +145,7 @@ type GenericResponse interface {
 func NewServer() *Server {
 	core.StartEventAutomation()
 	notifications.Start()
-	return &Server{}
+	return &Server{metrics: sharedHostMetrics()}
 }
 
 func (rpc *Server) invokeGenericHandler(req GenericRequest, resp GenericResponse) error {

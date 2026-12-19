@@ -39,6 +39,14 @@ var (
 	nonce = 0
 )
 
+func TestMain(m *testing.M) {
+	// Generation tests can run on their own via --generate-only, without the
+	// certificate tests having initialized the isolated server state first.
+	certs.SetupCAs()
+	certs.SetupWGKeys()
+	os.Exit(m.Run())
+}
+
 func mustGenerateUniqueWGPeerIP(t *testing.T) string {
 	t.Helper()
 

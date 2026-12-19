@@ -1350,7 +1350,7 @@ github.com/sliverarmory/opfor/internal/parser
 github.com/sliverarmory/opfor/internal/regexp2
 github.com/sliverarmory/opfor/internal/regexp2/syntax
 github.com/sliverarmory/opfor/source
-# github.com/sliverarmory/reflektor v0.0.8
+# github.com/sliverarmory/reflektor v0.0.10
 ## explicit; go 1.26.6
 github.com/sliverarmory/reflektor/bof
 github.com/sliverarmory/reflektor/internal/bofloader

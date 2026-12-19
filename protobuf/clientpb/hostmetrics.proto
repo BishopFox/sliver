@@ -1,0 +1,104 @@
+syntax = "proto3";
+package clientpb;
+option go_package = "github.com/bishopfox/sliver/protobuf/clientpb";
+
+// Read-only, whole-host measurements. Absence means unavailable, never zero.
+enum HostMetricsKind {
+  HOST_METRICS_UNSPECIFIED = 0;
+  SERVER = 1;
+  BUILDER = 2;
+  CRACKSTATION = 3;
+}
+
+enum HostMetricsState {
+  PENDING = 0;
+  LIVE = 1;
+  STALE = 2;
+  OFFLINE = 3;
+  UNSUPPORTED = 4;
+}
+
+message GPUHardware {
+  string ID = 1; // Stable physical device ID within this host.
+  string Vendor = 2;
+  string Name = 3;
+  optional uint64 MemoryTotalBytes = 4;
+  optional bool UnifiedMemory = 5;
+  optional double PowerLimitWatts = 6;
+}
+
+message HostHardware {
+  uint32 LogicalCPUs = 1;
+  uint64 MemoryTotalBytes = 2; // Zero if unavailable.
+  repeated GPUHardware GPUs = 3; // Crackstations only.
+}
+
+message GPUMetricsValues {
+  string ID = 1;
+  optional double UtilizationPercent = 2;
+  optional double MemoryUsedBytes = 3;
+  optional double TemperatureCelsius = 4;
+  optional double PowerWatts = 5;
+  optional double FanPercent = 6;
+  optional double CoreMHz = 7;
+  optional double MemoryMHz = 8;
+}
+
+message HostMetricsValues {
+  optional double CPUPercent = 1; // 0..100 across all logical CPUs.
+  optional double MemoryUsedBytes = 2; // Total minus available.
+  optional double DiskReadBytesPerSec = 3;
+  optional double DiskWriteBytesPerSec = 4;
+  optional double DiskReadOpsPerSec = 5;
+  optional double DiskWriteOpsPerSec = 6;
+  optional double RxBytesPerSec = 7;
+  optional double TxBytesPerSec = 8;
+  optional double RxPacketsPerSec = 9;
+  optional double TxPacketsPerSec = 10;
+  optional double RxErrorsPerSec = 11;
+  optional double TxErrorsPerSec = 12;
+  optional double RxDropsPerSec = 13;
+  optional double TxDropsPerSec = 14;
+  repeated GPUMetricsValues GPUs = 15;
+}
+
+// The registration determines the source. Only the server timestamps samples.
+message HostMetricsReading {
+  HostHardware Hardware = 1; // Required on first report and inventory changes.
+  HostMetricsValues Values = 2;
+}
+
+message HostMetricsBucket {
+  int64 StartUnixMs = 1;
+  uint32 DurationSeconds = 2;
+  uint32 SampleCount = 3; // Zero for a gap.
+  HostMetricsValues Average = 4;
+  HostMetricsValues Peak = 5;
+}
+
+message HostMetricsQuery {
+  repeated HostMetricsKind Kinds = 1; // Empty selects all kinds.
+  repeated string SourceIDs = 2; // Empty selects all matching sources.
+  bool IncludeHistory = 3; // Optional on Get and the first Watch update.
+  bool IncludeGPU = 4;
+}
+
+message HostMetricsSnapshot {
+  string SourceID = 1; // Opaque server-issued identifier.
+  HostMetricsKind Kind = 2;
+  string Name = 3;
+  string GOOS = 4;
+  string GOARCH = 5;
+  HostMetricsState State = 6;
+  int64 ObservedAtUnixMs = 7; // Last measurement, zero if none.
+  HostHardware Hardware = 8; // Initial snapshot and inventory changes.
+  HostMetricsValues Current = 9;
+  repeated HostMetricsBucket History = 10; // Oldest first.
+  string HostUUID = 11; // Crackstation inventory correlation.
+}
+
+message HostMetricsUpdate {
+  int64 ServerTimeUnixMs = 1;
+  repeated HostMetricsSnapshot Sources = 2;
+  repeated string RemovedSourceIDs = 3;
+}

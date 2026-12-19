@@ -4,7 +4,7 @@
 - `pages/` contains Next.js routes; Markdown docs live in `pages/docs/md`, tutorials under `pages/tutorials`.
 - `components/` hosts reusable UI; `util/` stores loaders such as `Docs` and `Themes`.
 - `public/` serves static assets and the generated `docs.json` consumed by search.
-- `prebuild/` scripts run during `next build` to turn Markdown into JSON payloads.
+- The npm install, development and build scripts run `prebuild/` to generate JSON and recording captions. Calling `next build` directly skips this step.
 - Tailwind config sits in `tailwind.config.js`; shared CSS lives in `styles/`.
 
 ## Build, Test, and Development Commands
@@ -25,4 +25,4 @@ No unit-test runner ships with this project, so treat `npm run lint` and `npm ru
 History favors concise, imperative subjects (e.g., "Update workflows to use go v1.25.x"). Group related changes, reference issues with `#1234`, and avoid drive-by refactors. Pull requests should state purpose, call out UI diffs with screenshots or GIFs, confirm that `npm run lint` and `npm run build` both pass, and note any new content sources. Request a docs reviewer whenever Markdown copy changes.
 
 ## Content Authoring Tips
-Edit or add docs in `pages/docs/md`; keep files flat so the generator exports clean slugs. After content updates, run `npm run build` to refresh `public/docs.json`, then spot-check sidebar headings in `npm run dev`. Tutorials follow the same workflow via `prebuild/generate-tutorials.js`, so align metadata fields to keep search results balanced.
+Keep reference articles flat in `pages/docs/md`. After content updates, run `npm run build` to refresh `public/docs.json`, then spot-check sidebar headings in `npm run dev`. The search page queries reference article content. The tutorials page filters titles separately. Its generator reads the filename and Markdown body from `pages/tutorials/md`.

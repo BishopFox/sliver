@@ -10,3 +10,7 @@ Cryptographic primitives and wrappers used by the implant for secure operations.
 - `implant.go` – Manages implant keypairs, including generation, storage, and rotation helpers.
 - `minisign.go` – Handles Minisign signature verification for bundled artifacts and updates.
 - `tlskeys.go` – Generates and caches TLS key material used by outbound transports.
+
+### Additional source files
+
+- `minisign_raw.go`

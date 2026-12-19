@@ -2,8 +2,10 @@
 
 ## Overview
 
-Generated client RPC message bindings. Defines client-facing request and response protobufs.
+This package defines client-facing messages. The [rpcpb](../rpcpb/) package contains the gRPC stubs.
 
 ## Go Files
 
-- `client.pb.go` *(generated)* – Auto-generated Go types and gRPC stubs for client RPC messages.
+- `capabilities.go` – Defines a capability identifier.
+- `client.pb.go` *(generated)* – Defines the messages and enums from `client.proto`.
+- `hostmetrics.pb.go` *(generated)* – Defines the messages and enums from `hostmetrics.proto`.

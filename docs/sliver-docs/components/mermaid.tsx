@@ -1,5 +1,4 @@
-import { Themes } from "@/util/themes";
-import { useTheme } from "next-themes";
+import { Themes, useDisplayTheme } from "@/util/themes";
 import React from "react";
 
 type MermaidProps = {
@@ -8,8 +7,9 @@ type MermaidProps = {
 };
 
 const Mermaid = ({ diagram, minHeight }: MermaidProps) => {
-  const { theme } = useTheme();
+  const theme = useDisplayTheme();
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const normalizedMinHeight =
     Number.isFinite(minHeight) && minHeight
@@ -46,47 +46,20 @@ const Mermaid = ({ diagram, minHeight }: MermaidProps) => {
           return;
         }
 
-        containerRef.current.innerHTML = svg;
-        bindFunctions?.(containerRef.current);
+        target.innerHTML = svg;
+        bindFunctions?.(target);
 
-        if (normalizedMinHeight) {
-          const svgEl = containerRef.current.querySelector("svg");
-          if (svgEl) {
-            const viewBox = svgEl.getAttribute("viewBox") || "";
-            const parts = viewBox
-              .split(/\s+/)
-              .map((part) => Number.parseFloat(part))
-              .filter((value) => Number.isFinite(value));
-
-            let naturalWidth = 0;
-            let naturalHeight = 0;
-            if (parts.length === 4) {
-              naturalWidth = parts[2] || 0;
-              naturalHeight = parts[3] || 0;
-            }
-
-            if ((naturalWidth <= 0 || naturalHeight <= 0) && svgEl.getBBox) {
-              try {
-                const bounds = svgEl.getBBox();
-                naturalWidth = bounds.width;
-                naturalHeight = bounds.height;
-              } catch {
-                // No-op: leave natural dimensions unset if bbox is unavailable.
-              }
-            }
-
-            if (naturalWidth > 0 && naturalHeight > 0 && naturalHeight < normalizedMinHeight) {
-              const scale = normalizedMinHeight / naturalHeight;
-              const targetWidth = Math.round(naturalWidth * scale);
-              const targetHeight = Math.round(naturalHeight * scale);
-
-              svgEl.setAttribute("width", `${targetWidth}`);
-              svgEl.setAttribute("height", `${targetHeight}`);
-              svgEl.style.width = `${targetWidth}px`;
-              svgEl.style.height = `${targetHeight}px`;
-              svgEl.style.maxWidth = "none";
-            }
+        const svgEl = target.querySelector("svg");
+        if (svgEl) {
+          // Treat minh as a preferred size. The article width takes priority.
+          const { width, height } = svgEl.viewBox.baseVal;
+          if (width > 0 && height > 0) {
+            const scale = Math.max(1, (normalizedMinHeight ?? 0) / height);
+            target.style.setProperty("--diagram-width", `${width}px`);
+            svgEl.style.maxWidth = `${width * scale}px`;
           }
+          svgEl.style.width = "100%";
+          svgEl.style.height = "auto";
         }
 
         setError(null);
@@ -122,16 +95,20 @@ const Mermaid = ({ diagram, minHeight }: MermaidProps) => {
   }
 
   return (
-    <div className="not-prose my-6 overflow-x-auto">
-      <div
-        className="mx-auto flex w-fit min-w-max items-center justify-center"
-        style={normalizedMinHeight ? { minHeight: normalizedMinHeight } : undefined}
-      >
+    <div className="not-prose @container my-6">
+      <div className="overflow-x-auto [&_svg]:mx-auto">
         <div
           ref={containerRef}
-          className="min-w-max [&_svg]:h-auto [&_svg]:max-w-none"
+          className={expanded ? "@max-3xl:min-w-(--diagram-width)" : undefined}
         />
       </div>
+      <button
+        type="button"
+        className="block cursor-pointer py-2 text-sm font-medium text-accent hover:underline @3xl:hidden"
+        onClick={() => setExpanded((value) => !value)}
+      >
+        {expanded ? "Fit to width" : "Enlarge diagram"}
+      </button>
     </div>
   );
 };

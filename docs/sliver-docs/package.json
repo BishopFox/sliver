@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "npm run prebuild && concurrently -k -n prebuild,dev \"npm run prebuild:watch -- --skip-initial\" \"next dev --webpack\"",
-    "build": "npm run prebuild && next build --webpack",
+    "build": "npm run prebuild && next build --turbopack",
     "start": "next start",
     "lint": "eslint .",
     "prebuild": "node ./prebuild/run-prebuild.js",
@@ -13,7 +13,10 @@
     "postinstall": "node ./prebuild/run-prebuild.js"
   },
   "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
     "@fontsource/fira-code": "^5.3.0",
+    "@fontsource/league-gothic": "^5.3.1",
+    "@fontsource/share-tech-mono": "^5.3.1",
     "@fortawesome/fontawesome-svg-core": "^7.3.1",
     "@fortawesome/free-brands-svg-icons": "^7.3.1",
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
@@ -26,8 +29,8 @@
     "asciinema-player": "^3.17.0",
     "fuse.js": "^7.5.0",
     "lunr": "^2.3.9",
-    "mermaid": "^11.17.2",
-    "next": "^16.3.8",
+    "mermaid": "^12.2.0",
+    "next": "^16.4.5",
     "next-themes": "^0.4.6",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
@@ -36,6 +39,7 @@
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/typography": "^0.5.20",
     "@types/lunr": "^2.3.7",
     "@types/node": "^25.9.9",
@@ -51,7 +55,7 @@
     "typescript": "^6.0.3"
   },
   "overrides": {
-    "dompurify": "^3.4.16",
+    "dompurify": "^3.5.1",
     "postcss": "^8.5.28",
     "sharp": "^0.35.5",
     "shell-quote": "^1.12.0",

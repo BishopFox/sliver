@@ -12,4 +12,3 @@ WebAssembly SQLite bridge for embedded database support. Adapts wasm-sqlite bind
 - `migrator.go` – Applies database migrations inside the WASM environment.
 - `sqlite.go` – Wraps the wasm-sqlite engine with Go-friendly APIs.
 - `sqlite_test.go` *(tests)* – Validates core wasm-sqlite functionality.
-- `sqlite_version_test.go` *(tests)* – Ensures sqlite version detection works in WASM builds.

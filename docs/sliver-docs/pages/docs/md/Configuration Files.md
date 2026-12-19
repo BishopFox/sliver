@@ -1,14 +1,15 @@
 ### General Server Configuration
 
-The Sliver server configuration file is located in the `configs` sub-directory of [`SLIVER_ROOT_DIR`](/docs?name=Environment+Variables); by default this is `~/.sliver/configs/server.yaml`.
+The server reads `configs/server.yaml` under [`SLIVER_ROOT_DIR`](/docs?name=Environment+Variables). The default path is `~/.sliver/configs/server.yaml`.
 
-If no configuration file exists, a default YAML configuration is generated and written to disk on startup. If a legacy `server.json` file exists, Sliver reads it, writes `server.yaml`, and renames the old file to `.server.json-old`.
+If `server.yaml` is missing on startup, Sliver looks for a legacy `server.json`. It migrates the settings to YAML and renames the old file to `.server.json-old`. If neither file exists, Sliver writes the default YAML configuration.
 
 AI configuration is stored separately in `configs/ai.yaml`. A legacy inline `ai` block is migrated only when that file does not already exist.
 
 #### Default Server Config
 
 ```yaml
+disable_host_metrics: false
 daemon_mode: false
 daemon:
     host: ""
@@ -45,6 +46,7 @@ cxx: {}
 
 #### Configuration Options
 
+- `disable_host_metrics` - Defaults to `false`. The server samples host CPU, memory, disk and network activity once per second, even without a connected UI. It also accepts metrics from participating workers. The last 15 minutes of samples stay in memory and are lost on restart. Only the local console and operators with full permissions can read them. A value of `true` stops local sampling and remote ingestion after restart.
 - `daemon_mode` - Enable [daemon mode](/docs?name=Daemon+Mode).
 - `daemon` - Options for daemon mode.
   - `host` - Interface to bind the daemon listener to. Empty string means all interfaces.
@@ -52,7 +54,7 @@ cxx: {}
   - `tailscale` - Enable Tailscale for daemon listener setup. When enabled, Sliver does not wrap multiplayer in its own WireGuard layer.
   - `enable_wg` - Wrap multiplayer in WireGuard. If omitted or false, multiplayer is exposed directly over mTLS.
     - The legacy `disable_wg` field from the withdrawn WireGuard-by-default release does not enable WireGuard and is normalized to `enable_wg: false`. Set `enable_wg: true` explicitly to opt in.
-- `logs` - Server logging options.
+- `logs` - Server logging options. Rotation and compression apply to `sliver.log`, `sliver.json`, and `audit.json`. See [Troubleshooting](/docs?name=Troubleshooting) for the separate handling of console recordings.
   - `level` - `logrus` level (`0`-`6`, clamped by Sliver). `4` is `INFO`, `5` is `DEBUG`, `6` is `TRACE`.
   - `grpc_unary_payloads` - Log gRPC unary payloads.
   - `grpc_stream_payloads` - Log gRPC streaming payloads.

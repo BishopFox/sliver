@@ -2,11 +2,11 @@
 
 ## Overview
 
-Generated Protocol Buffer bindings shared between client, server, and implant. Collects common message types for cross-component communication. Key modules cover protobufs.
+The subpackages contain Protocol Buffer schemas and generated Go bindings. The [rpcpb](rpcpb/) package holds the gRPC service definitions and stubs.
 
 ## Go Files
 
-- `protobufs.go` – Registers all embedded proto descriptors for runtime reflection and versioning.
+- `protobufs.go` – Exposes the embedded files from `commonpb/`, `sliverpb/`, and `dnspb/` through `FS`.
 
 ## Sub-packages
 

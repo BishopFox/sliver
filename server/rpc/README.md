@@ -50,3 +50,16 @@ RPC server implementations and wiring. Boots gRPC servers, registers services, a
 - `rpc-website.go` – Serves website management RPC functions.
 - `rpc-wg.go` – Manages WireGuard configuration via RPC.
 - `rpc.go` – Boots the RPC server and registers all service handlers.
+
+### Additional source files
+
+- `crack-file-sync.go`
+- `crack-file-sync_windows.go`
+- `crack-keyspace.go`
+- `crack-queue.go`
+- `rpc-ai-events.go`
+- `rpc-ai.go`
+- `rpc-crack-top.go`
+- `rpc-crack.go`
+- `rpc-execute-children.go`
+- `rpc-hostmetrics.go`

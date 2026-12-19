@@ -40,6 +40,7 @@ import (
 	"github.com/bishopfox/sliver/server/db/models"
 	"github.com/bishopfox/sliver/server/encoders"
 	"github.com/bishopfox/sliver/server/generate"
+	"github.com/bishopfox/sliver/server/hostmetrics"
 	"github.com/bishopfox/sliver/server/log"
 	"github.com/bishopfox/sliver/util"
 	"github.com/bishopfox/sliver/util/encoders/traffic"
@@ -604,6 +605,18 @@ func (rpc *Server) BuilderRegister(req *clientpb.Builder, stream rpcpb.SliverRPC
 	}
 	registered = true
 	rpcEventsLog.Infof("Builder %s (%s) connected", req.Name, req.OperatorName)
+
+	metrics, header := rpc.registerMetrics(stream.Context(), hostmetrics.Source{
+		Kind: clientpb.HostMetricsKind_BUILDER, Owner: req.OperatorName,
+		Name: req.Name, GOOS: req.GOOS, GOARCH: req.GOARCH,
+	})
+	defer metrics.Close()
+	if header != nil {
+		if err := stream.SendHeader(header); err != nil {
+			return rpcError(err)
+		}
+	}
+
 	if err := stream.Send(&clientpb.Event{EventType: "builder-ready"}); err != nil {
 		return rpcError(err)
 	}

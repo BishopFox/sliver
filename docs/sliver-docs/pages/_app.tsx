@@ -1,5 +1,12 @@
 import Navbar from "@/components/navbar";
 import "@/styles/globals.css";
+import "@fontsource/barlow-condensed/latin-700.css";
+import "@fontsource/share-tech-mono/latin-400.css";
+import "@fontsource/league-gothic/latin-400.css";
+import "@/components/evangelion/styles/index.css";
+import "@/styles/eva.css";
+import { EvaShell } from "@/components/evangelion/shell";
+import { useEvaMode } from "@/util/eva-mode";
 import { Docs } from "@/util/docs";
 import { PREBUILD_VERSION } from "@/util/__generated__/prebuild-version";
 import { Tutorials } from "@/util/tutorials";
@@ -21,6 +28,7 @@ import React from "react";
 
 export default function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
+  const eva = useEvaMode();
 
   const navigate = React.useCallback(
     (path: string) => {
@@ -106,6 +114,7 @@ export default function App({ Component, pageProps }: AppProps) {
   return (
     <NextThemesProvider
       attribute="class"
+      forcedTheme={eva ? Themes.DARK : undefined}
       defaultTheme={Themes.DARK}
       enableSystem={false}
       storageKey="theme"
@@ -114,7 +123,7 @@ export default function App({ Component, pageProps }: AppProps) {
         <HydrationBoundary state={pageProps.dehydratedState}>
           <RouterProvider navigate={navigate}>
             <SearchContext.Provider value={search}>
-              <div className="flex min-h-dvh flex-col">
+              <EvaShell enabled={eva} className="flex min-h-dvh flex-col">
                 <Navbar />
                 <main className="sliver-page-content flex-1">
                   <Component {...pageProps} />
@@ -153,7 +162,7 @@ export default function App({ Component, pageProps }: AppProps) {
                     </div>
                   </div>
                 </footer>
-              </div>
+              </EvaShell>
             </SearchContext.Provider>
           </RouterProvider>
         </HydrationBoundary>

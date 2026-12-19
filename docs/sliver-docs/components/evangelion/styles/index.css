@@ -1,0 +1,138 @@
+/* EVA-UI · Original theme, button · see ../LICENSE */
+
+.eu-shell ::selection {
+  background-color: var(--eu-accent);
+  color: var(--eu-accent-ink);
+  text-shadow: none;
+}
+
+.eva-root {
+  min-height: 100dvh;
+  width: 100%;
+  background: #060405;
+  color: #f4e8dc;
+  font-family: var(--eva-telop), "Barlow Condensed", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.eu-shell {
+  --eu-bg: #060405;
+  --eu-surface: #0b0607;
+  --eu-surface-2: #12090a;
+  --eu-accent: #f08724;
+  --eu-accent-ink: #060405;
+  --eu-border: rgba(240, 135, 36, 0.5);
+  --eu-border-soft: rgba(240, 135, 36, 0.24);
+  --eu-ink: #f4e8dc;
+  --eu-muted: rgba(244, 232, 220, 0.62);
+  --eu-mint: #5ee39b;
+  --eu-alert: #e31c18;
+  --eu-alert-lift: #4a0700;
+  --eu-blue: #4c96ff;
+  --eu-glow: 0 0 12px rgba(240, 135, 36, 0.42);
+  --eu-alert-glow: 0 0 14px rgba(227, 28, 24, 0.55);
+  --eu-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --eu-beat: 500ms;
+
+  min-height: 100dvh;
+  background: var(--eu-bg);
+  color: var(--eu-ink);
+  display: flex;
+  flex-direction: column;
+}
+
+.eu-shell[data-halation="off"] {
+  --eu-glow: none;
+  --eu-alert-glow: none;
+}
+
+/* Button */
+:where(.eu-shell) .eu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 2px solid var(--eu-accent);
+  background: var(--eu-surface);
+  color: var(--eu-accent);
+  font: 700 13px/1 var(--eva-telop), sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 100ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+:where(.eu-shell) .eu-btn[data-variant="primary"] { background: var(--eu-accent); color: var(--eu-accent-ink); box-shadow: var(--eu-glow); }
+:where(.eu-shell) .eu-btn:disabled { opacity: 0.36; cursor: not-allowed; }
+@media (prefers-reduced-motion: no-preference) {
+  :where(.eu-shell) .eu-btn:not(:disabled):active { transform: scale(0.97); }
+}
+
+/* Fine-pointer hover states + Focus visible */
+@media (hover: hover) and (pointer: fine) {
+  :where(.eu-shell) .eu-btn:not(:disabled):hover { filter: brightness(1.12); }
+}
+
+.eu-shell button:focus-visible,
+.eu-shell a:focus-visible,
+.eu-shell input:focus-visible,
+.eu-shell textarea:focus-visible,
+.eu-shell [tabindex="0"]:focus-visible {
+  outline: 2px solid var(--eu-ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.eu-shell) .eu-btn { transition: none; }
+}
+
+/* EvaStatusPlate */
+:where(.eu-shell) .eu-sync-part {
+  --sy-muted: rgba(244, 232, 220, 0.58);
+  --sy-drift: #f08724;
+  --sy-out: #e31c18;
+  --sy-out-ink: #3a0603;
+  --sy-mint: #5ee39b;
+  --sy-label: var(--eva-telop), "Barlow Condensed", sans-serif;
+  --sy-jp: var(--eva-mincho), serif;
+}
+:where(.eu-shell) .eu-sync-part { font-family: var(--sy-label); }
+:where(.eu-shell) .eu-sync-plate {
+  display: inline-block;
+  padding: 5px 10px 4px;
+  border: 2px solid currentColor;
+  font: 700 15px/1 var(--sy-label);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+:where(.eu-shell) .eu-sync-plate i { margin-left: 6px; font: 800 13px/1 var(--sy-jp); font-style: normal; }
+:where(.eu-shell) .eu-sync-plate[data-tone="neutral"] { color: var(--sy-muted); }
+:where(.eu-shell) .eu-sync-plate[data-tone="ok"] { color: var(--sy-mint); }
+:where(.eu-shell) .eu-sync-plate[data-tone="warn"] { color: var(--sy-drift); }
+:where(.eu-shell) .eu-sync-plate[data-tone="alert"] { color: var(--sy-out-ink); background: var(--sy-out); border-color: var(--sy-out); }
+
+/* Bare EvaHexField and EvaWaveform plots */
+:where(.eu-shell) :is(.eu-atf, .eu-wf) {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+:where(.eu-shell) :is(.eu-atf-stage, .eu-wf-plot) {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+:where(.eu-shell) .eu-atf-stage { cursor: crosshair; }
+:where(.eu-shell) :is(.eu-atf-canvas, .eu-wf-canvas) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}

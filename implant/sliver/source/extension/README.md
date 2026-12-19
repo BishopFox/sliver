@@ -9,6 +9,7 @@ Extension host runtime allowing implants to load optional capabilities. Manages 
 - `extension.go` – Thread-safe native extension registry and single-flight loading lifecycle.
 - `extension_darwin.go` – macOS constructor for the shared Reflektor-backed Unix loader.
 - `extension_linux.go` – Linux constructor for the shared Reflektor-backed Unix loader.
+- `extension_linux_unsupported.go` – Linux fallback for unsupported architectures.
 - `extension_unix.go` – CGO-free macOS/Linux loading, export invocation, and callback bridge.
 - `extension_windows.go` – Windows-specific Reflektor integration for loading and invoking extensions.
 - `memfs.go` – Implements the writable in-memory filesystem backing extension assets and the unchanged host filesystem pass-through.

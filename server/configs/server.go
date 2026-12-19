@@ -222,6 +222,9 @@ type HttpDefaultConfig struct {
 
 // ServerConfig - Server config
 type ServerConfig struct {
+	// DisableHostMetrics stops both local sampling and remote reporting.
+	DisableHostMetrics bool `json:"disable_host_metrics" yaml:"disable_host_metrics"`
+
 	DaemonMode    bool                 `json:"daemon_mode" yaml:"daemon_mode"`
 	DaemonConfig  *DaemonConfig        `json:"daemon" yaml:"daemon"`
 	Logs          *LogConfig           `json:"logs" yaml:"logs"`

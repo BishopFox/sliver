@@ -45,10 +45,10 @@ import (
 	"github.com/bishopfox/sliver/server/core"
 	"github.com/bishopfox/sliver/server/db"
 	"github.com/bishopfox/sliver/server/db/models"
+	"github.com/bishopfox/sliver/server/hostmetrics"
 	"github.com/bishopfox/sliver/server/log"
 	"github.com/klauspost/compress/zstd"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"gorm.io/gorm"
@@ -737,7 +737,12 @@ func (rpc *Server) CrackstationRegister(req *clientpb.Crackstation, stream rpcpb
 			crackRPCLog.Warnf("Failed to requeue tasks for disconnected crackstation %s: %s", req.HostUUID, err)
 		}
 	}()
-	if err := stream.SendHeader(metadata.MD{}); err != nil {
+	metrics, header := rpc.registerMetrics(stream.Context(), hostmetrics.Source{
+		Kind: clientpb.HostMetricsKind_CRACKSTATION, Owner: req.OperatorName, HostUUID: req.HostUUID,
+		Name: req.Name, GOOS: req.GOOS, GOARCH: req.GOARCH,
+	})
+	defer metrics.Close()
+	if err := stream.SendHeader(header); err != nil {
 		return rpcError(err)
 	}
 

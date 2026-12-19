@@ -8,6 +8,8 @@ const nextConfig = {
   },
   experimental: {
     scrollRestoration: true,
+    // Keep the runtime in external scripts. The static CSP blocks inline route bootstraps.
+    turbopackSharedRuntime: false,
   },
 };
 

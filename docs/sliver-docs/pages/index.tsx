@@ -1,29 +1,47 @@
-import AsciinemaPlayer from "@/components/asciinema";
+import AsciinemaPlayer, {
+  consolePreview,
+} from "@/components/asciinema";
 import { SliversIcon } from "@/components/icons/slivers";
 import TutorialCard from "@/components/tutorial-card";
+import { useEvaMode } from "@/util/eva-mode";
 import {
   faArrowUpRightFromSquare,
   faDownload,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Button, Card, buttonVariants } from "@heroui/react";
+import dynamic from "next/dynamic";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
 
+const EvaHome = dynamic(() => import("@/components/eva/home"));
+
 export default function Home() {
+  const eva = useEvaMode();
   const router = useRouter();
+  const head = (
+    <Head>
+      <title>Sliver C2 Documentation</title>
+      <meta
+        name="description"
+        content="Documentation, tutorials, and community resources for the Sliver command and control framework."
+      />
+    </Head>
+  );
+
+  if (eva) {
+    return (
+      <>
+        {head}
+        <EvaHome />
+      </>
+    );
+  }
 
   return (
     <>
-      <Head>
-        <title>Sliver C2 Documentation</title>
-        <meta
-          name="description"
-          content="Documentation, tutorials, and community resources for the Sliver command and control framework."
-        />
-      </Head>
-
+      {head}
       <div className="relative overflow-hidden">
         <div className="sliver-grid-surface pointer-events-none absolute inset-x-0 top-0 h-[34rem] opacity-55" />
 
@@ -44,9 +62,6 @@ export default function Home() {
                       <p className="truncate text-xs font-semibold">
                         Sliver operator console
                       </p>
-                      <p className="truncate text-[11px] text-white/60">
-                        Interactive command tour
-                      </p>
                     </div>
                   </Link>
                 </div>
@@ -54,7 +69,7 @@ export default function Home() {
                 <div className="sliver-terminal-frame min-h-[20rem] flex-1 overflow-x-auto bg-[#111315] sm:min-h-[24rem]">
                   <AsciinemaPlayer
                     className="sliver-asciinema-bottom-aligned h-full w-full sm:min-w-[35rem]"
-                    src="/asciinema/intro.cast"
+                    src={consolePreview}
                     fit="width"
                     hideControls
                     rows="18"

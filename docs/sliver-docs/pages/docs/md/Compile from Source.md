@@ -16,7 +16,7 @@ $ git clone https://github.com/BishopFox/sliver.git
 $ cd sliver
 ```
 
-**IMPORTANT:** The Sliver Makefile requires version information from the git repository, so you must `git clone` the repository. Using GitHub's "download zip" feature may omit the `.git` directory and result in broken builds.
+The client reads version and revision information from Go build metadata. A source archive can omit Git history, so the version may appear as `devel` and the commit may be unavailable. The Unix Makefile checks for the Git executable separately.
 
 By default `make` will build whatever platform you're currently running on:
 
@@ -66,9 +66,9 @@ For a native Windows build, install Go, Git, and GNU Make, then run `make window
 
 If you want to modify any of the `.proto` files you'll need to set up a few additional tools to regenerate the `.pb.go` files.
 
-The checked-in bindings record these tool versions:
+The generated headers under `protobuf/` record the following versions. Check the header of each file when comparing generated output.
 
-- `protoc` v7.36.2 (as reported in the generated headers)
+- `protoc` v7.37.0 for `hostmetrics.pb.go`, `services.pb.go`, and `services_grpc.pb.go`, and v7.36.2 for the other four bindings
 - `protoc-gen-go` v1.36.11
 - `protoc-gen-go-grpc` v1.6.1
 

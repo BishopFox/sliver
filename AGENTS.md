@@ -1,7 +1,7 @@
 # Repository Guidelines
 
 ## Build, Test, and Development Commands
-- `make` builds server + client using vendored modules and runs `go-assets.sh`.
+- `make` builds the server and client using vendored modules. The asset preparation step uses the Go utility in `util/cmd/assets`.
 - `make client` builds a CGO-free client; `make debug` keeps symbols.
 - `make pb` regenerates protobuf stubs from `protobuf/`.
 - `./go-tests.sh` runs the Go test suite, this is the only way you should run unit tests.
