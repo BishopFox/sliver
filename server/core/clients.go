@@ -19,6 +19,7 @@ package core
 */
 
 import (
+	"slices"
 	"sync"
 
 	consts "github.com/bishopfox/sliver/client/constants"
@@ -28,8 +29,9 @@ import (
 var (
 	// Clients - Manages client active
 	Clients = &clients{
-		active: map[int]*Client{},
-		mutex:  &sync.Mutex{},
+		active:         map[int]*Client{},
+		activeSessions: map[string]string{},
+		mutex:          &sync.Mutex{},
 	}
 
 	clientID = 0
@@ -51,8 +53,9 @@ func (c *Client) ToProtobuf() *clientpb.Client {
 
 // clients - Manage active clients
 type clients struct {
-	mutex  *sync.Mutex
-	active map[int]*Client
+	mutex          *sync.Mutex
+	active         map[int]*Client
+	activeSessions map[string]string
 }
 
 // AddClient - Add a client struct atomically
@@ -83,10 +86,70 @@ func (cc *clients) Remove(clientID int) {
 	defer cc.mutex.Unlock()
 	client := cc.active[clientID]
 	delete(cc.active, clientID)
+	if client != nil && client.Operator != nil && client.Operator.Name != "" {
+		stillConnected := false
+		for _, remaining := range cc.active {
+			if remaining != nil && remaining.Operator != nil && remaining.Operator.Name == client.Operator.Name {
+				stillConnected = true
+				break
+			}
+		}
+		if !stillConnected {
+			delete(cc.activeSessions, client.Operator.Name)
+		}
+	}
 	EventBroker.Publish(Event{
 		EventType: consts.LeftEvent,
 		Client:    client,
 	})
+}
+
+// SetActiveSession records or clears the session currently used by an operator.
+func (cc *clients) SetActiveSession(operatorName, sessionID string) {
+	if operatorName == "" {
+		return
+	}
+	cc.mutex.Lock()
+	defer cc.mutex.Unlock()
+	if cc.activeSessions == nil {
+		cc.activeSessions = map[string]string{}
+	}
+	if sessionID == "" {
+		delete(cc.activeSessions, operatorName)
+		return
+	}
+	cc.activeSessions[operatorName] = sessionID
+}
+
+// ClearActiveSession removes any operator active-session association for sessionID.
+func (cc *clients) ClearActiveSession(sessionID string) {
+	if sessionID == "" {
+		return
+	}
+	cc.mutex.Lock()
+	defer cc.mutex.Unlock()
+	for operatorName, activeID := range cc.activeSessions {
+		if activeID == sessionID {
+			delete(cc.activeSessions, operatorName)
+		}
+	}
+}
+
+// ActiveSessionOperators returns the sorted list of operator names currently using sessionID.
+func (cc *clients) ActiveSessionOperators(sessionID string) []string {
+	if sessionID == "" {
+		return nil
+	}
+	cc.mutex.Lock()
+	defer cc.mutex.Unlock()
+	var operators []string
+	for operatorName, activeID := range cc.activeSessions {
+		if activeID == sessionID {
+			operators = append(operators, operatorName)
+		}
+	}
+	slices.Sort(operators)
+	return operators
 }
 
 // nextClientID - Get a client ID
