@@ -161,7 +161,7 @@ func (p *NetConnPivotClient) serverKeyExchange() error {
 	// a different read deadline here as this has to go round trip to the server if the
 	// upstream implant uses a slow protocol it may take a while to go there and back again
 	p.conn.SetReadDeadline(time.Now().Add(5 * time.Minute))
-	serverKeyExRespEnvelope, err := p.ReadEnvelope()
+	serverKeyExRespEnvelope, err := p.readEnvelope(true)
 	p.conn.SetReadDeadline(time.Time{})
 	if err != nil {
 		return err
@@ -343,6 +343,10 @@ func (p *NetConnPivotClient) WriteEnvelope(envelope *pb.Envelope) error {
 
 // ReadEnvelope - Read a complete envelope
 func (p *NetConnPivotClient) ReadEnvelope() (*pb.Envelope, error) {
+	return p.readEnvelope(false)
+}
+
+func (p *NetConnPivotClient) readEnvelope(bootstrap bool) (*pb.Envelope, error) {
 	data, err := p.read()
 	if err != nil {
 		// {{if .Config.Debug}}
@@ -397,7 +401,12 @@ func (p *NetConnPivotClient) ReadEnvelope() (*pb.Envelope, error) {
 		return incomingEnvelope, nil
 	}
 
-	plaintext, err := p.serverCipherCtx.Decrypt(peerEnvelope.Data)
+	var plaintext []byte
+	if bootstrap {
+		plaintext, err = p.serverCipherCtx.DecryptBootstrap(peerEnvelope.Data)
+	} else {
+		plaintext, err = p.serverCipherCtx.Decrypt(peerEnvelope.Data)
+	}
 	if err != nil {
 		// {{if .Config.Debug}}
 		log.Printf("[pivot] Server decryption error: %s", err)

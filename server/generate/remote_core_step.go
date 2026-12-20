@@ -38,6 +38,9 @@ func CompilePreparedSliverCore(ctx context.Context, plan buildplan.Plan, prepare
 		step.Output.Target != plan.Request.Target || build.Name == "" || plan.Request.Name != build.Name {
 		return buildcore.Result{}, errors.New("prepared Sliver target or name differs from assigned core")
 	}
+	if err := validateEnvelopeSigningMaterial(build); err != nil {
+		return buildcore.Result{}, fmt.Errorf("invalid prepared Sliver signature material: %w", err)
+	}
 	adapter := SliverCoreAdapter{}
 	if err := adapter.Normalize(config); err != nil {
 		return buildcore.Result{}, err

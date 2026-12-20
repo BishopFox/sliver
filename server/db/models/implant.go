@@ -55,14 +55,19 @@ type ImplantBuild struct {
 	ImplantConfigID UUID
 
 	// Key exchange and implant identity
-	PeerPublicKey           string
-	PeerPublicKeyDigest     string
-	PeerPrivateKey          string
-	PeerPublicKeySignature  string
-	HybridServerPublicKey   string
-	KeyExchangeAuthSecret   string
-	EnvelopeSigningSeed     string
-	MinisignServerPublicKey string
+	PeerPublicKey            string
+	PeerPublicKeyDigest      string
+	PeerPrivateKey           string
+	PeerPublicKeySignature   string
+	HybridServerPublicKey    string
+	KeyExchangeAuthSecret    string
+	EnvelopeSigningSeed      string
+	EnvelopePQSigningSeed    string
+	EnvelopeSigningPublicKey string
+	EnvelopeSigningKeyID     string `gorm:"index"`
+	EnvelopeServerPublicKey  string
+	EnvelopeSignatureSuite   uint32
+	MinisignServerPublicKey  string
 
 	// MTLS
 	MtlsCACert string
@@ -86,28 +91,33 @@ func (ib *ImplantBuild) BeforeCreate(tx *gorm.DB) (err error) {
 // Convert ImplantBuild To Protobuf
 func (ib *ImplantBuild) ToProtobuf() *clientpb.ImplantBuild {
 	build := clientpb.ImplantBuild{
-		ID:                      ib.ID.String(),
-		Name:                    ib.Name,
-		MD5:                     ib.MD5,
-		SHA1:                    ib.SHA1,
-		SHA256:                  ib.SHA256,
-		Burned:                  ib.Burned,
-		ImplantID:               ib.ImplantID,
-		ImplantConfigID:         ib.ImplantConfigID.String(),
-		HybridServerPublicKey:   ib.HybridServerPublicKey,
-		PeerPublicKey:           ib.PeerPublicKey,
-		PeerPrivateKey:          ib.PeerPrivateKey,
-		KeyExchangeAuthSecret:   ib.KeyExchangeAuthSecret,
-		EnvelopeSigningSeed:     ib.EnvelopeSigningSeed,
-		MinisignServerPublicKey: ib.MinisignServerPublicKey,
-		PeerPublicKeySignature:  ib.PeerPublicKeySignature,
-		PeerPublicKeyDigest:     ib.PeerPublicKeyDigest,
-		MtlsCACert:              ib.MtlsCACert,
-		MtlsCert:                ib.MtlsCert,
-		MtlsKey:                 ib.MtlsKey,
-		WGImplantPrivKey:        ib.WGImplantPrivKey,
-		WGServerPubKey:          ib.WGServerPubKey,
-		Stage:                   ib.Stage,
+		ID:                       ib.ID.String(),
+		Name:                     ib.Name,
+		MD5:                      ib.MD5,
+		SHA1:                     ib.SHA1,
+		SHA256:                   ib.SHA256,
+		Burned:                   ib.Burned,
+		ImplantID:                ib.ImplantID,
+		ImplantConfigID:          ib.ImplantConfigID.String(),
+		HybridServerPublicKey:    ib.HybridServerPublicKey,
+		PeerPublicKey:            ib.PeerPublicKey,
+		PeerPrivateKey:           ib.PeerPrivateKey,
+		KeyExchangeAuthSecret:    ib.KeyExchangeAuthSecret,
+		EnvelopeSigningSeed:      ib.EnvelopeSigningSeed,
+		EnvelopePQSigningSeed:    ib.EnvelopePQSigningSeed,
+		EnvelopeSigningPublicKey: ib.EnvelopeSigningPublicKey,
+		EnvelopeSigningKeyID:     ib.EnvelopeSigningKeyID,
+		EnvelopeServerPublicKey:  ib.EnvelopeServerPublicKey,
+		EnvelopeSignatureSuite:   ib.EnvelopeSignatureSuite,
+		MinisignServerPublicKey:  ib.MinisignServerPublicKey,
+		PeerPublicKeySignature:   ib.PeerPublicKeySignature,
+		PeerPublicKeyDigest:      ib.PeerPublicKeyDigest,
+		MtlsCACert:               ib.MtlsCACert,
+		MtlsCert:                 ib.MtlsCert,
+		MtlsKey:                  ib.MtlsKey,
+		WGImplantPrivKey:         ib.WGImplantPrivKey,
+		WGServerPubKey:           ib.WGServerPubKey,
+		Stage:                    ib.Stage,
 	}
 	return &build
 }
@@ -128,14 +138,19 @@ func ImplantBuildFromProtobuf(ib *clientpb.ImplantBuild) *ImplantBuild {
 		MtlsCert:        ib.MtlsCert,
 		MtlsKey:         ib.MtlsKey,
 
-		HybridServerPublicKey:   ib.HybridServerPublicKey,
-		PeerPublicKey:           ib.PeerPublicKey,
-		PeerPrivateKey:          ib.PeerPrivateKey,
-		KeyExchangeAuthSecret:   ib.KeyExchangeAuthSecret,
-		EnvelopeSigningSeed:     ib.EnvelopeSigningSeed,
-		PeerPublicKeySignature:  ib.PeerPublicKeySignature,
-		MinisignServerPublicKey: ib.MinisignServerPublicKey,
-		PeerPublicKeyDigest:     ib.PeerPublicKeyDigest,
+		HybridServerPublicKey:    ib.HybridServerPublicKey,
+		PeerPublicKey:            ib.PeerPublicKey,
+		PeerPrivateKey:           ib.PeerPrivateKey,
+		KeyExchangeAuthSecret:    ib.KeyExchangeAuthSecret,
+		EnvelopeSigningSeed:      ib.EnvelopeSigningSeed,
+		EnvelopePQSigningSeed:    ib.EnvelopePQSigningSeed,
+		EnvelopeSigningPublicKey: ib.EnvelopeSigningPublicKey,
+		EnvelopeSigningKeyID:     ib.EnvelopeSigningKeyID,
+		EnvelopeServerPublicKey:  ib.EnvelopeServerPublicKey,
+		EnvelopeSignatureSuite:   ib.EnvelopeSignatureSuite,
+		PeerPublicKeySignature:   ib.PeerPublicKeySignature,
+		MinisignServerPublicKey:  ib.MinisignServerPublicKey,
+		PeerPublicKeyDigest:      ib.PeerPublicKeyDigest,
 
 		WGImplantPrivKey: ib.WGImplantPrivKey,
 		WGServerPubKey:   ib.WGServerPubKey,

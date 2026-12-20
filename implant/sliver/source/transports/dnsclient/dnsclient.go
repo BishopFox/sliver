@@ -71,6 +71,7 @@ const (
 	sessionIDBitMask = 0x00ffffff // Bitwise mask to get the dns session ID
 	metricsMaxSize   = 8
 	queueBufSize     = 1024
+	maxBootstrapSize = 16 * 1024
 )
 
 var (
@@ -324,14 +325,27 @@ func (s *SliverDNSClient) SessionInit() error {
 			initErr = ErrEmptyResponse
 			continue
 		}
-		data, err := s.cipherCtx.Decrypt(respData)
+		bootstrap, msgID, err := s.readBootstrap(resolver, respData)
 		if err != nil {
 			initErr = err
 			continue
 		}
-		if binary.LittleEndian.Uint32(data)&sessionIDBitMask != s.dnsSessionID {
+		data, err := s.cipherCtx.DecryptBootstrap(bootstrap)
+		if err != nil {
+			initErr = err
+			continue
+		}
+		if len(data) != 4 || binary.LittleEndian.Uint32(data) != s.dnsSessionID {
 			initErr = errInvalidDNSSessionID
 			continue
+		}
+		// A lost CLEAR is harmless: the server also retires bootstrap state on
+		// the first authenticated envelope. Resolver methods retry the query.
+		clearMsg, err := s.clearMsg(msgID)
+		if err == nil {
+			if domain, err := s.joinSubdataToParent(clearMsg); err == nil {
+				_, _, _ = resolver.A(domain)
+			}
 		}
 		initErr = nil
 		break
@@ -424,6 +438,65 @@ func (s *SliverDNSClient) sendInit(resolver DNSResolver, encoder encoders.Encode
 		return nil, ErrInvalidResponse
 	}
 	return resp, nil
+}
+
+// readBootstrap fetches the signed INIT response through the ordinary data
+// chunk protocol before the parallel resolver workers have started.
+func (s *SliverDNSClient) readBootstrap(resolver DNSResolver, manifestData []byte) ([]byte, uint32, error) {
+	if len(manifestData) == 0 || len(manifestData) > 64 {
+		return nil, 0, ErrInvalidResponse
+	}
+	manifest := &dnspb.DNSMessage{}
+	if err := proto.Unmarshal(manifestData, manifest); err != nil {
+		return nil, 0, err
+	}
+	if manifest.Type != dnspb.DNSMessageType_MANIFEST || manifest.Size == 0 || manifest.Size > maxBootstrapSize ||
+		manifest.ID&sessionIDBitMask != s.dnsSessionID || manifest.Start != 0 || manifest.Stop != 0 || len(manifest.Data) != 0 {
+		return nil, 0, ErrInvalidResponse
+	}
+	chunkSize := uint32(182)
+	if s.noTXT {
+		chunkSize = 192
+	}
+	result := make([]byte, manifest.Size)
+	for start := uint32(0); start < manifest.Size; start += chunkSize {
+		stop := min(start+chunkSize, manifest.Size)
+		request, err := proto.Marshal(&dnspb.DNSMessage{
+			Type: dnspb.DNSMessageType_DATA_TO_IMPLANT, ID: manifest.ID, Start: start, Stop: stop,
+		})
+		if err != nil {
+			return nil, 0, err
+		}
+		encoded, err := s.base32.Encode(request)
+		if err != nil {
+			return nil, 0, err
+		}
+		domain, err := s.joinSubdataToParent(string(encoded))
+		if err != nil {
+			return nil, 0, err
+		}
+		var data []byte
+		if s.noTXT {
+			data, _, err = resolver.AAAA(domain)
+		} else {
+			data, _, err = resolver.TXT(domain)
+		}
+		if err != nil {
+			return nil, 0, err
+		}
+		if len(data) == 0 || len(data) > int(chunkSize)+16 {
+			return nil, 0, ErrInvalidResponse
+		}
+		chunk := &dnspb.DNSMessage{}
+		if err := proto.Unmarshal(data, chunk); err != nil {
+			return nil, 0, err
+		}
+		if chunk.Start != start || len(chunk.Data) != int(stop-start) {
+			return nil, 0, ErrInvalidResponse
+		}
+		copy(result[start:stop], chunk.Data)
+	}
+	return result, manifest.ID, nil
 }
 
 // WriteEnvelope - Send an envelope to the server

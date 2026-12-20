@@ -329,7 +329,7 @@ func serverKeyExchange(implantConn *core.ImplantConnection, peerEnvelope *sliver
 			SessionKey: uuidBytes(pivotSessionUUID), // Re-use the bytes field
 		}),
 	})
-	ciphertext, err := pivotSession.CipherCtx.Encrypt(keyExRespEnvelope)
+	ciphertext, err := pivotSession.CipherCtx.EncryptBootstrap(keyExRespEnvelope)
 	if err != nil {
 		pivotLog.Warn("Failed to encrypt pivot server key exchange response")
 		return nil

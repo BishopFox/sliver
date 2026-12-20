@@ -10,16 +10,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bishopfox/sliver/implant/sliver/source/cryptography"
+	"github.com/bishopfox/sliver/implant/sliver/source/cryptography/signatures"
 )
 
-func rawSigStub() []byte {
-	return make([]byte, cryptography.RawSigSize)
-}
-
-func lengthPrefix(n uint32) []byte {
-	b := make([]byte, 4)
-	binary.LittleEndian.PutUint32(b, n)
+func envelopeHeader(n uint32) []byte {
+	b := make([]byte, signatures.HeaderSize)
+	copy(b[:4], "SLV2")
+	b[4], b[5], b[6], b[7] = signatures.Version, signatures.SuiteEd25519MLDSA65, signatures.RoleServer, signatures.PurposeEnvelope
+	binary.LittleEndian.PutUint32(b[40:44], n)
 	return b
 }
 
@@ -45,8 +43,7 @@ func TestReadEnvelopeRejectsOversizedFrame(t *testing.T) {
 	defer func() { _ = server.Close() }()
 
 	go func() {
-		_, _ = client.Write(rawSigStub())
-		_, _ = client.Write(lengthPrefix(uint32(maxEnvelopeLength) + 1))
+		_, _ = client.Write(envelopeHeader(uint32(maxEnvelopeLength) + 1))
 	}()
 
 	err := readEnvelopeWithTimeout(t, server)
@@ -61,8 +58,7 @@ func TestReadEnvelopeRejectsZeroLength(t *testing.T) {
 	defer func() { _ = server.Close() }()
 
 	go func() {
-		_, _ = client.Write(rawSigStub())
-		_, _ = client.Write(lengthPrefix(0))
+		_, _ = client.Write(envelopeHeader(0))
 	}()
 
 	err := readEnvelopeWithTimeout(t, server)

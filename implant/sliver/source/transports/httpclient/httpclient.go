@@ -415,7 +415,7 @@ func (s *SliverHTTPClient) establishSessionID(sessionInit []byte) error {
 		// {{end}}
 		return err
 	}
-	sessionID, err := s.SessionCtx.Decrypt(data)
+	sessionID, err := s.SessionCtx.DecryptBootstrap(data)
 	if err != nil {
 		// {{if .Config.Debug}}
 		log.Printf("[http] response decrypt failure: %s", err)

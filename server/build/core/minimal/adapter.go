@@ -5,7 +5,6 @@ package minimal
 import (
 	"bytes"
 	"context"
-	"crypto/ed25519"
 	"crypto/hpke"
 	"crypto/sha256"
 	"embed"
@@ -24,6 +23,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bishopfox/sliver/implant/sliver/source/cryptography/signatures"
 	"github.com/bishopfox/sliver/implant/zerg"
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/server/assets"
@@ -35,8 +35,6 @@ import (
 	"github.com/bishopfox/sliver/server/cryptography"
 	"github.com/bishopfox/sliver/server/generate"
 	"github.com/bishopfox/sliver/server/gogo"
-	"github.com/bishopfox/sliver/util/minisign"
-	"golang.org/x/crypto/blake2b"
 )
 
 const (
@@ -58,26 +56,29 @@ type Adapter struct {
 }
 
 type material struct {
-	Name                    string `json:"name"`
-	Mode                    string `json:"mode"`
-	Endpoint                string `json:"endpoint"`
-	ReconnectSeconds        uint64 `json:"reconnectSeconds"`
-	BeaconIntervalSeconds   uint64 `json:"beaconIntervalSeconds"`
-	BeaconJitterSeconds     uint64 `json:"beaconJitterSeconds"`
-	TargetOS                string `json:"targetOS"`
-	TargetArch              string `json:"targetArch"`
-	PeerPrivateKey          string `json:"peerPrivateKey"`
-	PeerSigningKeyID        string `json:"peerSigningKeyID"`
-	PeerPublicKey           string `json:"peerPublicKey"`
-	PeerPublicKeyDigest     string `json:"peerPublicKeyDigest"`
-	PeerPublicKeySignature  string `json:"peerPublicKeySignature"`
-	HybridServerPublicKey   string `json:"hybridServerPublicKey"`
-	KeyExchangeAuthSecret   string `json:"keyExchangeAuthSecret"`
-	EnvelopeSigningSeed     string `json:"envelopeSigningSeed"`
-	MinisignServerPublicKey string `json:"minisignServerPublicKey"`
-	MtlsCACert              string `json:"mtlsCACert"`
-	MtlsCert                string `json:"mtlsCert"`
-	MtlsKey                 string `json:"mtlsKey"`
+	Name                     string `json:"name"`
+	Mode                     string `json:"mode"`
+	Endpoint                 string `json:"endpoint"`
+	ReconnectSeconds         uint64 `json:"reconnectSeconds"`
+	BeaconIntervalSeconds    uint64 `json:"beaconIntervalSeconds"`
+	BeaconJitterSeconds      uint64 `json:"beaconJitterSeconds"`
+	TargetOS                 string `json:"targetOS"`
+	TargetArch               string `json:"targetArch"`
+	PeerPrivateKey           string `json:"peerPrivateKey"`
+	PeerPublicKey            string `json:"peerPublicKey"`
+	PeerPublicKeyDigest      string `json:"peerPublicKeyDigest"`
+	PeerPublicKeySignature   string `json:"peerPublicKeySignature"`
+	HybridServerPublicKey    string `json:"hybridServerPublicKey"`
+	KeyExchangeAuthSecret    string `json:"keyExchangeAuthSecret"`
+	EnvelopeSigningSeed      string `json:"envelopeSigningSeed"`
+	EnvelopePQSigningSeed    string `json:"envelopePQSigningSeed"`
+	EnvelopeSigningPublicKey string `json:"envelopeSigningPublicKey"`
+	EnvelopeSigningKeyID     string `json:"envelopeSigningKeyID"`
+	EnvelopeServerPublicKey  string `json:"envelopeServerPublicKey"`
+	EnvelopeSignatureSuite   uint32 `json:"envelopeSignatureSuite"`
+	MtlsCACert               string `json:"mtlsCACert"`
+	MtlsCert                 string `json:"mtlsCert"`
+	MtlsKey                  string `json:"mtlsKey"`
 }
 
 type manifest struct {
@@ -245,21 +246,42 @@ func (Adapter) PrepareRemote(ctx context.Context, plan buildplan.Plan) ([]byte, 
 	if err != nil {
 		return nil, fmt.Errorf("generate envelope signing seed: %w", err)
 	}
+	pqSigningSeed, err := generate.RandomBuildSecret()
+	if err != nil {
+		return nil, fmt.Errorf("generate ML-DSA signing seed: %w", err)
+	}
+	signingKey, err := materialSigningKey(signingSeed, pqSigningSeed)
+	if err != nil {
+		return nil, err
+	}
+	signingID := signingKey.PublicKey().ID()
+	serverPublicKey, err := cryptography.EnvelopeServerPublicKey()
+	if err != nil {
+		return nil, err
+	}
+	peerSignature, err := cryptography.EnvelopeServerSignPeerKey([]byte(peer.Public))
+	if err != nil {
+		return nil, err
+	}
 	peerDigest := sha256.Sum256([]byte(peer.Public))
 	m := material{
 		Name: plan.Request.Name, Mode: plan.Request.Mode,
 		Endpoint: endpoint, ReconnectSeconds: reconnectSeconds(plan),
 		BeaconIntervalSeconds: beaconIntervalSeconds(plan), BeaconJitterSeconds: beaconJitterSeconds(plan),
 		TargetOS: plan.Request.Target.OS, TargetArch: plan.Request.Target.Arch,
-		PeerPrivateKey: peer.Private, PeerSigningKeyID: peerSigningKeyID(signingSeed),
-		PeerPublicKey:           peer.Public,
-		PeerPublicKeyDigest:     hex.EncodeToString(peerDigest[:]),
-		PeerPublicKeySignature:  cryptography.MinisignServerSign([]byte(peer.Public)),
-		HybridServerPublicKey:   cryptography.HybridServerKeyPair().Public,
-		KeyExchangeAuthSecret:   authSecret,
-		EnvelopeSigningSeed:     signingSeed,
-		MinisignServerPublicKey: cryptography.MinisignServerPublicKey(),
-		MtlsCACert:              string(serverCA), MtlsCert: string(clientCert), MtlsKey: string(clientKey),
+		PeerPrivateKey:           peer.Private,
+		PeerPublicKey:            peer.Public,
+		PeerPublicKeyDigest:      hex.EncodeToString(peerDigest[:]),
+		PeerPublicKeySignature:   peerSignature,
+		HybridServerPublicKey:    cryptography.HybridServerKeyPair().Public,
+		KeyExchangeAuthSecret:    authSecret,
+		EnvelopeSigningSeed:      signingSeed,
+		EnvelopePQSigningSeed:    pqSigningSeed,
+		EnvelopeSigningPublicKey: base64.RawStdEncoding.EncodeToString(signingKey.PublicKey().Bytes()),
+		EnvelopeSigningKeyID:     hex.EncodeToString(signingID[:]),
+		EnvelopeServerPublicKey:  serverPublicKey,
+		EnvelopeSignatureSuite:   signatures.SuiteEd25519MLDSA65,
+		MtlsCACert:               string(serverCA), MtlsCert: string(clientCert), MtlsKey: string(clientKey),
 	}
 	encoded, err := json.Marshal(m)
 	if err != nil {
@@ -276,14 +298,34 @@ func validBuildSecret(encoded string) bool {
 	return err == nil && len(secret) == 32
 }
 
-func peerSigningKeyID(signingSeed string) string {
-	seed, err := base64.RawStdEncoding.Strict().DecodeString(signingSeed)
-	if err != nil || len(seed) != ed25519.SeedSize {
-		return ""
+func materialSigningKey(edSeed, pqSeed string) (*signatures.PrivateKey, error) {
+	ed, err := base64.RawStdEncoding.Strict().DecodeString(edSeed)
+	if err != nil {
+		return nil, err
 	}
-	private := ed25519.NewKeyFromSeed(seed)
-	digest := blake2b.Sum256(private.Public().(ed25519.PublicKey))
-	return hex.EncodeToString(digest[:8])
+	defer clear(ed)
+	pq, err := base64.RawStdEncoding.Strict().DecodeString(pqSeed)
+	if err != nil {
+		return nil, err
+	}
+	defer clear(pq)
+	return signatures.NewPrivateKey(ed, pq)
+}
+
+func validEnvelopeSigningMaterial(m material) bool {
+	if m.EnvelopeSignatureSuite != signatures.SuiteEd25519MLDSA65 {
+		return false
+	}
+	private, err := materialSigningKey(m.EnvelopeSigningSeed, m.EnvelopePQSigningSeed)
+	if err != nil {
+		return false
+	}
+	public, err := base64.RawStdEncoding.Strict().DecodeString(m.EnvelopeSigningPublicKey)
+	if err != nil || !bytes.Equal(public, private.PublicKey().Bytes()) {
+		return false
+	}
+	id := private.PublicKey().ID()
+	return m.EnvelopeSigningKeyID == hex.EncodeToString(id[:])
 }
 
 func validHybridPublicKey(encoded string) bool {
@@ -312,11 +354,20 @@ func validPeerMaterial(m material) bool {
 	if m.PeerPublicKeyDigest != hex.EncodeToString(digest[:]) {
 		return false
 	}
-	var signer minisign.PublicKey
-	if err := signer.UnmarshalText([]byte(m.MinisignServerPublicKey)); err != nil {
+	encodedSigner, err := base64.RawStdEncoding.Strict().DecodeString(m.EnvelopeServerPublicKey)
+	if err != nil {
 		return false
 	}
-	return minisign.Verify(signer, []byte(m.PeerPublicKey), []byte(m.PeerPublicKeySignature))
+	signer, err := signatures.ParsePublicKey(encodedSigner)
+	if err != nil {
+		return false
+	}
+	signature, err := base64.RawStdEncoding.Strict().DecodeString(m.PeerPublicKeySignature)
+	if err != nil {
+		return false
+	}
+	verified, err := signatures.Verify(signature, signatures.RoleServer, signatures.PurposePeerKey, signer)
+	return err == nil && bytes.Equal(verified, []byte(m.PeerPublicKey))
 }
 
 //nolint:gocyclo // All target, artifact, and material requirements are checked at the same validation boundary.
@@ -417,10 +468,9 @@ func parseMaterial(plan buildplan.Plan, raw []byte) (material, error) {
 		m.TargetOS != plan.Request.Target.OS || m.TargetArch != plan.Request.Target.Arch ||
 		!validPeerMaterial(m) || !validHybridPublicKey(m.HybridServerPublicKey) ||
 		!validBuildSecret(m.KeyExchangeAuthSecret) ||
-		!validBuildSecret(m.EnvelopeSigningSeed) || m.PeerSigningKeyID == "" ||
-		m.PeerSigningKeyID != peerSigningKeyID(m.EnvelopeSigningSeed) ||
+		!validEnvelopeSigningMaterial(m) ||
 		m.MtlsCert == "" || m.MtlsKey == "" || m.MtlsCACert == "" ||
-		m.MinisignServerPublicKey == "" {
+		m.EnvelopeServerPublicKey == "" {
 		return material{}, errors.New("core material does not match frozen plan")
 	}
 	return m, nil
@@ -525,8 +575,12 @@ func (Adapter) CompleteRemote(ctx context.Context, plan buildplan.Plan, raw []by
 	}
 	// The remote worker can validate the material's structure, but only the
 	// assigning server can pin it to its current long-term identities.
+	serverPublicKey, err := cryptography.EnvelopeServerPublicKey()
+	if err != nil {
+		return "", err
+	}
 	if m.HybridServerPublicKey != cryptography.HybridServerKeyPair().Public ||
-		m.MinisignServerPublicKey != cryptography.MinisignServerPublicKey() {
+		m.EnvelopeServerPublicKey != serverPublicKey {
 		return "", errors.New("core material server identity mismatch")
 	}
 	appDir := assets.GetRootAppDir()
@@ -544,8 +598,12 @@ func (Adapter) CompleteRemote(ctx context.Context, plan buildplan.Plan, raw []by
 		PeerPublicKey: m.PeerPublicKey, PeerPrivateKey: m.PeerPrivateKey,
 		PeerPublicKeyDigest: m.PeerPublicKeyDigest, PeerPublicKeySignature: m.PeerPublicKeySignature,
 		KeyExchangeAuthSecret: m.KeyExchangeAuthSecret, EnvelopeSigningSeed: m.EnvelopeSigningSeed,
-		MinisignServerPublicKey: m.MinisignServerPublicKey,
-		MtlsCACert:              m.MtlsCACert, MtlsCert: m.MtlsCert, MtlsKey: m.MtlsKey,
+		EnvelopePQSigningSeed:    m.EnvelopePQSigningSeed,
+		EnvelopeSigningPublicKey: m.EnvelopeSigningPublicKey,
+		EnvelopeSigningKeyID:     m.EnvelopeSigningKeyID,
+		EnvelopeServerPublicKey:  m.EnvelopeServerPublicKey,
+		EnvelopeSignatureSuite:   m.EnvelopeSignatureSuite,
+		MtlsCACert:               m.MtlsCACert, MtlsCert: m.MtlsCert, MtlsKey: m.MtlsKey,
 	}
 	config := &clientpb.ImplantConfig{
 		GOOS: m.TargetOS, GOARCH: m.TargetArch, Format: clientpb.OutputFormat_EXECUTABLE,

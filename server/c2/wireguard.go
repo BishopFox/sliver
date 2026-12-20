@@ -21,8 +21,6 @@ package c2
 import (
 	"bufio"
 	"bytes"
-	"crypto/ed25519"
-	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
@@ -34,15 +32,12 @@ import (
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
 	"github.com/bishopfox/sliver/server/certs"
 	"github.com/bishopfox/sliver/server/core"
-	serverCrypto "github.com/bishopfox/sliver/server/cryptography"
 	"github.com/bishopfox/sliver/server/generate"
 	serverHandlers "github.com/bishopfox/sliver/server/handlers"
 	"github.com/bishopfox/sliver/server/log"
 	"github.com/bishopfox/sliver/server/netstack"
-	"github.com/bishopfox/sliver/util/minisign"
 	"github.com/hashicorp/yamux"
 	"golang.zx2c4.com/wireguard/device"
-	"google.golang.org/protobuf/proto"
 )
 
 var (
@@ -321,6 +316,7 @@ func handleWGSliverConnectionYamuxWithDispatch(conn net.Conn, implantConn *core.
 		}
 	}()
 
+	identity := &envelopeIdentity{}
 	streamSem := make(chan struct{}, mtlsYamuxMaxConcurrentStreams)
 	sendSem := make(chan struct{}, mtlsYamuxMaxConcurrentSends)
 	go func() {
@@ -352,7 +348,7 @@ func handleWGSliverConnectionYamuxWithDispatch(conn net.Conn, implantConn *core.
 				defer recoverAndLogPanic(wgLog.Errorf, "wireguard yamux stream")
 				defer stream.Close()
 
-				envelope, err := socketWGReadEnvelope(stream)
+				envelope, err := readSignedEnvelopeForIdentity(stream, identity)
 				if err != nil {
 					wgLog.Errorf("Stream read error %v", err)
 					closeDone()
@@ -450,93 +446,11 @@ func handleWGSliverConnectionYamuxWithDispatch(conn net.Conn, implantConn *core.
 	<-done
 }
 
-// socketWGWriteEnvelope - Writes a message to the wireguard socket using length prefix framing
-// which is a fancy way of saying we write the length of the message then the message
-// e.g. [uint32 length|message] so the receiver can delimit messages properly
+// socketWGWriteEnvelope uses the same authenticated record format as mTLS.
 func socketWGWriteEnvelope(connection net.Conn, envelope *sliverpb.Envelope) error {
-	data, err := proto.Marshal(envelope)
-	if err != nil {
-		wgLog.Errorf("Envelope marshaling error: %v", err)
-		return err
-	}
-
-	// Prepend a fixed-length raw minisign signature (binary) so the implant can
-	// verify messages independent of the WireGuard layer.
-	rawSig := minisign.SignRawBuf(*serverCrypto.MinisignServerPrivateKey(), data)
-	if _, err := connection.Write(rawSig[:]); err != nil {
-		return err
-	}
-
-	dataLengthBuf := new(bytes.Buffer)
-	if err := binary.Write(dataLengthBuf, binary.LittleEndian, uint32(len(data))); err != nil {
-		wgLog.Errorf("Envelope marshaling error: %v", err)
-		return err
-	}
-	if _, err := connection.Write(dataLengthBuf.Bytes()); err != nil {
-		return err
-	}
-	if _, err := connection.Write(data); err != nil {
-		return err
-	}
-	return nil
+	return writeSignedEnvelope(connection, envelope)
 }
 
-// socketWGReadEnvelope - Reads a message from the wireguard connection using length prefix framing
-// returns messageType, message, and error
 func socketWGReadEnvelope(connection net.Conn) (*sliverpb.Envelope, error) {
-	rawSigBuf := make([]byte, minisign.RawSigSize)
-
-	// Read the first four bytes to determine data length
-	dataLengthBuf := make([]byte, 4) // Size of uint32
-
-	n, err := io.ReadFull(connection, rawSigBuf)
-	if err != nil || n != len(rawSigBuf) {
-		wgLog.Errorf("Socket error (read raw signature): %v", err)
-		return nil, err
-	}
-
-	n, err = io.ReadFull(connection, dataLengthBuf)
-
-	if err != nil || n != 4 {
-		wgLog.Errorf("Socket error (read msg-length): %v", err)
-		return nil, err
-	}
-	dataLength := int(binary.LittleEndian.Uint32(dataLengthBuf))
-
-	if dataLength <= 0 || ServerMaxMessageSize < dataLength {
-		// {{if .Config.Debug}}
-		wgLog.Errorf("[wireguard] read error: %s\n", err)
-		// {{end}}
-		return nil, errors.New("[wireguard] zero data length")
-	}
-
-	dataBuf, err := readSocketEnvelopeData(connection, dataLength, socketEnvelopeDiskSpoolThreshold)
-	if err != nil {
-		wgLog.Errorf("Socket error (read data): %v", err)
-		return nil, err
-	}
-
-	algorithm := binary.LittleEndian.Uint16(rawSigBuf[:2])
-	if algorithm != minisign.EdDSA {
-		return nil, errors.New("[wireguard] unsupported signature algorithm")
-	}
-	keyID := binary.LittleEndian.Uint64(rawSigBuf[2:10])
-
-	pubKey, _, err := lookupImplantSigKey(keyID)
-	if err != nil {
-		return nil, err
-	}
-	signature := rawSigBuf[10:]
-	if !ed25519.Verify(pubKey, dataBuf, signature) {
-		return nil, errors.New("[wireguard] invalid signature")
-	}
-
-	// Unmarshal the protobuf envelope
-	envelope := &sliverpb.Envelope{}
-	err = proto.Unmarshal(dataBuf, envelope)
-	if err != nil {
-		wgLog.Errorf("Un-marshaling envelope error: %v", err)
-		return nil, err
-	}
-	return envelope, nil
+	return readSignedEnvelope(connection)
 }

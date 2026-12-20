@@ -60,7 +60,7 @@ func TestHTTPStartSessionUsesHybridKeyExchange(t *testing.T) {
 	if response.Code != http.StatusOK {
 		t.Fatalf("HTTP hybrid bootstrap status = %d, want 200", response.Code)
 	}
-	plaintext, err := implantCrypto.NewCipherContext(implantSessionKey).Decrypt(response.Body.Bytes())
+	plaintext, err := implantCrypto.NewCipherContext(implantSessionKey).DecryptBootstrap(response.Body.Bytes())
 	if err != nil {
 		t.Fatalf("implant could not decrypt HTTP bootstrap response: %v", err)
 	}

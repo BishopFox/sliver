@@ -21,15 +21,12 @@ package mtls
 // {{if .Config.IncludeMTLS}}
 
 import (
-	"crypto/ed25519"
 	"crypto/tls"
 	"crypto/x509"
-	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
 	"reflect"
-	"sync"
 
 	// {{if .Config.Debug}}
 	"log"
@@ -39,7 +36,6 @@ import (
 
 	"github.com/bishopfox/sliver/implant/sliver/source/cryptography"
 	pb "github.com/bishopfox/sliver/protobuf/sliverpb"
-	"golang.org/x/crypto/blake2b"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -59,32 +55,7 @@ var (
 
 const maxEnvelopeLength = 512 * 1024 * 1024
 
-var errEnvelopeTooLarge = errors.New("[mtls] envelope exceeds maximum length")
-
-var (
-	envelopeSigningOnce  sync.Once
-	envelopeSigningErr   error
-	envelopeSigningKeyID uint64
-	envelopeSigningPriv  ed25519.PrivateKey
-)
-
-func mtlsEnvelopeSigningKey() (ed25519.PrivateKey, uint64, error) {
-	envelopeSigningOnce.Do(func() {
-		seed, err := cryptography.GetEnvelopeSigningSeed()
-		if err != nil {
-			envelopeSigningErr = err
-			return
-		}
-		envelopeSigningPriv = ed25519.NewKeyFromSeed(seed[:])
-		clear(seed[:])
-
-		pub := envelopeSigningPriv.Public().(ed25519.PublicKey)
-		digest := blake2b.Sum256(pub)
-		envelopeSigningKeyID = binary.LittleEndian.Uint64(digest[:8])
-	})
-
-	return envelopeSigningPriv, envelopeSigningKeyID, envelopeSigningErr
-}
+var errEnvelopeTooLarge = cryptography.ErrEnvelopeTooLarge
 
 func isNilInterface(v any) bool {
 	if v == nil {
@@ -113,52 +84,19 @@ func writeAll(w io.Writer, p []byte) error {
 	return nil
 }
 
-// WriteEnvelope - Writes a message to the TLS socket using length prefix framing
-// which is a fancy way of saying we write the length of the message then the message
-// e.g. [uint32 length|message] so the receiver can delimit messages properly
+// WriteEnvelope writes one hybrid-authenticated protobuf envelope.
 func WriteEnvelope(w io.Writer, envelope *pb.Envelope) error {
 	if envelope == nil {
-		return errors.New("[mtls] nil envelope")
+		return errors.New("nil envelope")
 	}
 	if isNilInterface(w) {
-		return errors.New("[mtls] nil writer")
+		return errors.New("nil envelope writer")
 	}
-
 	data, err := proto.Marshal(envelope)
 	if err != nil {
-		// {{if .Config.Debug}}
-		log.Print("Envelope marshaling error: ", err)
-		// {{end}}
-		return fmt.Errorf("[mtls] marshal envelope: %w", err)
+		return err
 	}
-
-	signingKey, keyID, err := mtlsEnvelopeSigningKey()
-	if err != nil {
-		return fmt.Errorf("[mtls] envelope signing key: %w", err)
-	}
-	rawSigBuf := make([]byte, cryptography.RawSigSize)
-	binary.LittleEndian.PutUint16(rawSigBuf[:2], cryptography.EdDSA)
-	binary.LittleEndian.PutUint64(rawSigBuf[2:10], keyID)
-	copy(rawSigBuf[10:], ed25519.Sign(signingKey, data))
-	if werr := writeAll(w, rawSigBuf); werr != nil {
-		return fmt.Errorf("[mtls] write raw signature: %w", werr)
-	}
-
-	var dataLengthBuf [4]byte
-	binary.LittleEndian.PutUint32(dataLengthBuf[:], uint32(len(data)))
-	if werr := writeAll(w, dataLengthBuf[:]); werr != nil {
-		// {{if .Config.Debug}}
-		log.Print("Error writing data length: ", werr)
-		// {{end}}
-		return fmt.Errorf("[mtls] write data length: %w", werr)
-	}
-	if werr := writeAll(w, data); werr != nil {
-		// {{if .Config.Debug}}
-		log.Print("Error writing data: ", werr)
-		// {{end}}
-		return fmt.Errorf("[mtls] write data: %w", werr)
-	}
-	return nil
+	return cryptography.WriteImplantEnvelope(w, data, maxEnvelopeLength)
 }
 
 // WritePing - Send a "ping" message to the server
@@ -176,73 +114,16 @@ func WritePing(w io.Writer) error {
 	return WriteEnvelope(w, &envelope)
 }
 
-// ReadEnvelope - Reads a message from the TLS connection using length prefix framing
+// ReadEnvelope verifies both signatures before decoding the envelope.
 func ReadEnvelope(r io.Reader) (*pb.Envelope, error) {
-	rawSigBuf := make([]byte, cryptography.RawSigSize)
-	dataLengthBuf := make([]byte, 4) // Size of uint32
-	if len(rawSigBuf) == 0 || len(dataLengthBuf) == 0 || r == nil {
-		panic("invalid envelope reader")
-	}
-
-	n, err := io.ReadFull(r, rawSigBuf)
-	if err != nil || n != len(rawSigBuf) {
-		// {{if .Config.Debug}}
-		log.Printf("Socket error (read raw signature): %v\n", err)
-		// {{end}}
-		return nil, err
-	}
-
-	n, err = io.ReadFull(r, dataLengthBuf)
-	if err != nil || n != 4 {
-		// {{if .Config.Debug}}
-		log.Printf("Socket error (read msg-length): %v\n", err)
-		// {{end}}
-		return nil, err
-	}
-	dataLength := int(binary.LittleEndian.Uint32(dataLengthBuf))
-
-	if dataLength <= 0 {
-		// {{if .Config.Debug}}
-		log.Printf("[mtls] read error: %s\n", err)
-		// {{end}}
-		return nil, errors.New("[mtls] zero data length")
-	}
-
-	if dataLength > maxEnvelopeLength {
-		// {{if .Config.Debug}}
-		log.Printf("[mtls] read error: envelope length %d exceeds max %d\n", dataLength, maxEnvelopeLength)
-		// {{end}}
-		return nil, errEnvelopeTooLarge
-	}
-
-	dataBuf := make([]byte, dataLength)
-
-	n, err = io.ReadFull(r, dataBuf)
-
-	if err != nil || n != dataLength {
-		// {{if .Config.Debug}}
-		log.Printf("Read error: %s\n", err)
-		// {{end}}
-		return nil, err
-	}
-
-	if !cryptography.MinisignVerifyRaw(dataBuf, rawSigBuf) {
-		// {{if .Config.Debug}}
-		log.Printf("Invalid signature on mtls envelope")
-		// {{end}}
-		return nil, errors.New("[mtls] invalid signature")
-	}
-
-	// Unmarshal the protobuf envelope
-	envelope := &pb.Envelope{}
-	err = proto.Unmarshal(dataBuf, envelope)
+	data, err := cryptography.ReadServerEnvelope(r, maxEnvelopeLength)
 	if err != nil {
-		// {{if .Config.Debug}}
-		log.Printf("Unmarshal envelope error: %v", err)
-		// {{end}}
 		return nil, err
 	}
-
+	envelope := &pb.Envelope{}
+	if err := proto.Unmarshal(data, envelope); err != nil {
+		return nil, err
+	}
 	return envelope, nil
 }
 

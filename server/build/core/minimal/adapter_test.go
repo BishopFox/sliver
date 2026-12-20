@@ -4,7 +4,6 @@ import (
 	"archive/tar"
 	"bytes"
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -18,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bishopfox/sliver/implant/sliver/source/cryptography/signatures"
 	"github.com/bishopfox/sliver/implant/zerg"
 	"github.com/bishopfox/sliver/server/assets"
 	buildcatalog "github.com/bishopfox/sliver/server/build/catalog"
@@ -26,7 +26,6 @@ import (
 	buildplan "github.com/bishopfox/sliver/server/build/plan"
 	buildprofile "github.com/bishopfox/sliver/server/build/profile"
 	serverCrypto "github.com/bishopfox/sliver/server/cryptography"
-	"github.com/bishopfox/sliver/util/minisign"
 )
 
 func TestInstalledSpecAndMageBinding(t *testing.T) {
@@ -299,11 +298,11 @@ func fillValidMaterialCrypto(t *testing.T, m *material) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	signer, private, err := minisign.GenerateKey(rand.Reader)
+	private, err := signatures.NewPrivateKey(bytes.Repeat([]byte{0x51}, 32), bytes.Repeat([]byte{0x61}, 32))
 	if err != nil {
 		t.Fatal(err)
 	}
-	signerText, err := signer.MarshalText()
+	peerSignature, err := private.Sign(signatures.RoleServer, signatures.PurposePeerKey, []byte(peer.Public))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -312,12 +311,20 @@ func fillValidMaterialCrypto(t *testing.T, m *material) {
 	m.PeerPrivateKey = peer.Private
 	m.PeerPublicKey = peer.Public
 	m.PeerPublicKeyDigest = hex.EncodeToString(digest[:])
-	m.PeerPublicKeySignature = string(minisign.Sign(private, []byte(peer.Public)))
-	m.PeerSigningKeyID = peerSigningKeyID(signingSeed)
+	m.PeerPublicKeySignature = base64.RawStdEncoding.EncodeToString(peerSignature)
 	m.HybridServerPublicKey = server.Public
 	m.KeyExchangeAuthSecret = base64.RawStdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	m.EnvelopeSigningSeed = signingSeed
-	m.MinisignServerPublicKey = string(signerText)
+	m.EnvelopePQSigningSeed = base64.RawStdEncoding.EncodeToString(bytes.Repeat([]byte{0x33}, 32))
+	implantSigner, err := materialSigningKey(m.EnvelopeSigningSeed, m.EnvelopePQSigningSeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := implantSigner.PublicKey().ID()
+	m.EnvelopeSigningKeyID = hex.EncodeToString(id[:])
+	m.EnvelopeSigningPublicKey = base64.RawStdEncoding.EncodeToString(implantSigner.PublicKey().Bytes())
+	m.EnvelopeServerPublicKey = base64.RawStdEncoding.EncodeToString(private.PublicKey().Bytes())
+	m.EnvelopeSignatureSuite = signatures.SuiteEd25519MLDSA65
 }
 
 func TestMaterialMustMatchFrozenPlan(t *testing.T) {
@@ -342,7 +349,7 @@ func TestMaterialMustMatchFrozenPlan(t *testing.T) {
 		t.Fatal("material for another endpoint accepted")
 	}
 	tampered := m
-	tampered.PeerSigningKeyID = "0000000000000000"
+	tampered.EnvelopeSigningKeyID = "0000000000000000"
 	tamperedRaw, err := json.Marshal(tampered)
 	if err != nil {
 		t.Fatal(err)
@@ -361,6 +368,10 @@ func TestMaterialMustMatchFrozenPlan(t *testing.T) {
 		{"wrong peer signature", func(m *material) { m.PeerPublicKeySignature = "invalid" }},
 		{"short authentication secret", func(m *material) { m.KeyExchangeAuthSecret = base64.RawStdEncoding.EncodeToString([]byte("short")) }},
 		{"invalid signing seed", func(m *material) { m.EnvelopeSigningSeed = "not-base64" }},
+		{"invalid PQ signing seed", func(m *material) { m.EnvelopePQSigningSeed = "not-base64" }},
+		{"wrong signing public key", func(m *material) { m.EnvelopeSigningPublicKey = m.EnvelopeServerPublicKey }},
+		{"missing signature suite", func(m *material) { m.EnvelopeSignatureSuite = 0 }},
+		{"unsupported signature suite", func(m *material) { m.EnvelopeSignatureSuite = 2 }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			modified := m
@@ -414,10 +425,17 @@ func TestCompleteRemoteRejectsSubstitutedServerIdentity(t *testing.T) {
 		mutate func(*material)
 	}{
 		{"hybrid server key", func(m *material) {
-			m.MinisignServerPublicKey = serverCrypto.MinisignServerPublicKey()
-			m.PeerPublicKeySignature = serverCrypto.MinisignServerSign([]byte(m.PeerPublicKey))
+			var err error
+			m.EnvelopeServerPublicKey, err = serverCrypto.EnvelopeServerPublicKey()
+			if err != nil {
+				t.Fatal(err)
+			}
+			m.PeerPublicKeySignature, err = serverCrypto.EnvelopeServerSignPeerKey([]byte(m.PeerPublicKey))
+			if err != nil {
+				t.Fatal(err)
+			}
 		}},
-		{"Minisign server key", func(m *material) {
+		{"envelope server key", func(m *material) {
 			m.HybridServerPublicKey = serverCrypto.HybridServerKeyPair().Public
 		}},
 	} {

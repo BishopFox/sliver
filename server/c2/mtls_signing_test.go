@@ -2,391 +2,166 @@ package c2
 
 import (
 	"bytes"
-	"crypto/ed25519"
-	"crypto/rand"
 	"encoding/base64"
-	"encoding/binary"
+	"encoding/hex"
 	"errors"
 	"io"
 	"net"
-	"strings"
 	"testing"
 
+	"github.com/bishopfox/sliver/implant/sliver/source/cryptography/signatures"
 	implantMTLS "github.com/bishopfox/sliver/implant/sliver/source/transports/mtls"
+	implantWG "github.com/bishopfox/sliver/implant/sliver/source/transports/wireguard"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
 	serverCrypto "github.com/bishopfox/sliver/server/cryptography"
-	"github.com/bishopfox/sliver/util/minisign"
-	"golang.org/x/crypto/blake2b"
+	"github.com/bishopfox/sliver/server/db"
+	"github.com/bishopfox/sliver/server/db/models"
 	"google.golang.org/protobuf/proto"
 )
 
-var testEnvelopeSigningSeed = base64.RawStdEncoding.EncodeToString(bytes.Repeat([]byte{0x42}, ed25519.SeedSize))
+var testEnvelopeSigningSeed = base64.RawStdEncoding.EncodeToString(bytes.Repeat([]byte{0x42}, 32))
 
-func TestDeriveImplantSigningKeyUsesIndependentSeed(t *testing.T) {
-	keyID, pub, err := deriveImplantSigningKey(testEnvelopeSigningSeed)
+func newImplantSignedEnvelopeFrame(t *testing.T, signingSeed string, envelope *sliverpb.Envelope) ([]byte, [32]byte, *signatures.PublicKey) {
+	t.Helper()
+	seed, err := base64.RawStdEncoding.Strict().DecodeString(signingSeed)
 	if err != nil {
-		t.Fatalf("derive signing key: %v", err)
+		t.Fatal(err)
 	}
-	seed, _ := base64.RawStdEncoding.DecodeString(testEnvelopeSigningSeed)
-	wantPub := ed25519.NewKeyFromSeed(seed).Public().(ed25519.PublicKey)
-	if !bytes.Equal(pub, wantPub) {
-		t.Fatal("derived signing public key differs from the independent seed")
+	key, err := signatures.NewPrivateKey(seed, bytes.Repeat([]byte{0x24}, 32))
+	if err != nil {
+		t.Fatal(err)
 	}
-	wantDigest := blake2b.Sum256(wantPub)
-	if keyID != binary.LittleEndian.Uint64(wantDigest[:8]) {
-		t.Fatal("derived signing key ID differs from the public key")
-	}
-	for _, invalid := range []string{"", "not-base64", base64.RawStdEncoding.EncodeToString(seed[:31])} {
-		if _, _, err := deriveImplantSigningKey(invalid); err == nil {
-			t.Fatalf("accepted invalid signing seed of length %d", len(invalid))
-		}
-	}
-}
-
-func clearMTLSImplantSigKeyCache(t *testing.T) {
-	t.Helper()
-	mtlsImplantSigKeyCache.Range(func(key, _ any) bool {
-		mtlsImplantSigKeyCache.Delete(key)
-		return true
-	})
-}
-
-func newImplantSignedEnvelopeFrame(t *testing.T, signingSeed string, envelope *sliverpb.Envelope) ([]byte, uint64, ed25519.PublicKey) {
-	t.Helper()
-
 	data, err := proto.Marshal(envelope)
 	if err != nil {
-		t.Fatalf("marshal envelope: %v", err)
+		t.Fatal(err)
 	}
-
-	seed, err := base64.RawStdEncoding.DecodeString(signingSeed)
-	if err != nil || len(seed) != ed25519.SeedSize {
-		t.Fatalf("invalid test signing seed: %v", err)
+	frame, err := key.Sign(signatures.RoleImplant, signatures.PurposeEnvelope, data)
+	if err != nil {
+		t.Fatal(err)
 	}
-	priv := ed25519.NewKeyFromSeed(seed)
-	pub := priv.Public().(ed25519.PublicKey)
+	return frame, key.PublicKey().ID(), key.PublicKey()
+}
 
-	digest := blake2b.Sum256(pub)
-	keyID := binary.LittleEndian.Uint64(digest[:8])
-
-	rawSigBuf := make([]byte, minisign.RawSigSize)
-	binary.LittleEndian.PutUint16(rawSigBuf[:2], minisign.EdDSA)
-	binary.LittleEndian.PutUint64(rawSigBuf[2:10], keyID)
-	copy(rawSigBuf[10:], ed25519.Sign(priv, data))
-
-	frame := make([]byte, 0, minisign.RawSigSize+4+len(data))
-	frame = append(frame, rawSigBuf...)
-
-	dataLengthBuf := make([]byte, 4)
-	binary.LittleEndian.PutUint32(dataLengthBuf, uint32(len(data)))
-	frame = append(frame, dataLengthBuf...)
-	frame = append(frame, data...)
-
-	return frame, keyID, pub
+func storeImplantSigKey(t *testing.T, keyID [32]byte, public *signatures.PublicKey) {
+	t.Helper()
+	id := hex.EncodeToString(keyID[:])
+	build := &models.ImplantBuild{Name: "test-pq-signer-" + id, EnvelopeSigningKeyID: id,
+		EnvelopeSignatureSuite:   signatures.SuiteEd25519MLDSA65,
+		EnvelopeSigningPublicKey: base64.RawStdEncoding.EncodeToString(public.Bytes())}
+	if err := db.Session().Create(build).Error; err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Session().Delete(build) })
 }
 
 func newServerSignedEnvelopeFrame(t *testing.T, envelope *sliverpb.Envelope) []byte {
 	t.Helper()
-
 	data, err := proto.Marshal(envelope)
 	if err != nil {
-		t.Fatalf("marshal envelope: %v", err)
+		t.Fatal(err)
 	}
-
-	rawSig := minisign.SignRawBuf(*serverCrypto.MinisignServerPrivateKey(), data)
-
-	frame := make([]byte, 0, minisign.RawSigSize+4+len(data))
-	frame = append(frame, rawSig[:]...)
-
-	dataLengthBuf := make([]byte, 4)
-	binary.LittleEndian.PutUint32(dataLengthBuf, uint32(len(data)))
-	frame = append(frame, dataLengthBuf...)
-	frame = append(frame, data...)
-
+	frame, err := serverCrypto.EnvelopeServerSign(data, signatures.PurposeEnvelope)
+	if err != nil {
+		t.Fatal(err)
+	}
 	return frame
 }
 
-func TestMTLSSocketReadEnvelopeRejectsUnsupportedAlgorithm(t *testing.T) {
-	clearMTLSImplantSigKeyCache(t)
-
-	frame, keyID, pub := newImplantSignedEnvelopeFrame(t, testEnvelopeSigningSeed, &sliverpb.Envelope{
-		Type: sliverpb.MsgPing,
-		Data: []byte("hello"),
-	})
-	mtlsImplantSigKeyCache.Store(keyID, pub)
-
-	// Flip to HashEdDSA (or any non-EdDSA value), should be rejected.
-	binary.LittleEndian.PutUint16(frame[:2], minisign.HashEdDSA)
-
-	srv, cli := net.Pipe()
-	defer srv.Close()
-	defer cli.Close()
-
-	errCh := make(chan error, 1)
-	go func() {
-		_, err := socketReadEnvelope(srv)
-		errCh <- err
-	}()
-	go func() {
-		_, _ = cli.Write(frame)
-		_ = cli.Close()
-	}()
-
-	err := <-errCh
-	if err == nil || !strings.Contains(err.Error(), "unsupported signature algorithm") {
-		t.Fatalf("expected unsupported signature algorithm error, got=%v", err)
+func TestStreamEnvelopeHybridSignatures(t *testing.T) {
+	readers := []struct {
+		name   string
+		server bool
+		read   func(net.Conn) (*sliverpb.Envelope, error)
+	}{
+		{"mtls_server", true, socketReadEnvelope}, {"wg_server", true, socketWGReadEnvelope},
+		{"mtls_implant", false, func(c net.Conn) (*sliverpb.Envelope, error) { return implantMTLS.ReadEnvelope(c) }},
+		{"wg_implant", false, implantWG.ReadEnvelope},
+	}
+	cases := []struct {
+		name   string
+		mutate func([]byte) []byte
+		valid  bool
+	}{
+		{"valid", func(b []byte) []byte { return b }, true},
+		{"ed25519_signature", func(b []byte) []byte { b[signatures.HeaderSize] ^= 1; return b }, false},
+		{"mldsa_signature", func(b []byte) []byte { b[signatures.HeaderSize+64] ^= 1; return b }, false},
+		{"payload", func(b []byte) []byte { b[signatures.PrefixSize] ^= 1; return b }, false},
+		{"key_id", func(b []byte) []byte { b[8] ^= 1; return b }, false},
+		{"version", func(b []byte) []byte { b[4]++; return b }, false},
+		{"suite", func(b []byte) []byte { b[5]++; return b }, false},
+		{"role", func(b []byte) []byte { b[6] ^= 3; return b }, false},
+		{"purpose", func(b []byte) []byte { b[7] = signatures.PurposeBootstrap; return b }, false},
+		{"truncated_header", func(b []byte) []byte { return b[:signatures.HeaderSize-1] }, false},
+		{"truncated_signature", func(b []byte) []byte { return b[:signatures.PrefixSize-1] }, false},
+		{"truncated_payload", func(b []byte) []byte { return b[:len(b)-1] }, false},
+	}
+	for _, reader := range readers {
+		t.Run(reader.name, func(t *testing.T) {
+			for _, tc := range cases {
+				t.Run(tc.name, func(t *testing.T) {
+					want := &sliverpb.Envelope{Type: sliverpb.MsgPing, Data: []byte("hybrid envelope")}
+					var frame []byte
+					if reader.server {
+						var keyID [32]byte
+						var public *signatures.PublicKey
+						frame, keyID, public = newImplantSignedEnvelopeFrame(t, testEnvelopeSigningSeed, want)
+						storeImplantSigKey(t, keyID, public)
+					} else {
+						frame = newServerSignedEnvelopeFrame(t, want)
+					}
+					frame = tc.mutate(frame)
+					server, client := net.Pipe()
+					defer server.Close()
+					defer client.Close()
+					go func() { defer client.Close(); _, _ = client.Write(frame) }()
+					got, err := reader.read(server)
+					if tc.valid {
+						if err != nil {
+							t.Fatal(err)
+						}
+						if !proto.Equal(got, want) {
+							t.Fatalf("unexpected envelope: %v", got)
+						}
+					} else if err == nil {
+						t.Fatal("accepted invalid hybrid envelope")
+					}
+					if tc.name == "truncated_signature" && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
+						t.Fatalf("expected EOF, got %v", err)
+					}
+				})
+			}
+		})
 	}
 }
 
-func TestMTLSSocketReadEnvelopeAcceptsValidSignature(t *testing.T) {
-	clearMTLSImplantSigKeyCache(t)
-
-	want := &sliverpb.Envelope{
-		Type: sliverpb.MsgPing,
-		Data: []byte("hello"),
+func TestImplantSignatureLookupUsesPublicRecord(t *testing.T) {
+	_, id, key := newImplantSignedEnvelopeFrame(t, testEnvelopeSigningSeed, &sliverpb.Envelope{Type: sliverpb.MsgPing})
+	storeImplantSigKey(t, id, key)
+	got, err := lookupImplantSigKey(id)
+	if err != nil || !bytes.Equal(got.Bytes(), key.Bytes()) {
+		t.Fatalf("public-only lookup failed: %v", err)
 	}
-	frame, keyID, pub := newImplantSignedEnvelopeFrame(t, testEnvelopeSigningSeed, want)
-	mtlsImplantSigKeyCache.Store(keyID, pub)
-
-	srv, cli := net.Pipe()
-	defer srv.Close()
-	defer cli.Close()
-
-	go func() {
-		_, _ = cli.Write(frame)
-		_ = cli.Close()
-	}()
-
-	got, err := socketReadEnvelope(srv)
-	if err != nil {
-		t.Fatalf("expected valid signature, got err=%v", err)
+	if err := db.Session().Where("envelope_signing_key_id = ?", hex.EncodeToString(id[:])).Delete(&models.ImplantBuild{}).Error; err != nil {
+		t.Fatal(err)
 	}
-	if got.Type != want.Type || !bytes.Equal(got.Data, want.Data) {
-		t.Fatalf("unexpected envelope: got=%+v want=%+v", got, want)
+	if _, err := lookupImplantSigKey(id); err == nil {
+		t.Fatal("removed signing identity still accepted")
 	}
 }
 
-func TestMTLSSocketReadEnvelopeRejectsInvalidSignature(t *testing.T) {
-	clearMTLSImplantSigKeyCache(t)
-
-	frame, keyID, pub := newImplantSignedEnvelopeFrame(t, testEnvelopeSigningSeed, &sliverpb.Envelope{
-		Type: sliverpb.MsgPing,
-		Data: []byte("hello"),
-	})
-	mtlsImplantSigKeyCache.Store(keyID, pub)
-
-	// Corrupt a signature byte.
-	frame[10] ^= 0xff
-
-	srv, cli := net.Pipe()
-	defer srv.Close()
-	defer cli.Close()
-
-	errCh := make(chan error, 1)
-	go func() {
-		_, err := socketReadEnvelope(srv)
-		errCh <- err
-	}()
-	go func() {
-		_, _ = cli.Write(frame)
-		_ = cli.Close()
-	}()
-
-	err := <-errCh
-	if err == nil || !strings.Contains(err.Error(), "invalid signature") {
-		t.Fatalf("expected invalid signature error, got=%v", err)
-	}
-}
-
-func TestMTLSSocketReadEnvelopeRejectsTamperedMessage(t *testing.T) {
-	clearMTLSImplantSigKeyCache(t)
-
-	frame, keyID, pub := newImplantSignedEnvelopeFrame(t, testEnvelopeSigningSeed, &sliverpb.Envelope{
-		Type: sliverpb.MsgPing,
-		Data: []byte("hello"),
-	})
-	mtlsImplantSigKeyCache.Store(keyID, pub)
-
-	// Flip a byte in the protobuf payload after signing.
-	dataOffset := minisign.RawSigSize + 4
-	frame[dataOffset] ^= 0x01
-
-	srv, cli := net.Pipe()
-	defer srv.Close()
-	defer cli.Close()
-
-	errCh := make(chan error, 1)
-	go func() {
-		_, err := socketReadEnvelope(srv)
-		errCh <- err
-	}()
-	go func() {
-		_, _ = cli.Write(frame)
-		_ = cli.Close()
-	}()
-
-	err := <-errCh
-	if err == nil || !strings.Contains(err.Error(), "invalid signature") {
-		t.Fatalf("expected invalid signature error, got=%v", err)
-	}
-}
-
-func TestMTLSSocketReadEnvelopeRejectsWrongKeyID(t *testing.T) {
-	clearMTLSImplantSigKeyCache(t)
-
-	frame, keyID, _ := newImplantSignedEnvelopeFrame(t, testEnvelopeSigningSeed, &sliverpb.Envelope{
-		Type: sliverpb.MsgPing,
-		Data: []byte("hello"),
-	})
-
-	// Swap the key ID to a different cached public key (signature won't match).
-	wrongPub, _, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatalf("generate ed25519 key: %v", err)
-	}
-	wrongKeyID := keyID + 1
-	mtlsImplantSigKeyCache.Store(wrongKeyID, wrongPub)
-	binary.LittleEndian.PutUint64(frame[2:10], wrongKeyID)
-
-	srv, cli := net.Pipe()
-	defer srv.Close()
-	defer cli.Close()
-
-	errCh := make(chan error, 1)
-	go func() {
-		_, err := socketReadEnvelope(srv)
-		errCh <- err
-	}()
-	go func() {
-		_, _ = cli.Write(frame)
-		_ = cli.Close()
-	}()
-
-	err = <-errCh
-	if err == nil || !strings.Contains(err.Error(), "invalid signature") {
-		t.Fatalf("expected invalid signature error, got=%v", err)
-	}
-}
-
-func TestMTLSSocketReadEnvelopeRejectsTruncatedSignature(t *testing.T) {
-	clearMTLSImplantSigKeyCache(t)
-
-	frame, _, _ := newImplantSignedEnvelopeFrame(t, testEnvelopeSigningSeed, &sliverpb.Envelope{
-		Type: sliverpb.MsgPing,
-		Data: []byte("hello"),
-	})
-
-	srv, cli := net.Pipe()
-	defer srv.Close()
-	defer cli.Close()
-
-	errCh := make(chan error, 1)
-	go func() {
-		_, err := socketReadEnvelope(srv)
-		errCh <- err
-	}()
-	go func() {
-		_, _ = cli.Write(frame[:minisign.RawSigSize-1])
-		_ = cli.Close()
-	}()
-
-	err := <-errCh
-	if err == nil {
-		t.Fatalf("expected error for truncated signature, got nil")
-	}
-	if !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
-		t.Fatalf("expected EOF for truncated signature, got=%v", err)
-	}
-}
-
-func TestMTLSImplantReadEnvelopeRejectsInvalidServerSignature(t *testing.T) {
-	frame := newServerSignedEnvelopeFrame(t, &sliverpb.Envelope{
-		Type: sliverpb.MsgPing,
-		Data: []byte("hello"),
-	})
-
-	// Corrupt a signature byte.
-	frame[10] ^= 0xff
-
-	_, err := implantMTLS.ReadEnvelope(bytes.NewReader(frame))
-	if err == nil || !strings.Contains(err.Error(), "invalid signature") {
-		t.Fatalf("expected invalid signature error, got=%v", err)
-	}
-}
-
-func TestMTLSImplantReadEnvelopeAcceptsValidServerSignature(t *testing.T) {
-	want := &sliverpb.Envelope{
-		Type: sliverpb.MsgPing,
-		Data: []byte("hello"),
-	}
-	frame := newServerSignedEnvelopeFrame(t, want)
-
-	got, err := implantMTLS.ReadEnvelope(bytes.NewReader(frame))
-	if err != nil {
-		t.Fatalf("expected valid signature, got err=%v", err)
-	}
-	if got.Type != want.Type || !bytes.Equal(got.Data, want.Data) {
-		t.Fatalf("unexpected envelope: got=%+v want=%+v", got, want)
-	}
-}
-
-func TestMTLSImplantReadEnvelopeRejectsWrongServerKeyID(t *testing.T) {
-	frame := newServerSignedEnvelopeFrame(t, &sliverpb.Envelope{
-		Type: sliverpb.MsgPing,
-		Data: []byte("hello"),
-	})
-
-	// Flip key ID bytes.
-	frame[2] ^= 0xff
-
-	_, err := implantMTLS.ReadEnvelope(bytes.NewReader(frame))
-	if err == nil || !strings.Contains(err.Error(), "invalid signature") {
-		t.Fatalf("expected invalid signature error, got=%v", err)
-	}
-}
-
-func TestMTLSImplantReadEnvelopeRejectsAlgorithmDowngradeTrick(t *testing.T) {
-	frame := newServerSignedEnvelopeFrame(t, &sliverpb.Envelope{
-		Type: sliverpb.MsgPing,
-		Data: []byte("hello"),
-	})
-
-	// Change algorithm to HashEdDSA without changing the signature; verification must fail.
-	binary.LittleEndian.PutUint16(frame[:2], minisign.HashEdDSA)
-
-	_, err := implantMTLS.ReadEnvelope(bytes.NewReader(frame))
-	if err == nil || !strings.Contains(err.Error(), "invalid signature") {
-		t.Fatalf("expected invalid signature error, got=%v", err)
-	}
-}
-
-func TestMTLSImplantReadEnvelopeRejectsTamperedServerMessage(t *testing.T) {
-	frame := newServerSignedEnvelopeFrame(t, &sliverpb.Envelope{
-		Type: sliverpb.MsgPing,
-		Data: []byte("hello"),
-	})
-
-	// Flip a byte in the protobuf payload after signing.
-	dataOffset := minisign.RawSigSize + 4
-	frame[dataOffset] ^= 0x01
-
-	_, err := implantMTLS.ReadEnvelope(bytes.NewReader(frame))
-	if err == nil || !strings.Contains(err.Error(), "invalid signature") {
-		t.Fatalf("expected invalid signature error, got=%v", err)
-	}
-}
-
-func TestMTLSImplantReadEnvelopeRejectsTruncatedServerSignature(t *testing.T) {
-	frame := newServerSignedEnvelopeFrame(t, &sliverpb.Envelope{
-		Type: sliverpb.MsgPing,
-		Data: []byte("hello"),
-	})
-
-	_, err := implantMTLS.ReadEnvelope(bytes.NewReader(frame[:minisign.RawSigSize-1]))
-	if err == nil {
-		t.Fatalf("expected error for truncated signature, got nil")
-	}
-	if !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
-		t.Fatalf("expected EOF for truncated signature, got=%v", err)
+func TestStreamEnvelopePinsSigningIdentity(t *testing.T) {
+	identity := &envelopeIdentity{}
+	for i, seed := range []byte{0x42, 0x42, 0x43} {
+		frame, id, key := newImplantSignedEnvelopeFrame(t, base64.RawStdEncoding.EncodeToString(bytes.Repeat([]byte{seed}, 32)), &sliverpb.Envelope{Type: sliverpb.MsgPing})
+		if i != 1 {
+			storeImplantSigKey(t, id, key)
+		}
+		_, err := readSignedEnvelopeForIdentity(bytes.NewReader(frame), identity)
+		if i < 2 && err != nil {
+			t.Fatal(err)
+		}
+		if i == 2 && err == nil {
+			t.Fatal("accepted a different signing identity on the same connection")
+		}
 	}
 }

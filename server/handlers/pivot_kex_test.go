@@ -27,7 +27,19 @@ func TestPivotOriginBootstrapUsesHybridKeyExchange(t *testing.T) {
 		t.Fatal(err)
 	}
 	encodedAuth := base64.RawStdEncoding.EncodeToString(authSecret)
-	implantCrypto.SetSecrets(peerKeyPair.Public, peerKeyPair.Private, "", serverKeyPair.Public, encodedAuth, "", cryptography.MinisignServerPublicKey())
+	serverPublic, err := cryptography.EnvelopeServerPublicKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var edSigningSeed, pqSigningSeed [32]byte
+	if _, err := rand.Read(edSigningSeed[:]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rand.Read(pqSigningSeed[:]); err != nil {
+		t.Fatal(err)
+	}
+	implantCrypto.SetSecrets(peerKeyPair.Public, peerKeyPair.Private, "", serverKeyPair.Public, encodedAuth, "", "")
+	implantCrypto.SetEnvelopeSecrets(base64.RawStdEncoding.EncodeToString(edSigningSeed[:]), base64.RawStdEncoding.EncodeToString(pqSigningSeed[:]), serverPublic)
 	digest := sha256.Sum256([]byte(peerKeyPair.Public))
 	build := &models.ImplantBuild{
 		Name:                  "test-pivot-hybrid-" + hex.EncodeToString(digest[:]),
@@ -71,7 +83,7 @@ func assertPivotOriginBootstrapResponse(t *testing.T, response *sliverpb.Envelop
 	if err := proto.Unmarshal(response.Data, peerResponse); err != nil {
 		t.Fatal(err)
 	}
-	clearResponse, err := implantCrypto.NewCipherContext(sessionKey).Decrypt(peerResponse.Data)
+	clearResponse, err := implantCrypto.NewCipherContext(sessionKey).DecryptBootstrap(peerResponse.Data)
 	if err != nil {
 		t.Fatalf("origin could not decrypt pivot bootstrap response: %v", err)
 	}

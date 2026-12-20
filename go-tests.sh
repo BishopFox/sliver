@@ -31,13 +31,15 @@ GENERATE_ONLY=0
 GENERATE_RUN=""
 OFFLINE_BUILD_PIPELINE=0
 PROFILE_YAML_ONLY=0
+C2_ONLY=0
 
 usage() {
 	cat <<'EOF'
-Usage: ./go-tests.sh [--skip-generate | --unit-only | --generate-only | --offline-build-pipeline | --profile-yaml] [--run REGEX]
+Usage: ./go-tests.sh [--skip-generate | --unit-only | --c2-only | --generate-only | --offline-build-pipeline | --profile-yaml] [--run REGEX]
 
   --skip-generate  Skip implant compilation tests.
   --unit-only      Skip implant compilation and C2 end-to-end tests.
+  --c2-only        Run C2 unit and transport end-to-end tests only.
   --generate-only  Run tagged server/generate tests and live core RPC build tests.
   --offline-build-pipeline  Run focused catalog, planner, adapter, RPC, and console unit tests without generated compiler assets.
   --profile-yaml   Run only the embedded build profile YAML tests.
@@ -53,6 +55,10 @@ while [ "$#" -gt 0 ]; do
 		;;
 	--unit-only)
 		UNIT_ONLY=1
+		SKIP_GENERATE=1
+		;;
+	--c2-only)
+		C2_ONLY=1
 		SKIP_GENERATE=1
 		;;
 	--generate-only)
@@ -96,7 +102,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 if [ "$GENERATE_ONLY" -eq 1 ] && [ "$SKIP_GENERATE" -eq 1 ]; then
-	echo "--generate-only cannot be combined with --skip-generate, --unit-only, --offline-build-pipeline, or --profile-yaml" >&2
+	echo "--generate-only cannot be combined with --skip-generate, --unit-only, --c2-only, --offline-build-pipeline, or --profile-yaml" >&2
 	exit 2
 fi
 if [ "$OFFLINE_BUILD_PIPELINE" -eq 1 ] && [ -n "$GENERATE_RUN" ]; then
@@ -302,6 +308,16 @@ run_generate_tests() {
 	done
 }
 
+run_c2_tests() {
+	run_test_cmd "./server/c2" "$HOST_GO" test -tags="server,$TAGS" ./server/c2 || return 1
+	if [ "$UNIT_ONLY" -eq 1 ]; then
+		echo "Skipping ./server/c2 e2e tests (--unit-only)"
+		return 0
+	fi
+	run_test_cmd "./server/c2 (e2e yamux)" "$HOST_GO" test -tags="server,$TAGS,sliver_e2e" ./server/c2 -run 'Test(MTLS|WG)Yamux_' -count=1 || return 1
+	run_test_cmd "./server/c2 (e2e dns)" "$HOST_GO" test -tags="server,$TAGS,sliver_e2e" ./server/c2 -run 'TestDNS_' -count=1 || return 1
+}
+
 if [ "$PROFILE_YAML_ONLY" -eq 1 ]; then
 	run_test_cmd "./server/build/profile (embedded YAML)" \
 		"$HOST_GO" test -tags="server,$TAGS,sliver_lint" ./server/build/profile -run '^TestDefaultZergProfileFollowsCatalogAndTarget$' -count=1 || exit 1
@@ -339,6 +355,11 @@ if [ "$OFFLINE_BUILD_PIPELINE" -eq 1 ]; then
 	run_test_cmd "./client/command/exec (profile psexec)" "$HOST_GO" test -tags="client,$TAGS,sliver_lint" ./client/command/exec -run 'TestPsExec(ProfileFinalArtifactPolicy|LegacyProfileFallback)' -count=1 || exit 1
 	run_test_cmd "./util (portable artifact names)" "$HOST_GO" test -tags="$TAGS,sliver_lint" ./util -run 'TestValidPortableFileName' -count=1 || exit 1
 	run_test_cmd "./util/matcher" "$HOST_GO" test -tags="$TAGS,sliver_lint" ./util/matcher || exit 1
+	exit 0
+fi
+
+if [ "$C2_ONLY" -eq 1 ]; then
+	run_c2_tests || exit 1
 	exit 0
 fi
 
@@ -440,14 +461,7 @@ for pkg in "${SERVER_UTIL_TEST_PKGS[@]}"; do
 done
 
 ## Server c2 (unit + e2e)
-run_test_cmd "./server/c2" "$HOST_GO" test -tags="server,$TAGS" ./server/c2 || exit 1
-if [ "$UNIT_ONLY" -eq 1 ]; then
-	echo
-	echo "Skipping ./server/c2 e2e tests (--unit-only)"
-else
-	run_test_cmd "./server/c2 (e2e yamux)" "$HOST_GO" test -tags="server,$TAGS,sliver_e2e" ./server/c2 -run 'Test(MTLS|WG)Yamux_' -count=1 || exit 1
-	run_test_cmd "./server/c2 (e2e dns)" "$HOST_GO" test -tags="server,$TAGS,sliver_e2e" ./server/c2 -run 'TestDNS_' -count=1 || exit 1
-fi
+run_c2_tests || exit 1
 
 ## Implant compilation tests opt in with sliver_generate; helper tests run above.
 if [ "$SKIP_GENERATE" -eq 0 ]; then

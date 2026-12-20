@@ -4,8 +4,11 @@ package zergbuild
 
 import (
 	"archive/tar"
+	"bytes"
 	"compress/gzip"
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -18,6 +21,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bishopfox/sliver/implant/sliver/source/cryptography/signatures"
 	"github.com/bishopfox/sliver/implant/zerg"
 	"github.com/bishopfox/sliver/server/build/core/magebuild"
 	buildplan "github.com/bishopfox/sliver/server/build/plan"
@@ -54,6 +58,7 @@ func TestZergRustUnitTests(t *testing.T) {
 		t.Fatalf("stage compile-time Zerg config: %v", err)
 	}
 	stageZergVendor(t, crateDir)
+	fixturePath, verifyRustSignature := prepareSignatureInterop(t, crateDir)
 
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Minute)
 	defer cancel()
@@ -63,12 +68,62 @@ func TestZergRustUnitTests(t *testing.T) {
 		"--target-dir", filepath.Join(crateDir, "target"))
 	command.Dir = crateDir
 	command.Env = append(config.Env(),
-		"CARGO_NET_OFFLINE=true", "CARGO_TARGET_DIR="+filepath.Join(crateDir, "target"))
+		"CARGO_NET_OFFLINE=true", "CARGO_TARGET_DIR="+filepath.Join(crateDir, "target"),
+		"SLIVER_SIGNATURE_FIXTURE="+fixturePath)
 	output, err := command.CombinedOutput()
 	if err != nil {
 		t.Fatalf("Zerg Rust unit tests: %v\n%s", err, output)
 	}
+	verifyRustSignature()
 	t.Logf("Zerg Rust unit tests passed on %s:\n%s", triple, output)
+}
+
+// prepareSignatureInterop exercises the installed Go and Rust implementations
+// against each other's actual wire frames, including the context and key ID.
+func prepareSignatureInterop(t *testing.T, crateDir string) (string, func()) {
+	t.Helper()
+	edSeed, pqSeed := bytes.Repeat([]byte{0x32}, 32), bytes.Repeat([]byte{0x73}, 32)
+	private, err := signatures.NewPrivateKey(edSeed, pqSeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload := []byte("Go and Rust hybrid envelope signature interoperability")
+	frame, err := private.Sign(signatures.RoleServer, signatures.PurposeEnvelope, payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	outputPath := filepath.Join(crateDir, "rust-signature.bin")
+	fixture := struct {
+		EdSeed      string `json:"ed_seed"`
+		PQSeed      string `json:"pq_seed"`
+		PublicKey   string `json:"public_key"`
+		ServerFrame string `json:"server_frame"`
+		OutputPath  string `json:"output_path"`
+	}{
+		EdSeed:      base64.RawStdEncoding.EncodeToString(edSeed),
+		PQSeed:      base64.RawStdEncoding.EncodeToString(pqSeed),
+		PublicKey:   base64.RawStdEncoding.EncodeToString(private.PublicKey().Bytes()),
+		ServerFrame: base64.RawStdEncoding.EncodeToString(frame),
+		OutputPath:  outputPath,
+	}
+	encoded, err := json.Marshal(fixture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixturePath := filepath.Join(crateDir, "signature-fixture.json")
+	if err := os.WriteFile(fixturePath, encoded, 0600); err != nil {
+		t.Fatal(err)
+	}
+	return fixturePath, func() {
+		rustFrame, err := os.ReadFile(outputPath)
+		if err != nil {
+			t.Fatalf("read Rust signature: %v", err)
+		}
+		verified, err := signatures.Verify(rustFrame, signatures.RoleImplant, signatures.PurposeEnvelope, private.PublicKey())
+		if err != nil || !bytes.Equal(verified, payload) {
+			t.Fatalf("verify Rust envelope signature: %v", err)
+		}
+	}
 }
 
 func requireOrSkipRust(t *testing.T, err error) {

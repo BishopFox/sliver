@@ -365,8 +365,14 @@ message ImplantBuild {
   string MtlsCert = 18;
   string MtlsKey = 19;
   bool Stage = 20;
+
   string KeyExchangeAuthSecret = 21;
   string EnvelopeSigningSeed = 22;
+  string EnvelopePQSigningSeed = 23;
+  string EnvelopeSigningPublicKey = 24;
+  string EnvelopeSigningKeyID = 25;
+  string EnvelopeServerPublicKey = 26;
+  uint32 EnvelopeSignatureSuite = 27;
 }
 
 message CompilerTarget {

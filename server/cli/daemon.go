@@ -73,7 +73,10 @@ var daemonCmd = &cobra.Command{
 		certs.SetupCAs()
 		certs.SetupWGKeys()
 		cryptography.HybridServerKeyPair()
-		cryptography.MinisignServerPrivateKey()
+		if _, err := cryptography.EnvelopeServerPrivateKey(); err != nil {
+			fmt.Printf("[!] Failed to initialize envelope signing identity: %s\n", err)
+			return
+		}
 		_, _ = configs.LoadCrackConfig()
 
 		listenerJobs, err := db.ListenerJobs()

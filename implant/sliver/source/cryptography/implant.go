@@ -44,6 +44,10 @@ var (
 	keyExchangeAuthSecret = "{{.Build.KeyExchangeAuthSecret}}"
 	// envelopeSigningSeed is an independent Ed25519 signing seed.
 	envelopeSigningSeed = "{{.Build.EnvelopeSigningSeed}}"
+	// envelopePQSigningSeed is an independent ML-DSA-65 signing seed.
+	envelopePQSigningSeed = "{{.Build.EnvelopePQSigningSeed}}"
+	// envelopeServerPublicKey pins both server envelope verification keys.
+	envelopeServerPublicKey = "{{.Build.EnvelopeServerPublicKey}}"
 	// serverMinisignPublicKey - The server's minisign public key
 	serverMinisignPublicKey = `{{.Build.MinisignServerPublicKey}}`
 
@@ -63,6 +67,8 @@ const (
 
 // SetSecrets replaces embedded secrets in debug builds for unit tests.
 func SetSecrets(peerPublic, peerPrivate, peerPublicSig, serverPublic, authSecret, signingSeed, minisignServerPublicKey string) {
+	envelopeSecretsMu.Lock()
+	defer envelopeSecretsMu.Unlock()
 	PeerPublicKey = peerPublic
 	peerPrivateKey = peerPrivate
 	PeerPublicKeySignature = peerPublicSig
@@ -70,6 +76,8 @@ func SetSecrets(peerPublic, peerPrivate, peerPublicSig, serverPublic, authSecret
 	keyExchangeAuthSecret = authSecret
 	envelopeSigningSeed = signingSeed
 	serverMinisignPublicKey = minisignServerPublicKey
+	envelopePrivateKey = nil
+	envelopeVerificationKey = nil
 }
 
 // {{end}}
@@ -169,7 +177,7 @@ func NewKeyExchange() ([]byte, [32]byte, error) {
 
 // HybridEncryptToPeer verifies the recipient's server-signed hybrid public key.
 func HybridEncryptToPeer(recipientPublicKey []byte, recipientPublicKeySig string, plaintext []byte) ([]byte, error) {
-	valid := MinisignVerify(recipientPublicKey, recipientPublicKeySig)
+	valid := VerifyPeerKey(recipientPublicKey, recipientPublicKeySig)
 	if !valid {
 		return nil, ErrInvalidPeerKey
 	}
@@ -182,7 +190,7 @@ func HybridEncryptToPeer(recipientPublicKey []byte, recipientPublicKeySig string
 
 // HybridDecryptFromPeer verifies the claimed peer key and decrypts the key seed.
 func HybridDecryptFromPeer(senderPublicKey []byte, senderPublicKeySig string, ciphertext []byte) ([]byte, error) {
-	valid := MinisignVerify(senderPublicKey, senderPublicKeySig)
+	valid := VerifyPeerKey(senderPublicKey, senderPublicKeySig)
 	if !valid {
 		return nil, ErrInvalidPeerKey
 	}

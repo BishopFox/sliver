@@ -1332,8 +1332,7 @@ func (SliverCoreAdapter) generateConfig(name string, implantConfig *clientpb.Imp
 	if err != nil {
 		return nil, err
 	}
-	signingSeed, err := RandomBuildSecret()
-	if err != nil {
+	if err := populateEnvelopeSigningMaterial(&build); err != nil {
 		return nil, err
 	}
 	serverKeyPair := cryptography.HybridServerKeyPair()
@@ -1341,11 +1340,16 @@ func (SliverCoreAdapter) generateConfig(name string, implantConfig *clientpb.Imp
 	build.PeerPublicKey = implantKeyPair.Public
 	build.PeerPublicKeyDigest = hex.EncodeToString(digest[:])
 	build.PeerPrivateKey = implantKeyPair.Private
-	build.PeerPublicKeySignature = cryptography.MinisignServerSign([]byte(implantKeyPair.Public))
+	build.PeerPublicKeySignature, err = cryptography.EnvelopeServerSignPeerKey([]byte(implantKeyPair.Public))
+	if err != nil {
+		return nil, err
+	}
 	build.HybridServerPublicKey = serverKeyPair.Public
 	build.KeyExchangeAuthSecret = authSecret
-	build.EnvelopeSigningSeed = signingSeed
-	build.MinisignServerPublicKey = cryptography.MinisignServerPublicKey()
+	build.EnvelopeServerPublicKey, err = cryptography.EnvelopeServerPublicKey()
+	if err != nil {
+		return nil, err
+	}
 
 	// MTLS keys
 	if models.IsC2Enabled([]string{"mtls"}, implantConfig.C2) {

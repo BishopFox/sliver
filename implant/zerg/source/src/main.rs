@@ -1,6 +1,7 @@
 mod beacon;
 mod fs;
 mod os_info;
+mod signatures;
 mod wire;
 
 use std::error::Error;
@@ -10,7 +11,7 @@ use std::time::Duration;
 use base64::Engine;
 use futures::future::poll_fn;
 use futures::io::{AsyncReadExt, AsyncWriteExt};
-use purecrypto::ec::{BoxedEcdsaPrivateKey, Ed25519PrivateKey, Ed25519PublicKey, Ed25519Signature};
+use purecrypto::ec::BoxedEcdsaPrivateKey;
 #[cfg(test)]
 use purecrypto::rng::OsRng;
 use purecrypto::tls::tokio::TlsStream;
@@ -25,13 +26,12 @@ use tokio::time::timeout;
 use tokio_util::compat::TokioAsyncReadCompatExt;
 use yamux::{Config as YamuxConfig, Connection, Mode, Stream};
 
+use signatures::{SigningIdentity, VerifyingIdentity, PREFIX_SIZE, ROLE_IMPLANT, ROLE_SERVER};
 use wire::{Envelope, MSG_PING, MSG_REGISTER};
 
 type BoxError = Box<dyn Error + Send + Sync>;
 type Result<T> = std::result::Result<T, BoxError>;
 
-const MINISIGN_EDDSA: u16 = 0x6445;
-const SIGNATURE_HEADER_SIZE: usize = 2 + 8 + 64;
 const MAX_ENVELOPE_BYTES: usize = 4 << 20;
 
 #[derive(Deserialize)]
@@ -47,24 +47,17 @@ struct Config {
     target_os: String,
     target_arch: String,
     envelope_signing_seed: String,
-    #[serde(rename = "peerSigningKeyID")]
-    peer_signing_key_id: String,
-    minisign_server_public_key: String,
+    #[serde(rename = "envelopePQSigningSeed")]
+    envelope_pq_signing_seed: String,
+    envelope_signing_public_key: String,
+    #[serde(rename = "envelopeSigningKeyID")]
+    envelope_signing_key_id: String,
+    envelope_server_public_key: String,
+    envelope_signature_suite: u32,
     #[serde(rename = "mtlsCACert")]
     mtls_ca_cert: String,
     mtls_cert: String,
     mtls_key: String,
-}
-
-struct SigningIdentity {
-    key: Ed25519PrivateKey,
-    id: [u8; 8],
-}
-
-#[derive(Clone, Copy)]
-struct VerifyingIdentity {
-    key: [u8; 32],
-    id: [u8; 8],
 }
 
 #[tokio::main]
@@ -191,32 +184,36 @@ fn tls_config(config: &Config, server_name: &str) -> Result<TlsConfig> {
 }
 
 fn signing_identity(config: &Config) -> Result<SigningIdentity> {
-    let raw =
+    if config.envelope_signature_suite != signatures::SUITE {
+        return Err("unsupported envelope signature suite".into());
+    }
+    let seed =
         base64::engine::general_purpose::STANDARD_NO_PAD.decode(&config.envelope_signing_seed)?;
-    let seed: [u8; 32] = raw
-        .try_into()
-        .map_err(|_| "invalid envelope signing seed length")?;
-    let key = Ed25519PrivateKey::from_bytes(seed);
-    let raw_id = wire::decode_hex(&config.peer_signing_key_id)?;
-    let id: [u8; 8] = raw_id
-        .try_into()
-        .map_err(|_| "invalid peer signing key ID")?;
-    Ok(SigningIdentity { key, id })
+    let pq_seed = base64::engine::general_purpose::STANDARD_NO_PAD
+        .decode(&config.envelope_pq_signing_seed)?;
+    let peer = SigningIdentity::from_seeds(
+        seed.try_into()
+            .map_err(|_| "invalid Ed25519 signing seed length")?,
+        pq_seed
+            .try_into()
+            .map_err(|_| "invalid ML-DSA signing seed length")?,
+    )?;
+    let public = base64::engine::general_purpose::STANDARD_NO_PAD
+        .decode(&config.envelope_signing_public_key)?;
+    let id = wire::decode_hex(&config.envelope_signing_key_id)?;
+    if public != peer.public.bytes || id != peer.public.id {
+        return Err("envelope signing identity mismatch".into());
+    }
+    Ok(peer)
 }
 
 fn verifying_identity(config: &Config) -> Result<VerifyingIdentity> {
-    let lines: Vec<&str> = config.minisign_server_public_key.trim().lines().collect();
-    if lines.len() != 2 || !lines[0].starts_with("untrusted comment:") {
-        return Err("invalid Minisign public key text".into());
+    if config.envelope_signature_suite != signatures::SUITE {
+        return Err("unsupported envelope signature suite".into());
     }
-    let raw = base64::engine::general_purpose::STANDARD.decode(lines[1].trim())?;
-    if raw.len() != 42 || u16::from_le_bytes(raw[0..2].try_into()?) != MINISIGN_EDDSA {
-        return Err("invalid Minisign public key".into());
-    }
-    Ok(VerifyingIdentity {
-        id: raw[2..10].try_into()?,
-        key: raw[10..42].try_into()?,
-    })
+    let public = base64::engine::general_purpose::STANDARD_NO_PAD
+        .decode(&config.envelope_server_public_key)?;
+    VerifyingIdentity::from_bytes(&public)
 }
 
 fn registration(config: &Config) -> Result<Vec<u8>> {
@@ -263,22 +260,12 @@ async fn handle_stream(
 }
 
 async fn read_signed_envelope(mut stream: Stream, server: VerifyingIdentity) -> Result<Envelope> {
-    let mut header = [0_u8; SIGNATURE_HEADER_SIZE + 4];
-    stream.read_exact(&mut header).await?;
-    if u16::from_le_bytes(header[0..2].try_into()?) != MINISIGN_EDDSA || header[2..10] != server.id
-    {
-        return Err("unexpected server signing key".into());
-    }
-    let size = u32::from_le_bytes(header[SIGNATURE_HEADER_SIZE..].try_into()?) as usize;
-    if size == 0 || size > MAX_ENVELOPE_BYTES {
-        return Err("invalid request size".into());
-    }
+    let mut prefix = [0_u8; PREFIX_SIZE];
+    stream.read_exact(&mut prefix).await?;
+    let size = server.payload_size(&prefix, ROLE_SERVER)?;
     let mut data = vec![0_u8; size];
     stream.read_exact(&mut data).await?;
-    let signature = Ed25519Signature::from_bytes(header[10..SIGNATURE_HEADER_SIZE].try_into()?);
-    Ed25519PublicKey::from_bytes(server.key)
-        .verify(&data, &signature)
-        .map_err(|_| "invalid server envelope signature")?;
+    server.verify(&prefix, &data, ROLE_SERVER)?;
     let request = wire::parse_envelope(&data)?;
     stream.close().await?;
     Ok(request)
@@ -304,18 +291,7 @@ fn handle_request(request: Envelope) -> Result<Envelope> {
 }
 
 fn signed_frame(peer: &SigningIdentity, envelope: &Envelope) -> Result<Vec<u8>> {
-    let data = wire::encode_envelope(envelope);
-    if data.is_empty() || data.len() > MAX_ENVELOPE_BYTES {
-        return Err("invalid outgoing envelope size".into());
-    }
-    let signature = peer.key.sign(&data);
-    let mut frame = Vec::with_capacity(SIGNATURE_HEADER_SIZE + 4 + data.len());
-    frame.extend_from_slice(&MINISIGN_EDDSA.to_le_bytes());
-    frame.extend_from_slice(&peer.id);
-    frame.extend_from_slice(&signature.to_bytes());
-    frame.extend_from_slice(&(data.len() as u32).to_le_bytes());
-    frame.extend_from_slice(&data);
-    Ok(frame)
+    peer.sign(&wire::encode_envelope(envelope), ROLE_IMPLANT)
 }
 
 #[cfg(test)]
@@ -339,8 +315,11 @@ mod tests {
             target_os: std::env::consts::OS.into(),
             target_arch: std::env::consts::ARCH.into(),
             envelope_signing_seed: "unique-test-build-secret".into(),
-            peer_signing_key_id: String::new(),
-            minisign_server_public_key: String::new(),
+            envelope_pq_signing_seed: String::new(),
+            envelope_signing_public_key: String::new(),
+            envelope_signing_key_id: String::new(),
+            envelope_server_public_key: String::new(),
+            envelope_signature_suite: signatures::SUITE,
             mtls_ca_cert: String::new(),
             mtls_cert: String::new(),
             mtls_key: String::new(),
@@ -393,8 +372,11 @@ mod tests {
             target_os: "linux".into(),
             target_arch: "amd64".into(),
             envelope_signing_seed: String::new(),
-            peer_signing_key_id: String::new(),
-            minisign_server_public_key: String::new(),
+            envelope_pq_signing_seed: String::new(),
+            envelope_signing_public_key: String::new(),
+            envelope_signing_key_id: String::new(),
+            envelope_server_public_key: String::new(),
+            envelope_signature_suite: signatures::SUITE,
             mtls_ca_cert: client_ca.cert.clone(),
             mtls_cert: client.cert.clone(),
             mtls_key: client.key.clone(),
@@ -589,8 +571,11 @@ mod tests {
             target_os: "linux".into(),
             target_arch: "amd64".into(),
             envelope_signing_seed: String::new(),
-            peer_signing_key_id: String::new(),
-            minisign_server_public_key: String::new(),
+            envelope_pq_signing_seed: String::new(),
+            envelope_signing_public_key: String::new(),
+            envelope_signing_key_id: String::new(),
+            envelope_server_public_key: String::new(),
+            envelope_signature_suite: signatures::SUITE,
             mtls_ca_cert: ca.to_pem(),
             mtls_cert: client_cert.to_pem(),
             mtls_key: client_key.to_sec1_pem(),

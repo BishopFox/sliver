@@ -247,6 +247,120 @@ func TestSendInitAllowsEmptyResponses(t *testing.T) {
 	}
 }
 
+type bootstrapResolver struct {
+	parent     string
+	data       []byte
+	failAt     uint32
+	failOnce   bool
+	wrongStart bool
+	shortChunk bool
+	queries    int
+	aaaa       int
+	txt        int
+}
+
+func (r *bootstrapResolver) Address() string                         { return "bootstrap-test" }
+func (r *bootstrapResolver) A(string) ([]byte, time.Duration, error) { return nil, 0, nil }
+func (r *bootstrapResolver) AAAA(domain string) ([]byte, time.Duration, error) {
+	r.aaaa++
+	return r.read(domain)
+}
+func (r *bootstrapResolver) TXT(domain string) ([]byte, time.Duration, error) {
+	r.txt++
+	return r.read(domain)
+}
+func (r *bootstrapResolver) read(domain string) ([]byte, time.Duration, error) {
+	r.queries++
+	encoded := strings.ReplaceAll(strings.TrimSuffix(domain, r.parent), ".", "")
+	raw, err := encoders.Base32{}.Decode([]byte(encoded))
+	if err != nil {
+		return nil, 0, err
+	}
+	msg := &dnspb.DNSMessage{}
+	if err := proto.Unmarshal(raw, msg); err != nil {
+		return nil, 0, err
+	}
+	if msg.Type != dnspb.DNSMessageType_DATA_TO_IMPLANT || msg.Stop <= msg.Start || msg.Stop > uint32(len(r.data)) || msg.Stop-msg.Start > 192 {
+		return nil, 0, ErrInvalidResponse
+	}
+	if r.failOnce && msg.Start >= r.failAt {
+		r.failOnce = false
+		return nil, 0, ErrTimeout
+	}
+	chunk := &dnspb.DNSMessage{Start: msg.Start, Data: r.data[msg.Start:msg.Stop]}
+	if r.wrongStart {
+		chunk.Start++
+	}
+	if r.shortChunk {
+		chunk.Data = chunk.Data[:len(chunk.Data)-1]
+	}
+	data, err := proto.Marshal(chunk)
+	return data, 0, err
+}
+
+func TestReadBootstrapFragmentedResponse(t *testing.T) {
+	for _, noTXT := range []bool{false, true} {
+		t.Run(fmt.Sprintf("AAAA=%t", noTXT), func(t *testing.T) {
+			client := NewDNSClient(parent1, opts)
+			client.dnsSessionID = 42
+			client.noTXT = noTXT
+			data := randomData(3500)
+			manifest, err := proto.Marshal(&dnspb.DNSMessage{Type: dnspb.DNSMessageType_MANIFEST, ID: 0x0100002a, Size: uint32(len(data))})
+			if err != nil {
+				t.Fatal(err)
+			}
+			resolver := &bootstrapResolver{parent: parent1, data: data, failAt: 1000, failOnce: true}
+			if _, _, err := client.readBootstrap(resolver, manifest); err != ErrTimeout {
+				t.Fatalf("expected dropped fragment error, got %v", err)
+			}
+			got, id, err := client.readBootstrap(resolver, manifest)
+			if err != nil || id != 0x0100002a || !bytes.Equal(got, data) {
+				t.Fatalf("retried bootstrap: id=%x, error=%v, equal=%t", id, err, bytes.Equal(got, data))
+			}
+			if resolver.queries < 20 || (noTXT && resolver.txt != 0) || (!noTXT && resolver.aaaa != 0) {
+				t.Fatal("incorrect bootstrap fragmentation or query type")
+			}
+		})
+	}
+}
+
+func TestReadBootstrapRejectsInvalidManifestAndChunks(t *testing.T) {
+	client := NewDNSClient(parent1, opts)
+	client.dnsSessionID = 42
+	resolver := &bootstrapResolver{parent: parent1, data: randomData(3500)}
+	for _, manifest := range []*dnspb.DNSMessage{
+		{Type: dnspb.DNSMessageType_INIT, ID: 42, Size: 3500},
+		{Type: dnspb.DNSMessageType_MANIFEST, ID: 43, Size: 3500},
+		{Type: dnspb.DNSMessageType_MANIFEST, ID: 42},
+		{Type: dnspb.DNSMessageType_MANIFEST, ID: 42, Size: maxBootstrapSize + 1},
+		{Type: dnspb.DNSMessageType_MANIFEST, ID: 42, Size: 3500, Data: []byte{1}},
+	} {
+		data, err := proto.Marshal(manifest)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := client.readBootstrap(resolver, data); err == nil {
+			t.Fatalf("accepted invalid manifest %v", manifest)
+		}
+	}
+	if resolver.queries != 0 {
+		t.Fatal("requested chunks for invalid manifest")
+	}
+	manifest, err := proto.Marshal(&dnspb.DNSMessage{Type: dnspb.DNSMessageType_MANIFEST, ID: 42, Size: 3500})
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolver.wrongStart = true
+	if _, _, err := client.readBootstrap(resolver, manifest); err == nil {
+		t.Fatal("accepted misplaced chunk")
+	}
+	resolver.wrongStart = false
+	resolver.shortChunk = true
+	if _, _, err := client.readBootstrap(resolver, manifest); err == nil {
+		t.Fatal("accepted missing chunk bytes")
+	}
+}
+
 func clientSplitBuffer(t *testing.T, client *SliverDNSClient, encoder encoders.Encoder, testData []byte) {
 	msg := &dnspb.DNSMessage{
 		Type: dnspb.DNSMessageType_DATA_FROM_IMPLANT,

@@ -30,6 +30,8 @@ import (
 	"os"
 	"sync"
 
+	"github.com/bishopfox/sliver/implant/sliver/source/cryptography/signatures"
+
 	// {{if .Config.Debug}}
 	"log"
 	// {{end}}
@@ -157,41 +159,22 @@ type CipherContext struct {
 	replay *sync.Map
 }
 
-const minisignRawSigSize = 74
-
 // Decrypt - Decrypt a message with the contextual key and check for replay attacks
 func (c *CipherContext) Decrypt(msg []byte) ([]byte, error) {
-	if len(msg) < minisignRawSigSize+1 {
-		return nil, ErrDecryptFailed
-	}
-	ciphertext := msg[minisignRawSigSize:]
-	serverPublicKey, err := DecodeMinisignPublicKey(serverMinisignPublicKey)
-	if err != nil {
-		// {{if .Config.Debug}}
-		log.Printf("failed to decode minisign public key: %s", err)
-		// {{end}}
-		return nil, ErrDecryptFailed
-	}
-	validSig := verifyRaw(serverPublicKey, msg, false)
-	if !validSig {
-		// {{if .Config.Debug}}
-		log.Printf("invalid signature on ciphertext")
-		// {{end}}
-		return nil, ErrDecryptFailed
-	}
+	return c.decryptSigned(msg, signatures.PurposeCiphertext)
+}
 
-	plaintext, err := Decrypt(c.Key, ciphertext)
+// DecryptBootstrap accepts only signed session bootstrap responses.
+func (c *CipherContext) DecryptBootstrap(msg []byte) ([]byte, error) {
+	return c.decryptSigned(msg, signatures.PurposeBootstrap)
+}
+
+func (c *CipherContext) decryptSigned(msg []byte, purpose byte) ([]byte, error) {
+	ciphertext, err := verifyServerFrame(msg, purpose)
 	if err != nil {
-		return nil, err
+		return nil, ErrDecryptFailed
 	}
-	if 0 < len(ciphertext) {
-		digest := sha256.Sum256(ciphertext)
-		b64Digest := base64.RawStdEncoding.EncodeToString(digest[:])
-		if _, ok := c.replay.LoadOrStore(b64Digest, true); ok {
-			return nil, ErrReplayAttack
-		}
-	}
-	return plaintext, nil
+	return c.DecryptWithoutSignatureCheck(ciphertext)
 }
 
 // Decrypt - Decrypt a message without signature with the contextual key and check for replay attacks

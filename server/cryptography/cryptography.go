@@ -33,6 +33,7 @@ import (
 	"errors"
 	"sync"
 
+	"github.com/bishopfox/sliver/implant/sliver/source/cryptography/signatures"
 	"github.com/bishopfox/sliver/server/db"
 	"github.com/bishopfox/sliver/util/encoders"
 	"github.com/bishopfox/sliver/util/minisign"
@@ -157,6 +158,15 @@ func (c *CipherContext) Decrypt(ciphertext []byte) ([]byte, error) {
 
 // Encrypt - Encrypt a message with the contextual key
 func (c *CipherContext) Encrypt(plaintext []byte) ([]byte, error) {
+	return c.encryptSigned(plaintext, signatures.PurposeCiphertext)
+}
+
+// EncryptBootstrap signs a session bootstrap response with a distinct purpose.
+func (c *CipherContext) EncryptBootstrap(plaintext []byte) ([]byte, error) {
+	return c.encryptSigned(plaintext, signatures.PurposeBootstrap)
+}
+
+func (c *CipherContext) encryptSigned(plaintext []byte, purpose byte) ([]byte, error) {
 	ciphertext, err := Encrypt(c.Key, plaintext)
 	if err != nil {
 		return nil, err
@@ -166,15 +176,7 @@ func (c *CipherContext) Encrypt(plaintext []byte) ([]byte, error) {
 		b64Digest := base64.RawStdEncoding.EncodeToString(digest[:])
 		c.replay.Store(b64Digest, true)
 	}
-	rawSig := serverSignRawBuf(ciphertext)
-	return append(rawSig, ciphertext...), nil
-}
-
-// serverSignRawBuf - Sign a buffer with the server's minisign private key
-func serverSignRawBuf(buf []byte) []byte {
-	privateKey := MinisignServerPrivateKey()
-	rawSig := minisign.SignRawBuf(*privateKey, buf)
-	return rawSig[:]
+	return EnvelopeServerSign(ciphertext, purpose)
 }
 
 // minisignPrivateKey - This is here so we can marshal to/from JSON

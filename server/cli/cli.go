@@ -138,7 +138,9 @@ var rootCmd = &cobra.Command{
 		certs.SetupCAs()
 		certs.SetupWGKeys()
 		cryptography.HybridServerKeyPair()
-		cryptography.MinisignServerPrivateKey()
+		if _, err := cryptography.EnvelopeServerPrivateKey(); err != nil {
+			return fmt.Errorf("initialize envelope signing identity: %w", err)
+		}
 		c2.SetupDefaultC2Profiles()
 		_, _ = configs.LoadCrackConfig()
 

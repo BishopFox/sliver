@@ -25,8 +25,6 @@ package wireguard
 import (
 	"bufio"
 	"bytes"
-	"crypto/ed25519"
-	"encoding/binary"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -35,7 +33,6 @@ import (
 	"net/netip"
 	"strconv"
 	"strings"
-	"sync"
 
 	// {{if .Config.Debug}}
 	"log"
@@ -45,7 +42,6 @@ import (
 	pb "github.com/bishopfox/sliver/protobuf/sliverpb"
 
 	"github.com/bishopfox/sliver/implant/sliver/source/netstack"
-	"golang.org/x/crypto/blake2b"
 	"golang.zx2c4.com/wireguard/device"
 	"golang.zx2c4.com/wireguard/tun"
 	"google.golang.org/protobuf/proto"
@@ -75,32 +71,7 @@ var (
 
 const maxEnvelopeLength = 512 * 1024 * 1024
 
-var errEnvelopeTooLarge = errors.New("[wireguard] envelope exceeds maximum length")
-
-var (
-	envelopeSigningOnce  sync.Once
-	envelopeSigningErr   error
-	envelopeSigningKeyID uint64
-	envelopeSigningPriv  ed25519.PrivateKey
-)
-
-func wgEnvelopeSigningKey() (ed25519.PrivateKey, uint64, error) {
-	envelopeSigningOnce.Do(func() {
-		seed, err := cryptography.GetEnvelopeSigningSeed()
-		if err != nil {
-			envelopeSigningErr = err
-			return
-		}
-		envelopeSigningPriv = ed25519.NewKeyFromSeed(seed[:])
-		clear(seed[:])
-
-		pub := envelopeSigningPriv.Public().(ed25519.PublicKey)
-		digest := blake2b.Sum256(pub)
-		envelopeSigningKeyID = binary.LittleEndian.Uint64(digest[:8])
-	})
-
-	return envelopeSigningPriv, envelopeSigningKeyID, envelopeSigningErr
-}
+var errEnvelopeTooLarge = cryptography.ErrEnvelopeTooLarge
 
 // GetTNet - Get the netstack Net object
 func GetTNet() *netstack.Net {
@@ -112,48 +83,19 @@ func GetTUNAddress() string {
 	return tunAddress
 }
 
-// WriteEnvelope - Writes a message to the wireguard socket using length prefix framing
-// which is a fancy way of saying we write the length of the message then the message
-// e.g. [uint32 length|message] so the receiver can delimit messages properly
-func WriteEnvelope(connection net.Conn, envelope *pb.Envelope) error {
+// WriteEnvelope writes one hybrid-authenticated protobuf envelope.
+func WriteEnvelope(w net.Conn, envelope *pb.Envelope) error {
+	if envelope == nil {
+		return errors.New("nil envelope")
+	}
+	if w == nil {
+		return errors.New("nil envelope writer")
+	}
 	data, err := proto.Marshal(envelope)
 	if err != nil {
-		// {{if .Config.Debug}}
-		log.Print("Envelope marshaling error: ", err)
-		// {{end}}
 		return err
 	}
-
-	signingKey, keyID, err := wgEnvelopeSigningKey()
-	if err != nil {
-		return err
-	}
-	rawSigBuf := make([]byte, cryptography.RawSigSize)
-	binary.LittleEndian.PutUint16(rawSigBuf[:2], cryptography.EdDSA)
-	binary.LittleEndian.PutUint64(rawSigBuf[2:10], keyID)
-	copy(rawSigBuf[10:], ed25519.Sign(signingKey, data))
-	if _, werr := connection.Write(rawSigBuf); werr != nil {
-		// {{if .Config.Debug}}
-		log.Print("Socket error (write raw signature): ", werr)
-		// {{end}}
-		return werr
-	}
-
-	dataLengthBuf := new(bytes.Buffer)
-	binary.Write(dataLengthBuf, binary.LittleEndian, uint32(len(data)))
-	if _, werr := connection.Write(dataLengthBuf.Bytes()); werr != nil {
-		// {{if .Config.Debug}}
-		log.Print("Socket error (write msg-length): ", werr)
-		// {{end}}
-		return werr
-	}
-	if _, werr := connection.Write(data); werr != nil {
-		// {{if .Config.Debug}}
-		log.Print("Socket error (write msg): ", werr)
-		// {{end}}
-		return werr
-	}
-	return nil
+	return cryptography.WriteImplantEnvelope(w, data, maxEnvelopeLength)
 }
 
 // WritePing - Write a ping message to the wireguard connection
@@ -171,73 +113,16 @@ func WritePing(connection net.Conn) error {
 	return WriteEnvelope(connection, &envelope)
 }
 
-// ReadEnvelope - Reads a message from the wireguard connection using length prefix framing
-func ReadEnvelope(connection net.Conn) (*pb.Envelope, error) {
-	rawSigBuf := make([]byte, cryptography.RawSigSize)
-	dataLengthBuf := make([]byte, 4) // Size of uint32
-	if len(rawSigBuf) == 0 || len(dataLengthBuf) == 0 || connection == nil {
-		panic("invalid envelope connection")
-	}
-
-	n, err := io.ReadFull(connection, rawSigBuf)
-	if err != nil || n != len(rawSigBuf) {
-		// {{if .Config.Debug}}
-		log.Printf("Socket error (read raw signature): %v\n", err)
-		// {{end}}
-		return nil, err
-	}
-
-	n, err = io.ReadFull(connection, dataLengthBuf)
-	if err != nil || n != 4 {
-		// {{if .Config.Debug}}
-		log.Printf("Socket error (read msg-length): %v\n", err)
-		// {{end}}
-		return nil, err
-	}
-	dataLength := int(binary.LittleEndian.Uint32(dataLengthBuf))
-
-	if dataLength <= 0 {
-		// {{if .Config.Debug}}
-		log.Printf("[wireguard] read error: %s\n", err)
-		// {{end}}
-		return nil, errors.New("[wireguard] zero data length")
-	}
-
-	if dataLength > maxEnvelopeLength {
-		// {{if .Config.Debug}}
-		log.Printf("[wireguard] read error: envelope length %d exceeds max %d\n", dataLength, maxEnvelopeLength)
-		// {{end}}
-		return nil, errEnvelopeTooLarge
-	}
-
-	dataBuf := make([]byte, dataLength)
-
-	n, err = io.ReadFull(connection, dataBuf)
-
-	if err != nil || n != dataLength {
-		// {{if .Config.Debug}}
-		log.Printf("Read error: %s\n", err)
-		// {{end}}
-		return nil, err
-	}
-
-	if !cryptography.MinisignVerifyRaw(dataBuf, rawSigBuf) {
-		// {{if .Config.Debug}}
-		log.Printf("Invalid signature on wireguard envelope")
-		// {{end}}
-		return nil, errors.New("[wireguard] invalid signature")
-	}
-
-	// Unmarshal the protobuf envelope
-	envelope := &pb.Envelope{}
-	err = proto.Unmarshal(dataBuf, envelope)
+// ReadEnvelope verifies both signatures before decoding the envelope.
+func ReadEnvelope(r net.Conn) (*pb.Envelope, error) {
+	data, err := cryptography.ReadServerEnvelope(r, maxEnvelopeLength)
 	if err != nil {
-		// {{if .Config.Debug}}
-		log.Printf("Unmarshal envelope error: %v", err)
-		// {{end}}
 		return nil, err
 	}
-
+	envelope := &pb.Envelope{}
+	if err := proto.Unmarshal(data, envelope); err != nil {
+		return nil, err
+	}
 	return envelope, nil
 }
 

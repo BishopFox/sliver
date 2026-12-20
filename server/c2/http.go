@@ -644,7 +644,7 @@ func (s *SliverHTTPC2) startSessionHandler(resp http.ResponseWriter, req *http.R
 	s.addHTTPSession(httpSession)
 	httpLog.Infof("Started new session with http session id: %s", httpSession.ID)
 
-	responseCiphertext, err := httpSession.CipherCtx.Encrypt([]byte(httpSession.ID))
+	responseCiphertext, err := httpSession.CipherCtx.EncryptBootstrap([]byte(httpSession.ID))
 	if err != nil {
 		httpLog.Info("Failed to encrypt session identifier")
 		httpSession.ImplantConn.Close()

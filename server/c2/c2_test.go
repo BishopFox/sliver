@@ -23,6 +23,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"github.com/bishopfox/sliver/implant/sliver/source/cryptography/signatures"
 	"os"
 	"testing"
 
@@ -62,14 +63,19 @@ func setup() *models.ImplantBuild {
 	}
 	authSecretString := base64.RawStdEncoding.EncodeToString(authSecret)
 	signingSeedString := base64.RawStdEncoding.EncodeToString(signingSeed)
+	pqSeed, signingPublic, signingID, serverPublic := setupTestEnvelopeSigning(signingSeedString)
+	peerSignature, err := cryptography.EnvelopeServerSignPeerKey([]byte(peerHybridKeyPair.Public))
+	if err != nil {
+		panic(err)
+	}
 	implantCrypto.SetSecrets(
 		peerHybridKeyPair.Public,
 		peerHybridKeyPair.Private,
-		cryptography.MinisignServerSign([]byte(peerHybridKeyPair.Public)),
+		peerSignature,
 		serverHybridKeyPair.Public,
 		authSecretString,
 		signingSeedString,
-		cryptography.MinisignServerPublicKey(),
+		"",
 	)
 
 	digest := sha256.Sum256([]byte(peerHybridKeyPair.Public))
@@ -82,6 +88,9 @@ func setup() *models.ImplantBuild {
 		HybridServerPublicKey: serverHybridKeyPair.Public,
 		KeyExchangeAuthSecret: authSecretString,
 		EnvelopeSigningSeed:   signingSeedString,
+		EnvelopePQSigningSeed: pqSeed, EnvelopeSigningPublicKey: signingPublic,
+		EnvelopeSigningKeyID: signingID, EnvelopeServerPublicKey: serverPublic,
+		EnvelopeSignatureSuite: signatures.SuiteEd25519MLDSA65,
 	}
 	if err := db.Session().Create(implantBuild).Error; err != nil {
 		panic(err)
@@ -93,4 +102,29 @@ func cleanup(implantBuild *models.ImplantBuild) {
 	if implantBuild != nil {
 		db.Session().Delete(implantBuild)
 	}
+}
+
+// setupTestEnvelopeSigning installs independent test keys and returns their
+// persisted representation. It is also used by DNS E2E fixture provisioning.
+func setupTestEnvelopeSigning(edSeed string) (string, string, string, string) {
+	var pqSeed [32]byte
+	if _, err := rand.Read(pqSeed[:]); err != nil {
+		panic(err)
+	}
+	ed, err := base64.RawStdEncoding.Strict().DecodeString(edSeed)
+	if err != nil {
+		panic(err)
+	}
+	key, err := signatures.NewPrivateKey(ed, pqSeed[:])
+	if err != nil {
+		panic(err)
+	}
+	serverPublic, err := cryptography.EnvelopeServerPublicKey()
+	if err != nil {
+		panic(err)
+	}
+	pqEncoded := base64.RawStdEncoding.EncodeToString(pqSeed[:])
+	implantCrypto.SetEnvelopeSecrets(edSeed, pqEncoded, serverPublic)
+	id := key.PublicKey().ID()
+	return pqEncoded, base64.RawStdEncoding.EncodeToString(key.PublicKey().Bytes()), hex.EncodeToString(id[:]), serverPublic
 }

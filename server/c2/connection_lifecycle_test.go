@@ -267,9 +267,7 @@ func TestYamuxInFlightStreamDoesNotDispatchAfterImplantConnectionClose(t *testin
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			clearMTLSImplantSigKeyCache(t)
-			mtlsImplantSigKeyCache.Store(keyID, publicKey)
-			t.Cleanup(func() { mtlsImplantSigKeyCache.Delete(keyID) })
+			storeImplantSigKey(t, keyID, publicKey)
 
 			serverSide, implantSide := net.Pipe()
 			t.Cleanup(func() {

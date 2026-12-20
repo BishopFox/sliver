@@ -29,6 +29,7 @@ import (
 	"testing"
 
 	implantCrypto "github.com/bishopfox/sliver/implant/sliver/source/cryptography"
+	"github.com/bishopfox/sliver/implant/sliver/source/cryptography/signatures"
 	"github.com/bishopfox/sliver/util/minisign"
 )
 
@@ -70,15 +71,29 @@ func setup() {
 	if _, err := rand.Read(secret); err != nil {
 		panic(err)
 	}
+	edSigningSeed := base64.RawStdEncoding.EncodeToString(secret)
+	if _, err := rand.Read(secret); err != nil {
+		panic(err)
+	}
+	pqSigningSeed := base64.RawStdEncoding.EncodeToString(secret)
+	peerSignature, err := EnvelopeServerSignPeerKey([]byte(implantPeerHybridKeyPair.Public))
+	if err != nil {
+		panic(err)
+	}
+	serverPublic, err := EnvelopeServerPublicKey()
+	if err != nil {
+		panic(err)
+	}
 	implantCrypto.SetSecrets(
 		implantPeerHybridKeyPair.Public,
 		implantPeerHybridKeyPair.Private,
-		MinisignServerSign([]byte(implantPeerHybridKeyPair.Public)),
+		peerSignature,
 		serverHybridKeyPair.Public,
 		keyExchangeAuthSecret,
-		base64.RawStdEncoding.EncodeToString(secret),
+		edSigningSeed,
 		MinisignServerPublicKey(),
 	)
+	implantCrypto.SetEnvelopeSecrets(edSigningSeed, pqSigningSeed, serverPublic)
 }
 
 func TestHybridEncryptDecrypt(t *testing.T) {
@@ -253,9 +268,15 @@ func TestHybridPeerKeyExchangeRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	recipientPublic := []byte(implantPeerHybridKeyPair.Public)
-	recipientSignature := MinisignServerSign(recipientPublic)
+	recipientSignature, err := EnvelopeServerSignPeerKey(recipientPublic)
+	if err != nil {
+		t.Fatal(err)
+	}
 	senderPublic := []byte(sender.Public)
-	senderSignature := MinisignServerSign(senderPublic)
+	senderSignature, err := EnvelopeServerSignPeerKey(senderPublic)
+	if err != nil {
+		t.Fatal(err)
+	}
 	seed := bytes.Repeat([]byte{0x6a}, 32)
 	ciphertext, err := implantCrypto.HybridEncryptToPeer(recipientPublic, recipientSignature, seed)
 	if err != nil {
@@ -353,11 +374,11 @@ func TestCipherContext(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to encrypt sample: %s", err)
 	}
-	_, err = cipherCtx1.Decrypt(ciphertext[minisign.RawSigSize:])
+	_, err = cipherCtx1.Decrypt(ciphertext[signatures.PrefixSize:])
 	if err != ErrReplayAttack {
 		t.Fatal("Failed to detect replay attack (1)")
 	}
-	_, err = cipherCtx1.Decrypt(ciphertext[minisign.RawSigSize:])
+	_, err = cipherCtx1.Decrypt(ciphertext[signatures.PrefixSize:])
 	if err != ErrReplayAttack {
 		t.Fatal("Failed to detect replay attack (2)")
 	}
