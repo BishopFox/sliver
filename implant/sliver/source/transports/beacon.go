@@ -208,7 +208,7 @@ func mtlsBeacon(uri *url.URL) *Beacon {
 			return nil
 		},
 		Start: func() error {
-			conn, err = mtls.MtlsConnect(uri.Hostname(), uint16(lport))
+			conn, err = mtls.Connect(uri.Hostname(), uint16(lport))
 			if err != nil {
 				return err
 			}

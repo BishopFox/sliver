@@ -41,6 +41,10 @@ func validateEnvelopeSigningMaterial(build *clientpb.ImplantBuild) error {
 	if build.EnvelopeSigningKeyID != hex.EncodeToString(id[:]) {
 		return errors.New("envelope signing key ID does not match public key")
 	}
+	return validateEnvelopePeerCertificate(build)
+}
+
+func validateEnvelopePeerCertificate(build *clientpb.ImplantBuild) error {
 	serverPublic, err := base64.RawStdEncoding.Strict().DecodeString(build.EnvelopeServerPublicKey)
 	if err != nil {
 		return errors.New("invalid server envelope verification key")

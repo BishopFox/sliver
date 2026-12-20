@@ -284,7 +284,7 @@ func mtlsConnect(uri *url.URL) (*Connection, error) {
 			// {{end}}
 			lport = 8888
 		}
-		conn, err = mtls.MtlsConnect(uri.Hostname(), uint16(lport))
+		conn, err = mtls.Connect(uri.Hostname(), uint16(lport))
 		if err != nil {
 			return err
 		}

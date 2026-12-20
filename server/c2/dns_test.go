@@ -253,12 +253,40 @@ func testDNSBootstrapRoundTrip(t *testing.T, noTXT bool) {
 	if _, ok := server.sessions.Load(sessionID); ok {
 		t.Fatalf("expected session %d to not exist before init", sessionID)
 	}
+	respData, lastDomain, key := uploadTestDNSBootstrap(t, query, sessionID)
+	manifest := parseTestDNSBootstrapManifest(t, query, respData, lastDomain)
+	value, ok := server.sessions.Load(sessionID)
+	if !ok {
+		t.Fatal("missing initialized session")
+	}
+	session := value.(*DNSSession)
+	t.Cleanup(func() { server.closeDNSSession(session) })
+	if session.outgoingBytes != int(manifest.Size) || len(session.outgoingMsgIDs) != 0 {
+		t.Fatal("bootstrap byte accounting or poll queue mismatch")
+	}
+	ciphertext := downloadTestDNSBootstrap(t, query, manifest, noTXT)
+	plaintext, err := implantCrypto.NewCipherContext(key).DecryptBootstrap(ciphertext)
+	if err != nil {
+		t.Fatalf("init response decrypt failed: %s", err)
+	}
+	got := binary.LittleEndian.Uint32(plaintext) & sessionIDBitMask
+	if got != sessionID {
+		t.Fatalf("expected session id %d, got %d", sessionID, got)
+	}
+	if _, ok := server.sessions.Load(sessionID); !ok {
+		t.Fatalf("expected session %d to be stored after init", sessionID)
+	}
+	clearTestDNSBootstrap(t, resolver, session, manifest.ID)
+}
 
+type testDNSQuery func(string) ([]byte, time.Duration, error)
+
+func uploadTestDNSBootstrap(t *testing.T, query testDNSQuery, sessionID uint32) ([]byte, string, [32]byte) {
+	t.Helper()
 	initData, key, err := implantCrypto.NewKeyExchange()
 	if err != nil {
 		t.Fatalf("NewKeyExchange failed: %s", err)
 	}
-	cipherCtx := implantCrypto.NewCipherContext(key)
 	initMsg := &dnspb.DNSMessage{
 		Type: dnspb.DNSMessageType_INIT,
 		ID:   0x01000000 | sessionID,
@@ -283,6 +311,11 @@ func testDNSBootstrapRoundTrip(t *testing.T, noTXT bool) {
 	if len(respData) < 1 {
 		t.Fatal("expected non-empty init response")
 	}
+	return respData, domains[len(domains)-1], key
+}
+
+func parseTestDNSBootstrapManifest(t *testing.T, query testDNSQuery, respData []byte, lastDomain string) *dnspb.DNSMessage {
+	t.Helper()
 	manifest := &dnspb.DNSMessage{}
 	if err := proto.Unmarshal(respData, manifest); err != nil {
 		t.Fatal(err)
@@ -292,19 +325,15 @@ func testDNSBootstrapRoundTrip(t *testing.T, noTXT bool) {
 	}
 	// Recover a lost final INIT response by repeating its last fragment. This
 	// must return the same retained record without repeating key exchange.
-	repeated, _, err := query(domains[len(domains)-1])
+	repeated, _, err := query(lastDomain)
 	if err != nil || !bytes.Equal(repeated, respData) {
 		t.Fatalf("repeat INIT: %v, equal=%t", err, bytes.Equal(repeated, respData))
 	}
-	value, ok := server.sessions.Load(sessionID)
-	if !ok {
-		t.Fatal("missing initialized session")
-	}
-	session := value.(*DNSSession)
-	t.Cleanup(func() { server.closeDNSSession(session) })
-	if session.outgoingBytes != int(manifest.Size) || len(session.outgoingMsgIDs) != 0 {
-		t.Fatal("bootstrap byte accounting or poll queue mismatch")
-	}
+	return manifest
+}
+
+func downloadTestDNSBootstrap(t *testing.T, query testDNSQuery, manifest *dnspb.DNSMessage, noTXT bool) []byte {
+	t.Helper()
 	chunkSize := uint32(182)
 	if noTXT {
 		chunkSize = 192
@@ -340,18 +369,12 @@ func testDNSBootstrapRoundTrip(t *testing.T, noTXT bool) {
 			break
 		}
 	}
-	plaintext, err := cipherCtx.DecryptBootstrap(ciphertext)
-	if err != nil {
-		t.Fatalf("init response decrypt failed: %s", err)
-	}
-	got := binary.LittleEndian.Uint32(plaintext) & sessionIDBitMask
-	if got != sessionID {
-		t.Fatalf("expected session id %d, got %d", sessionID, got)
-	}
-	if _, ok := server.sessions.Load(sessionID); !ok {
-		t.Fatalf("expected session %d to be stored after init", sessionID)
-	}
-	clearDomain, err := encodeMessageDomain(example1, &dnspb.DNSMessage{Type: dnspb.DNSMessageType_CLEAR, ID: manifest.ID})
+	return ciphertext
+}
+
+func clearTestDNSBootstrap(t *testing.T, resolver *testDNSResolver, session *DNSSession, msgID uint32) {
+	t.Helper()
+	clearDomain, err := encodeMessageDomain(example1, &dnspb.DNSMessage{Type: dnspb.DNSMessageType_CLEAR, ID: msgID})
 	if err != nil {
 		t.Fatal(err)
 	}

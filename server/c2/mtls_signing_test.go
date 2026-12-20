@@ -111,9 +111,12 @@ func TestStreamEnvelopeHybridSignatures(t *testing.T) {
 					}
 					frame = tc.mutate(frame)
 					server, client := net.Pipe()
-					defer server.Close()
-					defer client.Close()
-					go func() { defer client.Close(); _, _ = client.Write(frame) }()
+					defer func() { _ = server.Close() }()
+					defer func() { _ = client.Close() }()
+					go func() {
+						defer func() { _ = client.Close() }()
+						_, _ = client.Write(frame)
+					}()
 					got, err := reader.read(server)
 					if tc.valid {
 						if err != nil {

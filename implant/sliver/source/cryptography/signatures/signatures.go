@@ -11,6 +11,7 @@ import (
 	"math"
 )
 
+// Wire constants identify the supported signature suite and frame fields.
 const (
 	Version                  = 2
 	SuiteEd25519MLDSA65      = 1
@@ -31,8 +32,11 @@ const (
 )
 
 var (
-	ErrInvalidKey       = errors.New("invalid hybrid signature key")
-	ErrInvalidFrame     = errors.New("invalid hybrid signature frame")
+	// ErrInvalidKey reports missing or malformed signature key material.
+	ErrInvalidKey = errors.New("invalid hybrid signature key")
+	// ErrInvalidFrame reports an unsupported or malformed signature frame.
+	ErrInvalidFrame = errors.New("invalid hybrid signature frame")
+	// ErrInvalidSignature reports a frame that could not be authenticated.
 	ErrInvalidSignature = errors.New("invalid hybrid signature")
 )
 
@@ -126,7 +130,7 @@ func validRolePurpose(role, purpose byte) bool {
 
 // ParseHeader checks the fixed wire header before payload allocation. The
 // returned identity is untrusted until VerifyParts succeeds.
-func ParseHeader(encoded []byte, role, purpose byte, max uint32) (Header, error) {
+func ParseHeader(encoded []byte, role, purpose byte, maxPayloadLength uint32) (Header, error) {
 	var header Header
 	if len(encoded) != HeaderSize || !validRolePurpose(role, purpose) ||
 		string(encoded[:4]) != "SLV2" || encoded[4] != Version ||
@@ -134,7 +138,7 @@ func ParseHeader(encoded []byte, role, purpose byte, max uint32) (Header, error)
 		return header, ErrInvalidFrame
 	}
 	header.PayloadLength = binary.LittleEndian.Uint32(encoded[40:44])
-	if header.PayloadLength > max {
+	if header.PayloadLength > maxPayloadLength {
 		return Header{}, ErrInvalidFrame
 	}
 	copy(header.KeyID[:], encoded[8:40])

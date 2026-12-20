@@ -443,16 +443,9 @@ func (s *SliverDNSClient) sendInit(resolver DNSResolver, encoder encoders.Encode
 // readBootstrap fetches the signed INIT response through the ordinary data
 // chunk protocol before the parallel resolver workers have started.
 func (s *SliverDNSClient) readBootstrap(resolver DNSResolver, manifestData []byte) ([]byte, uint32, error) {
-	if len(manifestData) == 0 || len(manifestData) > 64 {
-		return nil, 0, ErrInvalidResponse
-	}
-	manifest := &dnspb.DNSMessage{}
-	if err := proto.Unmarshal(manifestData, manifest); err != nil {
+	manifest, err := parseBootstrapManifest(manifestData, s.dnsSessionID)
+	if err != nil {
 		return nil, 0, err
-	}
-	if manifest.Type != dnspb.DNSMessageType_MANIFEST || manifest.Size == 0 || manifest.Size > maxBootstrapSize ||
-		manifest.ID&sessionIDBitMask != s.dnsSessionID || manifest.Start != 0 || manifest.Stop != 0 || len(manifest.Data) != 0 {
-		return nil, 0, ErrInvalidResponse
 	}
 	chunkSize := uint32(182)
 	if s.noTXT {
@@ -461,42 +454,65 @@ func (s *SliverDNSClient) readBootstrap(resolver DNSResolver, manifestData []byt
 	result := make([]byte, manifest.Size)
 	for start := uint32(0); start < manifest.Size; start += chunkSize {
 		stop := min(start+chunkSize, manifest.Size)
-		request, err := proto.Marshal(&dnspb.DNSMessage{
-			Type: dnspb.DNSMessageType_DATA_TO_IMPLANT, ID: manifest.ID, Start: start, Stop: stop,
-		})
+		chunk, err := s.readBootstrapChunk(resolver, manifest.ID, start, stop, chunkSize)
 		if err != nil {
 			return nil, 0, err
 		}
-		encoded, err := s.base32.Encode(request)
-		if err != nil {
-			return nil, 0, err
-		}
-		domain, err := s.joinSubdataToParent(string(encoded))
-		if err != nil {
-			return nil, 0, err
-		}
-		var data []byte
-		if s.noTXT {
-			data, _, err = resolver.AAAA(domain)
-		} else {
-			data, _, err = resolver.TXT(domain)
-		}
-		if err != nil {
-			return nil, 0, err
-		}
-		if len(data) == 0 || len(data) > int(chunkSize)+16 {
-			return nil, 0, ErrInvalidResponse
-		}
-		chunk := &dnspb.DNSMessage{}
-		if err := proto.Unmarshal(data, chunk); err != nil {
-			return nil, 0, err
-		}
-		if chunk.Start != start || len(chunk.Data) != int(stop-start) {
-			return nil, 0, ErrInvalidResponse
-		}
-		copy(result[start:stop], chunk.Data)
+		copy(result[start:stop], chunk)
 	}
 	return result, manifest.ID, nil
+}
+
+func parseBootstrapManifest(data []byte, sessionID uint32) (*dnspb.DNSMessage, error) {
+	if len(data) == 0 || len(data) > 64 {
+		return nil, ErrInvalidResponse
+	}
+	manifest := &dnspb.DNSMessage{}
+	if err := proto.Unmarshal(data, manifest); err != nil {
+		return nil, err
+	}
+	if manifest.Type != dnspb.DNSMessageType_MANIFEST || manifest.Size == 0 || manifest.Size > maxBootstrapSize ||
+		manifest.ID&sessionIDBitMask != sessionID || manifest.Start != 0 || manifest.Stop != 0 || len(manifest.Data) != 0 {
+		return nil, ErrInvalidResponse
+	}
+	return manifest, nil
+}
+
+func (s *SliverDNSClient) readBootstrapChunk(resolver DNSResolver, msgID, start, stop, chunkSize uint32) ([]byte, error) {
+	request, err := proto.Marshal(&dnspb.DNSMessage{
+		Type: dnspb.DNSMessageType_DATA_TO_IMPLANT, ID: msgID, Start: start, Stop: stop,
+	})
+	if err != nil {
+		return nil, err
+	}
+	encoded, err := s.base32.Encode(request)
+	if err != nil {
+		return nil, err
+	}
+	domain, err := s.joinSubdataToParent(string(encoded))
+	if err != nil {
+		return nil, err
+	}
+	var data []byte
+	if s.noTXT {
+		data, _, err = resolver.AAAA(domain)
+	} else {
+		data, _, err = resolver.TXT(domain)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if len(data) == 0 || len(data) > int(chunkSize)+16 {
+		return nil, ErrInvalidResponse
+	}
+	chunk := &dnspb.DNSMessage{}
+	if err := proto.Unmarshal(data, chunk); err != nil {
+		return nil, err
+	}
+	if chunk.Start != start || len(chunk.Data) != int(stop-start) {
+		return nil, ErrInvalidResponse
+	}
+	return chunk.Data, nil
 }
 
 // WriteEnvelope - Send an envelope to the server

@@ -1,3 +1,4 @@
+// Package mtls implements the mutual TLS implant transport.
 package mtls
 
 /*
@@ -70,20 +71,6 @@ func isNilInterface(v any) bool {
 	}
 }
 
-func writeAll(w io.Writer, p []byte) error {
-	for len(p) > 0 {
-		n, err := w.Write(p)
-		if err != nil {
-			return err
-		}
-		if n <= 0 {
-			return io.ErrShortWrite
-		}
-		p = p[n:]
-	}
-	return nil
-}
-
 // WriteEnvelope writes one hybrid-authenticated protobuf envelope.
 func WriteEnvelope(w io.Writer, envelope *pb.Envelope) error {
 	if envelope == nil {
@@ -127,8 +114,8 @@ func ReadEnvelope(r io.Reader) (*pb.Envelope, error) {
 	return envelope, nil
 }
 
-// MtlsConnect - Get a TLS connection or die trying
-func MtlsConnect(address string, port uint16) (*tls.Conn, error) {
+// Connect establishes a mutual TLS connection to the server.
+func Connect(address string, port uint16) (*tls.Conn, error) {
 	tlsConfig := getTLSConfig()
 	connection, err := tls.Dial("tcp", fmt.Sprintf("%s:%d", address, port), tlsConfig)
 	if err != nil {

@@ -112,7 +112,7 @@ type headerOnlyEnvelopeReader struct {
 }
 
 func (reader *headerOnlyEnvelopeReader) Read(data []byte) (int, error) {
-	if reader.Reader.Len() == 0 {
+	if reader.Len() == 0 {
 		reader.readsAfterHeader++
 		return 0, io.EOF
 	}

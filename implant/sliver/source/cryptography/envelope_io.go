@@ -8,10 +8,11 @@ import (
 	"github.com/bishopfox/sliver/implant/sliver/source/cryptography/signatures"
 )
 
+// ErrEnvelopeTooLarge reports a payload exceeding the transport's size limit.
 var ErrEnvelopeTooLarge = errors.New("envelope exceeds maximum length")
 
 // ReadServerEnvelope authenticates the exact bytes before protobuf decoding.
-func ReadServerEnvelope(r io.Reader, max uint32) ([]byte, error) {
+func ReadServerEnvelope(r io.Reader, maxPayloadLength uint32) ([]byte, error) {
 	if r == nil {
 		return nil, errors.New("nil envelope reader")
 	}
@@ -23,7 +24,7 @@ func ReadServerEnvelope(r io.Reader, max uint32) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if header.PayloadLength > max {
+	if header.PayloadLength > maxPayloadLength {
 		return nil, ErrEnvelopeTooLarge
 	}
 	if header.PayloadLength == 0 {
@@ -44,11 +45,11 @@ func ReadServerEnvelope(r io.Reader, max uint32) ([]byte, error) {
 
 // WriteImplantEnvelope writes a complete authenticated record, including when
 // the stream writer makes partial progress.
-func WriteImplantEnvelope(w io.Writer, payload []byte, max uint32) error {
+func WriteImplantEnvelope(w io.Writer, payload []byte, maxPayloadLength uint32) error {
 	if w == nil {
 		return errors.New("nil envelope writer")
 	}
-	if uint64(len(payload)) > uint64(max) {
+	if uint64(len(payload)) > uint64(maxPayloadLength) {
 		return ErrEnvelopeTooLarge
 	}
 	if len(payload) == 0 {

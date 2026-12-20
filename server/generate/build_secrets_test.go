@@ -27,38 +27,9 @@ func TestGenerateConfigPersistsIndependentHybridSecrets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if build.HybridServerPublicKey != cryptography.HybridServerKeyPair().Public {
-		t.Fatal("build did not pin the server hybrid public key")
-	}
-	if build.PeerPublicKey == "" || build.PeerPrivateKey == "" {
-		t.Fatal("build did not generate a hybrid peer key pair")
-	}
-	ciphertext, err := cryptography.HybridEncrypt(build.PeerPublicKey, []byte("peer material"), "sliver-build-test")
-	if err != nil {
-		t.Fatalf("generated peer public key is invalid: %v", err)
-	}
-	plaintext, err := cryptography.HybridDecrypt(build.PeerPrivateKey, ciphertext, "sliver-build-test")
-	if err != nil || !bytes.Equal(plaintext, []byte("peer material")) {
-		t.Fatalf("generated peer private key does not match public key: %v", err)
-	}
+	assertGeneratedHybridKeyPair(t, build)
 	assertIndependentHybridSecrets(t, build)
-	serverSigningPublic, err := cryptography.EnvelopeServerPublicKey()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if build.EnvelopeServerPublicKey != serverSigningPublic || build.EnvelopeSignatureSuite != signatures.SuiteEd25519MLDSA65 {
-		t.Fatal("build did not pin the hybrid signing suite and server identity")
-	}
-	edSeed, _ := base64.RawStdEncoding.Strict().DecodeString(build.EnvelopeSigningSeed)
-	pqSeed, _ := base64.RawStdEncoding.Strict().DecodeString(build.EnvelopePQSigningSeed)
-	signer, err := signatures.NewPrivateKey(edSeed, pqSeed)
-	if err != nil {
-		t.Fatal(err)
-	}
-	id := signer.PublicKey().ID()
-	if build.EnvelopeSigningKeyID != hex.EncodeToString(id[:]) || build.EnvelopeSigningPublicKey != base64.RawStdEncoding.EncodeToString(signer.PublicKey().Bytes()) {
-		t.Fatal("public verification record does not match embedded signing seeds")
-	}
+	assertGeneratedEnvelopeIdentity(t, build)
 
 	saved, err := db.SaveImplantBuild(build)
 	if err != nil {
@@ -90,6 +61,45 @@ func TestGenerateConfigPersistsIndependentHybridSecrets(t *testing.T) {
 	}
 	if reloaded.EnvelopeSignatureSuite != signatures.SuiteEd25519MLDSA65 {
 		t.Fatal("signature suite was not preserved by database round trip")
+	}
+}
+
+func assertGeneratedHybridKeyPair(t *testing.T, build *clientpb.ImplantBuild) {
+	t.Helper()
+	if build.HybridServerPublicKey != cryptography.HybridServerKeyPair().Public {
+		t.Fatal("build did not pin the server hybrid public key")
+	}
+	if build.PeerPublicKey == "" || build.PeerPrivateKey == "" {
+		t.Fatal("build did not generate a hybrid peer key pair")
+	}
+	ciphertext, err := cryptography.HybridEncrypt(build.PeerPublicKey, []byte("peer material"), "sliver-build-test")
+	if err != nil {
+		t.Fatalf("generated peer public key is invalid: %v", err)
+	}
+	plaintext, err := cryptography.HybridDecrypt(build.PeerPrivateKey, ciphertext, "sliver-build-test")
+	if err != nil || !bytes.Equal(plaintext, []byte("peer material")) {
+		t.Fatalf("generated peer private key does not match public key: %v", err)
+	}
+}
+
+func assertGeneratedEnvelopeIdentity(t *testing.T, build *clientpb.ImplantBuild) {
+	t.Helper()
+	serverSigningPublic, err := cryptography.EnvelopeServerPublicKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if build.EnvelopeServerPublicKey != serverSigningPublic || build.EnvelopeSignatureSuite != signatures.SuiteEd25519MLDSA65 {
+		t.Fatal("build did not pin the hybrid signing suite and server identity")
+	}
+	edSeed, _ := base64.RawStdEncoding.Strict().DecodeString(build.EnvelopeSigningSeed)
+	pqSeed, _ := base64.RawStdEncoding.Strict().DecodeString(build.EnvelopePQSigningSeed)
+	signer, err := signatures.NewPrivateKey(edSeed, pqSeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := signer.PublicKey().ID()
+	if build.EnvelopeSigningKeyID != hex.EncodeToString(id[:]) || build.EnvelopeSigningPublicKey != base64.RawStdEncoding.EncodeToString(signer.PublicKey().Bytes()) {
+		t.Fatal("public verification record does not match embedded signing seeds")
 	}
 }
 
