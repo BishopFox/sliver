@@ -1,0 +1,8 @@
+.git
+.DS_Store
+.cache
+malasada
+malasada.exe
+testdata/e2e/rust/target
+testdata/e2e/results
+testdata/sliver/results
