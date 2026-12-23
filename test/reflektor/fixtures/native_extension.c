@@ -26,7 +26,7 @@ static char output[256];
 
 #if defined(_WIN32)
 /* Keep the fixture independent of the CRT so Reflektor only maps this DLL. */
-int SLIVER_ENTRY _DllMainCRTStartup(void *module, unsigned long reason, void *reserved) {
+int SLIVER_ENTRY DllMainCRTStartup(void *module, unsigned long reason, void *reserved) {
     (void)module;
     (void)reason;
     (void)reserved;
