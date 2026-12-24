@@ -8,7 +8,7 @@ import (
 	keystone "github.com/moloch--/go-keystone"
 )
 
-const amd64BootstrapLen = 59
+const amd64BootstrapLen = 74
 
 var (
 	amd64KeystoneOnce sync.Once
@@ -41,9 +41,10 @@ func assembleAMD64(src string) ([]byte, error) {
 // buildAMD64Bootstrap returns a small x86_64 stub which:
 // - sets rdi = base + payloadOffset
 // - sets rsi = payloadSize
-// - sets rdx = base + symbolOffset
+// - sets rdx = entry symbol hash (FNV-1a 64)
+// - sets rcx = loader flags
 // - calls base + loaderEntryOffsetAbs (then returns to the caller)
-func buildAMD64Bootstrap(payloadOffset, payloadSize, symbolOffset, loaderEntryOffsetAbs uint64) ([]byte, error) {
+func buildAMD64Bootstrap(payloadOffset, payloadSize, entryHash, loaderEntryOffsetAbs uint64, entrySymbol []byte, flags uint64) ([]byte, error) {
 	var sb strings.Builder
 	sb.Grow(256)
 	sb.WriteString(".code64\n")
@@ -58,14 +59,20 @@ func buildAMD64Bootstrap(payloadOffset, payloadSize, symbolOffset, loaderEntryOf
 	// rsi = payloadSize
 	fmt.Fprintf(&sb, "movabs rsi, 0x%X\n", payloadSize)
 
-	// rdx = base + symbolOffset
-	fmt.Fprintf(&sb, "movabs rdx, 0x%X\n", symbolOffset)
-	sb.WriteString("add rdx, r9\n")
+	// rdx = entry symbol hash
+	fmt.Fprintf(&sb, "movabs rdx, 0x%X\n", entryHash)
+
+	// rcx = loader flags
+	fmt.Fprintf(&sb, "movabs rcx, 0x%X\n", flags)
 
 	// rax = base + loaderEntryOffsetAbs
 	fmt.Fprintf(&sb, "movabs rax, 0x%X\n", loaderEntryOffsetAbs)
 	sb.WriteString("add rax, r9\n")
-	sb.WriteString("call rax\n") // keeps stack alignment for System V ABI
+	// A normal C call enters the bootstrap with rsp % 16 == 8. Align the
+	// stack before calling the loader, then restore our caller's return slot.
+	sb.WriteString("sub rsp, 8\n")
+	sb.WriteString("call rax\n")
+	sb.WriteString("add rsp, 8\n")
 	sb.WriteString("ret\n")
 
 	b, err := assembleAMD64(sb.String())
