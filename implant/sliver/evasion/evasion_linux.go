@@ -20,6 +20,7 @@ package evasion
 import (
 	"bufio"
 
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -28,7 +29,6 @@ import (
 	"strings"
 	"syscall"
 	"time"
-	"errors"
 
 	//{{if .Config.Debug}}
 	"log"
@@ -39,7 +39,7 @@ import (
 
 /*
 -	Thanks for the method and other things
-- *https://s3.us-east-005.backblazeb2.com/vx-underground-main/Papers/Linux/Evasion/2025-04-01%20-%20Unhooking%20Linux%20EDRs.txt?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=005e2c099359ccf0000000004%2F20261224%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261224T150823Z&X-Amz-Expires=3600&X-Amz-SignedHeaders=host&X-Amz-Signature=0c44bc2205817098cd6f256f6ad8a02c6d6f01ce9f851b2a34a8d737b3778b58*
+- @MatheuzSecurity
 ---
 note we need root .
 */
@@ -130,7 +130,7 @@ func loadModule(koPath string) error {
 func AntiDebug() {
 	var DebugerWarn = 0
 	if timetoguard() {
-		DebugerWarn = DebugerWarn + 1
+		DebugerWarn = DebugerWarn + 2
 		//{{if .Config.Debug}}
 		log.Println("first debuger warn log :", DebugerWarn)
 		//{{end}}
@@ -167,6 +167,9 @@ func hasTracerPID() bool {
 	log.Println("os.readfile log")
 	//{{end}}
 	if err != nil {
+		//{{if .Config.Debug}}
+		log.Println("os.readfile nil err ! log")
+		//{{end}}
 		return false
 	}
 	for _, line := range strings.Split(string(data), "\n") {
