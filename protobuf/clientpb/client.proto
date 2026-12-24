@@ -56,6 +56,11 @@ message Session {
   int64 FirstContact = 27;
   string Integrity = 28;
   uint64 Capabilities = 29;
+  repeated string ActiveOperators = 30;
+}
+
+message SetActiveSessionReq {
+  string SessionID = 1;
 }
 
 message Beacon {

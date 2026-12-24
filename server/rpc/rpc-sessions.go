@@ -42,9 +42,25 @@ func (rpc *Server) GetSessions(ctx context.Context, _ *commonpb.Empty) (*clientp
 				session.Burned = true
 			}
 		}
-		resp.Sessions = append(resp.Sessions, session.ToProtobuf())
+		pbSession := session.ToProtobuf()
+		pbSession.ActiveOperators = core.Clients.ActiveSessionOperators(session.ID)
+		resp.Sessions = append(resp.Sessions, pbSession)
 	}
 	return resp, nil
+}
+
+// SetActiveSession records which session the calling operator is currently using.
+func (rpc *Server) SetActiveSession(ctx context.Context, req *clientpb.SetActiveSessionReq) (*commonpb.Empty, error) {
+	operatorName := rpc.getClientCommonName(ctx)
+	if req == nil || req.SessionID == "" {
+		core.Clients.SetActiveSession(operatorName, "")
+		return &commonpb.Empty{}, nil
+	}
+	if core.Sessions.Get(req.SessionID) == nil {
+		return &commonpb.Empty{}, ErrInvalidSessionID
+	}
+	core.Clients.SetActiveSession(operatorName, req.SessionID)
+	return &commonpb.Empty{}, nil
 }
 
 // KillSession - Kill a session
