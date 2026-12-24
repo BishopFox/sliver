@@ -42,18 +42,10 @@ func (s *Service) CreateChannel(ctx context.Context, actor string, req *clientpb
 		channel := models.ChatChannel{ID: models.NewUUID().String(), Name: name, Topic: req.Topic,
 			Private: req.Private, InviteOnly: req.InviteOnly, Moderated: req.Moderated, TopicRestricted: req.TopicRestricted,
 			MemberLimit: req.MemberLimit, CreatedAt: now}
-		if err := tx.Create(&channel).Error; err != nil {
-			return nil, err
-		}
-		owner := models.ChatMember{ChannelID: channel.ID, OperatorName: models.ChatName(actor), Role: int32(clientpb.ChatRole_CHAT_ROLE_OWNER), JoinedAt: now}
-		if err := tx.Create(&owner).Error; err != nil {
-			return nil, err
-		}
-		delivery, err := record(tx, &models.ChatEvent{Type: int32(clientpb.ChatEventType_CHAT_EVENT_TYPE_CHANNEL_CREATED), ChannelID: channel.ID, ActorName: models.ChatName(actor)})
+		owner, delivery, err := createChannelWithOwner(tx, actor, &channel)
 		if err != nil {
 			return nil, err
 		}
-		channel.LastEventID = delivery.Event.ID
 		result, err = memberChannelProto(tx, actor, &channel, []models.ChatMember{owner})
 		return []Delivery{delivery}, err
 	})
@@ -217,43 +209,9 @@ func (s *Service) JoinChannel(ctx context.Context, actor string, req *clientpb.C
 		if err != nil {
 			return nil, err
 		}
-		if yes, err := banned(tx, channel.ID, actor); err != nil {
-			return nil, err
-		} else if yes {
-			return nil, denied()
-		}
-		_, err = member(tx, channel.ID, actor)
-		if err == nil {
-			members, err := channelMembers(tx, channel.ID)
-			if err != nil {
-				return nil, err
-			}
-			result, err = memberChannelProto(tx, actor, channel, members)
-			return nil, err
-		}
-		if !errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, err
-		}
-		members, err := membersForJoin(tx, channel, actor)
-		if err != nil {
-			return nil, err
-		}
-		value := models.ChatMember{ChannelID: channel.ID, OperatorName: models.ChatName(actor), Role: int32(clientpb.ChatRole_CHAT_ROLE_MEMBER), JoinedAt: time.Now().UTC()}
-		if err := tx.Create(&value).Error; err != nil {
-			return nil, err
-		}
-		if err := exact(tx.Where("channel_id = ?", channel.ID), "operator_name", actor).Delete(&models.ChatInvitation{}).Error; err != nil {
-			return nil, err
-		}
-		delivery, err := record(tx, &models.ChatEvent{Type: int32(clientpb.ChatEventType_CHAT_EVENT_TYPE_JOIN), ChannelID: channel.ID, ActorName: models.ChatName(actor), TargetName: models.ChatName(actor)})
-		if err != nil {
-			return nil, err
-		}
-		channel.LastEventID = delivery.Event.ID
-		members = append(members, value)
-		sort.Slice(members, func(i, j int) bool { return members[i].OperatorName < members[j].OperatorName })
-		result, err = memberChannelProto(tx, actor, channel, members)
-		return []Delivery{delivery}, err
+		var deliveries []Delivery
+		result, deliveries, err = joinChannel(tx, actor, channel)
+		return deliveries, err
 	})
 	return result, err
 }

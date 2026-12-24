@@ -78,10 +78,12 @@ type ChatEvent struct {
 	Role        int32
 }
 
-// ChatPresence stores away state; online state is derived from active clients.
+// ChatPresence stores away state and first-launch enrollment; online state is
+// derived from active clients.
 type ChatPresence struct {
-	OperatorName ChatName `gorm:"primaryKey;size:128"`
-	AwayMessage  string   `gorm:"type:text"`
+	OperatorName    ChatName `gorm:"primaryKey;size:128"`
+	AwayMessage     string   `gorm:"type:text"`
+	ChatInitialized bool     `gorm:"not null;default:false"`
 }
 
 // ChatReadState stores a private, monotonic read cursor for one operator and

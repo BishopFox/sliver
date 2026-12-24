@@ -21,10 +21,12 @@ func (t target) key() string {
 }
 
 type snapshot struct {
-	Self      *clientpb.ChatPresence
-	Channels  []*clientpb.ChatChannel
-	DMs       []*clientpb.ChatDM
-	Operators []*clientpb.Operator
+	Self             *clientpb.ChatPresence
+	Channels         []*clientpb.ChatChannel
+	DMs              []*clientpb.ChatDM
+	Operators        []*clientpb.Operator
+	DefaultChannelID string
+	OpenNotice       string
 }
 
 // actionResult contains only acknowledged server results. Rendering and local

@@ -28,6 +28,18 @@ chat '#operations'
 ```
 
 `chat` restores your existing channel memberships and direct conversations.
+On first use, it automatically creates a public `#default` channel if needed
+and joins your operator identity. A newly created `#default` is owned by `server`;
+operators join as ordinary members and can leave with `/part`. Enrollment is
+recorded in the server database, so reconnecting, changing clients, or restarting
+the server does not rejoin an operator who left, was kicked, or was banned.
+Existing `#default` ownership, settings, invitations, bans, and member limits are
+preserved. If its admission rules prevent the initial join, chat still opens
+with a notice; joining later is an explicit `/join #default` action.
+
+Chat selects `#default` on startup when you are a current member. An explicit
+channel argument takes precedence for the selected window, while first-use
+enrollment still occurs. This applies to `sliver-client chat` and both consoles.
 The optional channel argument joins that channel, creating a public channel if
 the name is available. Quote the channel in the Sliver console because its shell
 parser treats an unquoted `#` as a comment. Inside chat, `/join #operations`
@@ -228,7 +240,8 @@ flowchart LR
 ```
 
 Seven automatically migrated tables store channels, members, invitations, bans,
-events, away state, and private read positions. Chat name columns preserve case-sensitive identity even
+events, away state (including first-use enrollment), and private read positions.
+Chat name columns preserve case-sensitive identity even
 with MySQL's usual case-insensitive text collation. No separate database or new
 dependency is required.
 
@@ -281,6 +294,7 @@ can create a duplicate; the API does not claim exactly-once delivery.
 | RPCs | Purpose |
 | --- | --- |
 | `ChatCreateChannel`, `ChatListChannels`, `ChatGetChannel` | Creation, discovery, state |
+| `ChatOpen` | Idempotent first-use enrollment in `#default`; returns its state only to current members |
 | `ChatUpdateChannel` | Patch topic and modes; optional fields distinguish unset from false/empty |
 | `ChatJoinChannel`, `ChatPartChannel` | Persistent membership |
 | `ChatSetMemberRole` | Voice/operator changes and ownership transfer |

@@ -263,3 +263,12 @@ func (rpc *Server) ChatSearch(ctx context.Context, req *clientpb.ChatSearchReq) 
 	}
 	return operatorChat.Search(ctx, actor, req)
 }
+
+// ChatOpen enrolls the authenticated identity in the default channel once.
+func (rpc *Server) ChatOpen(ctx context.Context, _ *commonpb.Empty) (*clientpb.ChatOpenState, error) {
+	actor, err := chatActor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return operatorChat.Open(ctx, actor)
+}

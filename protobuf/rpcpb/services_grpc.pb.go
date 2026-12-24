@@ -44,6 +44,7 @@ const (
 	SliverRPC_ChatGetPresence_FullMethodName                  = "/rpcpb.SliverRPC/ChatGetPresence"
 	SliverRPC_ChatMarkRead_FullMethodName                     = "/rpcpb.SliverRPC/ChatMarkRead"
 	SliverRPC_ChatSearch_FullMethodName                       = "/rpcpb.SliverRPC/ChatSearch"
+	SliverRPC_ChatOpen_FullMethodName                         = "/rpcpb.SliverRPC/ChatOpen"
 	SliverRPC_Kill_FullMethodName                             = "/rpcpb.SliverRPC/Kill"
 	SliverRPC_Reconfigure_FullMethodName                      = "/rpcpb.SliverRPC/Reconfigure"
 	SliverRPC_Rename_FullMethodName                           = "/rpcpb.SliverRPC/Rename"
@@ -277,6 +278,7 @@ type SliverRPCClient interface {
 	ChatGetPresence(ctx context.Context, in *clientpb.ChatPresenceReq, opts ...grpc.CallOption) (*clientpb.ChatPresence, error)
 	ChatMarkRead(ctx context.Context, in *clientpb.ChatMarkReadReq, opts ...grpc.CallOption) (*clientpb.ChatReadState, error)
 	ChatSearch(ctx context.Context, in *clientpb.ChatSearchReq, opts ...grpc.CallOption) (*clientpb.ChatSearchResults, error)
+	ChatOpen(ctx context.Context, in *commonpb.Empty, opts ...grpc.CallOption) (*clientpb.ChatOpenState, error)
 	// *** Generic ***
 	Kill(ctx context.Context, in *sliverpb.KillReq, opts ...grpc.CallOption) (*commonpb.Empty, error)
 	Reconfigure(ctx context.Context, in *sliverpb.ReconfigureReq, opts ...grpc.CallOption) (*sliverpb.Reconfigure, error)
@@ -735,6 +737,16 @@ func (c *sliverRPCClient) ChatSearch(ctx context.Context, in *clientpb.ChatSearc
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(clientpb.ChatSearchResults)
 	err := c.cc.Invoke(ctx, SliverRPC_ChatSearch_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatOpen(ctx context.Context, in *commonpb.Empty, opts ...grpc.CallOption) (*clientpb.ChatOpenState, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(clientpb.ChatOpenState)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatOpen_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -2826,6 +2838,7 @@ type SliverRPCServer interface {
 	ChatGetPresence(context.Context, *clientpb.ChatPresenceReq) (*clientpb.ChatPresence, error)
 	ChatMarkRead(context.Context, *clientpb.ChatMarkReadReq) (*clientpb.ChatReadState, error)
 	ChatSearch(context.Context, *clientpb.ChatSearchReq) (*clientpb.ChatSearchResults, error)
+	ChatOpen(context.Context, *commonpb.Empty) (*clientpb.ChatOpenState, error)
 	// *** Generic ***
 	Kill(context.Context, *sliverpb.KillReq) (*commonpb.Empty, error)
 	Reconfigure(context.Context, *sliverpb.ReconfigureReq) (*sliverpb.Reconfigure, error)
@@ -3132,6 +3145,9 @@ func (UnimplementedSliverRPCServer) ChatMarkRead(context.Context, *clientpb.Chat
 }
 func (UnimplementedSliverRPCServer) ChatSearch(context.Context, *clientpb.ChatSearchReq) (*clientpb.ChatSearchResults, error) {
 	return nil, status.Error(codes.Unimplemented, "method ChatSearch not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatOpen(context.Context, *commonpb.Empty) (*clientpb.ChatOpenState, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatOpen not implemented")
 }
 func (UnimplementedSliverRPCServer) Kill(context.Context, *sliverpb.KillReq) (*commonpb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method Kill not implemented")
@@ -4138,6 +4154,24 @@ func _SliverRPC_ChatSearch_Handler(srv interface{}, ctx context.Context, dec fun
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SliverRPCServer).ChatSearch(ctx, req.(*clientpb.ChatSearchReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatOpen_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(commonpb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatOpen(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatOpen_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatOpen(ctx, req.(*commonpb.Empty))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -7789,6 +7823,10 @@ var SliverRPC_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ChatSearch",
 			Handler:    _SliverRPC_ChatSearch_Handler,
+		},
+		{
+			MethodName: "ChatOpen",
+			Handler:    _SliverRPC_ChatOpen_Handler,
 		},
 		{
 			MethodName: "Kill",

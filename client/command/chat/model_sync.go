@@ -18,8 +18,13 @@ func (m *Model) requestSnapshot() tea.Cmd {
 	m.syncing = true
 	m.lastRefresh = m.now
 	version, backend, ctx := m.stateVersion, m.backend, m.ctx
+	opening := !m.initialized
 	return func() tea.Msg {
-		value, err := backend.Snapshot(ctx)
+		fetch := backend.Snapshot
+		if opening {
+			fetch = backend.OpenSnapshot
+		}
+		value, err := fetch(ctx)
 		return snapshotMsg{snapshot: value, err: err, version: version}
 	}
 }
@@ -60,9 +65,8 @@ func (m *Model) applySnapshot(msg snapshotMsg) tea.Cmd {
 		cmds = append(cmds, m.receiveEvent(event))
 	}
 	m.pendingEvents = nil
-	if first && m.initialTarget != "" {
-		cmds = append(cmds, m.execute("/join "+m.initialTarget))
-		m.initialTarget = ""
+	if first {
+		cmds = append(cmds, m.openInitialWindow(msg.snapshot))
 	}
 	cmds = append(cmds, m.syncWindows())
 	if m.refreshQueued {
@@ -71,6 +75,28 @@ func (m *Model) applySnapshot(msg snapshotMsg) tea.Cmd {
 	}
 	m.resize()
 	return tea.Batch(cmds...)
+}
+
+func (m *Model) openInitialWindow(value *snapshot) tea.Cmd {
+	if value.OpenNotice != "" {
+		m.appendStatus(value.OpenNotice)
+	}
+	if m.initialTarget != "" {
+		cmd := m.execute("/join " + m.initialTarget)
+		m.initialTarget = ""
+		return cmd
+	}
+	if value.DefaultChannelID == "" {
+		return nil
+	}
+	t := target{ChannelID: value.DefaultChannelID}
+	// The opening response may predate a kick or a membership change observed
+	// by the authoritative snapshot or queued events. It is only a focus hint.
+	w := m.findWindow(t.key())
+	if w != nil && m.joined(w.channel) && !m.revoked[t.key()] {
+		m.selectTarget(w.target)
+	}
+	return nil
 }
 
 func (m *Model) restoreSnapshotChannels() {

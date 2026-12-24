@@ -176,6 +176,13 @@ message ChatPresenceReq { string OperatorName = 1; } // Empty selects the caller
 
 message ChatPresenceList { repeated ChatPresence Operators = 1; }
 
+// Opening chat enrolls an operator in #default at most once. The channel is
+// returned only for a current member; a skipped enrollment does not block chat.
+message ChatOpenState {
+  ChatChannel DefaultChannel = 1;
+  string Notice = 2;
+}
+
 // Read positions belong only to the authenticated actor, never to a peer.
 // Counts include incoming messages, notices, and actions after LastReadID.
 message ChatReadState {

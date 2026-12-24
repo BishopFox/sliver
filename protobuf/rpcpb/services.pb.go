@@ -27,7 +27,7 @@ var File_rpcpb_services_proto protoreflect.FileDescriptor
 
 const file_rpcpb_services_proto_rawDesc = "" +
 	"\n" +
-	"\x14rpcpb/services.proto\x12\x05rpcpb\x1a\x15commonpb/common.proto\x1a\x15sliverpb/sliver.proto\x1a\x15clientpb/client.proto\x1a\x1aclientpb/hostmetrics.proto\x1a\x13clientpb/chat.proto2\x9bl\n" +
+	"\x14rpcpb/services.proto\x12\x05rpcpb\x1a\x15commonpb/common.proto\x1a\x15sliverpb/sliver.proto\x1a\x15clientpb/client.proto\x1a\x1aclientpb/hostmetrics.proto\x1a\x13clientpb/chat.proto2\xd1l\n" +
 	"\tSliverRPC\x120\n" +
 	"\n" +
 	"GetVersion\x12\x0f.commonpb.Empty\x1a\x11.clientpb.Version\x127\n" +
@@ -53,7 +53,8 @@ const file_rpcpb_services_proto_rawDesc = "" +
 	"\x0fChatGetPresence\x12\x19.clientpb.ChatPresenceReq\x1a\x16.clientpb.ChatPresence\x12B\n" +
 	"\fChatMarkRead\x12\x19.clientpb.ChatMarkReadReq\x1a\x17.clientpb.ChatReadState\x12B\n" +
 	"\n" +
-	"ChatSearch\x12\x17.clientpb.ChatSearchReq\x1a\x1b.clientpb.ChatSearchResults\x12*\n" +
+	"ChatSearch\x12\x17.clientpb.ChatSearchReq\x1a\x1b.clientpb.ChatSearchResults\x124\n" +
+	"\bChatOpen\x12\x0f.commonpb.Empty\x1a\x17.clientpb.ChatOpenState\x12*\n" +
 	"\x04Kill\x12\x11.sliverpb.KillReq\x1a\x0f.commonpb.Empty\x12>\n" +
 	"\vReconfigure\x12\x18.sliverpb.ReconfigureReq\x1a\x15.sliverpb.Reconfigure\x12.\n" +
 	"\x06Rename\x12\x13.clientpb.RenameReq\x1a\x0f.commonpb.Empty\x122\n" +
@@ -432,115 +433,116 @@ var file_rpcpb_services_proto_goTypes = []any{
 	(*clientpb.ChatPresence)(nil),             // 163: clientpb.ChatPresence
 	(*clientpb.ChatReadState)(nil),            // 164: clientpb.ChatReadState
 	(*clientpb.ChatSearchResults)(nil),        // 165: clientpb.ChatSearchResults
-	(*sliverpb.Reconfigure)(nil),              // 166: sliverpb.Reconfigure
-	(*clientpb.Sessions)(nil),                 // 167: clientpb.Sessions
-	(*commonpb.Response)(nil),                 // 168: commonpb.Response
-	(*clientpb.MonitoringProviders)(nil),      // 169: clientpb.MonitoringProviders
-	(*clientpb.AIProviderConfigs)(nil),        // 170: clientpb.AIProviderConfigs
-	(*clientpb.AIConversations)(nil),          // 171: clientpb.AIConversations
-	(*clientpb.AIConversationMessages)(nil),   // 172: clientpb.AIConversationMessages
-	(*clientpb.ListenerJob)(nil),              // 173: clientpb.ListenerJob
-	(*clientpb.Beacons)(nil),                  // 174: clientpb.Beacons
-	(*clientpb.BeaconTasks)(nil),              // 175: clientpb.BeaconTasks
-	(*clientpb.Jobs)(nil),                     // 176: clientpb.Jobs
-	(*clientpb.KillJob)(nil),                  // 177: clientpb.KillJob
-	(*clientpb.StagerListener)(nil),           // 178: clientpb.StagerListener
-	(*clientpb.AllLoot)(nil),                  // 179: clientpb.AllLoot
-	(*clientpb.AllHosts)(nil),                 // 180: clientpb.AllHosts
-	(*clientpb.Generate)(nil),                 // 181: clientpb.Generate
-	(*clientpb.ExternalImplantConfig)(nil),    // 182: clientpb.ExternalImplantConfig
-	(*clientpb.HTTPC2Configs)(nil),            // 183: clientpb.HTTPC2Configs
-	(*clientpb.HTTPC2Config)(nil),             // 184: clientpb.HTTPC2Config
-	(*clientpb.Builders)(nil),                 // 185: clientpb.Builders
-	(*clientpb.CertificateInfo)(nil),          // 186: clientpb.CertificateInfo
-	(*clientpb.CertificateAuthorityInfo)(nil), // 187: clientpb.CertificateAuthorityInfo
-	(*clientpb.CrackResponse)(nil),            // 188: clientpb.CrackResponse
-	(*clientpb.CrackJobs)(nil),                // 189: clientpb.CrackJobs
-	(*clientpb.CrackTopSnapshot)(nil),         // 190: clientpb.CrackTopSnapshot
-	(*clientpb.Crackstations)(nil),            // 191: clientpb.Crackstations
-	(*clientpb.CrackFiles)(nil),               // 192: clientpb.CrackFiles
-	(*clientpb.ImplantBuilds)(nil),            // 193: clientpb.ImplantBuilds
-	(*clientpb.Canaries)(nil),                 // 194: clientpb.Canaries
-	(*clientpb.WGClientConfig)(nil),           // 195: clientpb.WGClientConfig
-	(*clientpb.UniqueWGIP)(nil),               // 196: clientpb.UniqueWGIP
-	(*clientpb.ImplantProfiles)(nil),          // 197: clientpb.ImplantProfiles
-	(*clientpb.ShellcodeRDI)(nil),             // 198: clientpb.ShellcodeRDI
-	(*clientpb.Compiler)(nil),                 // 199: clientpb.Compiler
-	(*clientpb.ShellcodeEncode)(nil),          // 200: clientpb.ShellcodeEncode
-	(*clientpb.ShellcodeEncoderMap)(nil),      // 201: clientpb.ShellcodeEncoderMap
-	(*clientpb.TrafficEncoderMap)(nil),        // 202: clientpb.TrafficEncoderMap
-	(*clientpb.TrafficEncoderTests)(nil),      // 203: clientpb.TrafficEncoderTests
-	(*clientpb.Websites)(nil),                 // 204: clientpb.Websites
-	(*sliverpb.Ps)(nil),                       // 205: sliverpb.Ps
-	(*sliverpb.Terminate)(nil),                // 206: sliverpb.Terminate
-	(*sliverpb.Ifconfig)(nil),                 // 207: sliverpb.Ifconfig
-	(*sliverpb.Netstat)(nil),                  // 208: sliverpb.Netstat
-	(*sliverpb.Ls)(nil),                       // 209: sliverpb.Ls
-	(*sliverpb.Pwd)(nil),                      // 210: sliverpb.Pwd
-	(*sliverpb.Mv)(nil),                       // 211: sliverpb.Mv
-	(*sliverpb.Cp)(nil),                       // 212: sliverpb.Cp
-	(*sliverpb.Rm)(nil),                       // 213: sliverpb.Rm
-	(*sliverpb.Mkdir)(nil),                    // 214: sliverpb.Mkdir
-	(*sliverpb.Download)(nil),                 // 215: sliverpb.Download
-	(*sliverpb.Upload)(nil),                   // 216: sliverpb.Upload
-	(*sliverpb.Grep)(nil),                     // 217: sliverpb.Grep
-	(*sliverpb.Chmod)(nil),                    // 218: sliverpb.Chmod
-	(*sliverpb.Chown)(nil),                    // 219: sliverpb.Chown
-	(*sliverpb.Chtimes)(nil),                  // 220: sliverpb.Chtimes
-	(*sliverpb.MemfilesAdd)(nil),              // 221: sliverpb.MemfilesAdd
-	(*sliverpb.MemfilesRm)(nil),               // 222: sliverpb.MemfilesRm
-	(*sliverpb.Mount)(nil),                    // 223: sliverpb.Mount
-	(*sliverpb.ProcessDump)(nil),              // 224: sliverpb.ProcessDump
-	(*sliverpb.RunAs)(nil),                    // 225: sliverpb.RunAs
-	(*sliverpb.Impersonate)(nil),              // 226: sliverpb.Impersonate
-	(*sliverpb.RevToSelf)(nil),                // 227: sliverpb.RevToSelf
-	(*sliverpb.GetSystem)(nil),                // 228: sliverpb.GetSystem
-	(*sliverpb.Task)(nil),                     // 229: sliverpb.Task
-	(*sliverpb.ExecuteAssembly)(nil),          // 230: sliverpb.ExecuteAssembly
-	(*sliverpb.Migrate)(nil),                  // 231: sliverpb.Migrate
-	(*sliverpb.Execute)(nil),                  // 232: sliverpb.Execute
-	(*sliverpb.ExecuteChildren)(nil),          // 233: sliverpb.ExecuteChildren
-	(*sliverpb.Sideload)(nil),                 // 234: sliverpb.Sideload
-	(*sliverpb.SpawnDll)(nil),                 // 235: sliverpb.SpawnDll
-	(*sliverpb.Screenshot)(nil),               // 236: sliverpb.Screenshot
-	(*sliverpb.CurrentTokenOwner)(nil),        // 237: sliverpb.CurrentTokenOwner
-	(*sliverpb.Services)(nil),                 // 238: sliverpb.Services
-	(*sliverpb.ServiceDetail)(nil),            // 239: sliverpb.ServiceDetail
-	(*sliverpb.ServiceInfo)(nil),              // 240: sliverpb.ServiceInfo
-	(*sliverpb.PivotListener)(nil),            // 241: sliverpb.PivotListener
-	(*sliverpb.PivotListeners)(nil),           // 242: sliverpb.PivotListeners
-	(*clientpb.PivotGraph)(nil),               // 243: clientpb.PivotGraph
-	(*sliverpb.MakeToken)(nil),                // 244: sliverpb.MakeToken
-	(*sliverpb.EnvInfo)(nil),                  // 245: sliverpb.EnvInfo
-	(*sliverpb.SetEnv)(nil),                   // 246: sliverpb.SetEnv
-	(*sliverpb.UnsetEnv)(nil),                 // 247: sliverpb.UnsetEnv
-	(*clientpb.Backdoor)(nil),                 // 248: clientpb.Backdoor
-	(*sliverpb.RegistryRead)(nil),             // 249: sliverpb.RegistryRead
-	(*sliverpb.RegistryWrite)(nil),            // 250: sliverpb.RegistryWrite
-	(*sliverpb.RegistryCreateKey)(nil),        // 251: sliverpb.RegistryCreateKey
-	(*sliverpb.RegistryDeleteKey)(nil),        // 252: sliverpb.RegistryDeleteKey
-	(*sliverpb.RegistrySubKeyList)(nil),       // 253: sliverpb.RegistrySubKeyList
-	(*sliverpb.RegistryValuesList)(nil),       // 254: sliverpb.RegistryValuesList
-	(*sliverpb.RegistryReadHive)(nil),         // 255: sliverpb.RegistryReadHive
-	(*sliverpb.SSHCommand)(nil),               // 256: sliverpb.SSHCommand
-	(*clientpb.DllHijack)(nil),                // 257: clientpb.DllHijack
-	(*sliverpb.GetPrivs)(nil),                 // 258: sliverpb.GetPrivs
-	(*sliverpb.RportFwdListener)(nil),         // 259: sliverpb.RportFwdListener
-	(*sliverpb.RportFwdListeners)(nil),        // 260: sliverpb.RportFwdListeners
-	(*sliverpb.RegisterExtension)(nil),        // 261: sliverpb.RegisterExtension
-	(*sliverpb.CallExtension)(nil),            // 262: sliverpb.CallExtension
-	(*sliverpb.ListExtensions)(nil),           // 263: sliverpb.ListExtensions
-	(*sliverpb.RegisterWasmExtension)(nil),    // 264: sliverpb.RegisterWasmExtension
-	(*sliverpb.ListWasmExtensions)(nil),       // 265: sliverpb.ListWasmExtensions
-	(*sliverpb.ExecWasmExtension)(nil),        // 266: sliverpb.ExecWasmExtension
-	(*sliverpb.WGPortForward)(nil),            // 267: sliverpb.WGPortForward
-	(*sliverpb.WGSocks)(nil),                  // 268: sliverpb.WGSocks
-	(*sliverpb.WGTCPForwarders)(nil),          // 269: sliverpb.WGTCPForwarders
-	(*sliverpb.WGSocksServers)(nil),           // 270: sliverpb.WGSocksServers
-	(*sliverpb.Shell)(nil),                    // 271: sliverpb.Shell
-	(*sliverpb.Portfwd)(nil),                  // 272: sliverpb.Portfwd
-	(*clientpb.CrackBenchmarkSnapshots)(nil),  // 273: clientpb.CrackBenchmarkSnapshots
-	(*clientpb.HostMetricsUpdate)(nil),        // 274: clientpb.HostMetricsUpdate
+	(*clientpb.ChatOpenState)(nil),            // 166: clientpb.ChatOpenState
+	(*sliverpb.Reconfigure)(nil),              // 167: sliverpb.Reconfigure
+	(*clientpb.Sessions)(nil),                 // 168: clientpb.Sessions
+	(*commonpb.Response)(nil),                 // 169: commonpb.Response
+	(*clientpb.MonitoringProviders)(nil),      // 170: clientpb.MonitoringProviders
+	(*clientpb.AIProviderConfigs)(nil),        // 171: clientpb.AIProviderConfigs
+	(*clientpb.AIConversations)(nil),          // 172: clientpb.AIConversations
+	(*clientpb.AIConversationMessages)(nil),   // 173: clientpb.AIConversationMessages
+	(*clientpb.ListenerJob)(nil),              // 174: clientpb.ListenerJob
+	(*clientpb.Beacons)(nil),                  // 175: clientpb.Beacons
+	(*clientpb.BeaconTasks)(nil),              // 176: clientpb.BeaconTasks
+	(*clientpb.Jobs)(nil),                     // 177: clientpb.Jobs
+	(*clientpb.KillJob)(nil),                  // 178: clientpb.KillJob
+	(*clientpb.StagerListener)(nil),           // 179: clientpb.StagerListener
+	(*clientpb.AllLoot)(nil),                  // 180: clientpb.AllLoot
+	(*clientpb.AllHosts)(nil),                 // 181: clientpb.AllHosts
+	(*clientpb.Generate)(nil),                 // 182: clientpb.Generate
+	(*clientpb.ExternalImplantConfig)(nil),    // 183: clientpb.ExternalImplantConfig
+	(*clientpb.HTTPC2Configs)(nil),            // 184: clientpb.HTTPC2Configs
+	(*clientpb.HTTPC2Config)(nil),             // 185: clientpb.HTTPC2Config
+	(*clientpb.Builders)(nil),                 // 186: clientpb.Builders
+	(*clientpb.CertificateInfo)(nil),          // 187: clientpb.CertificateInfo
+	(*clientpb.CertificateAuthorityInfo)(nil), // 188: clientpb.CertificateAuthorityInfo
+	(*clientpb.CrackResponse)(nil),            // 189: clientpb.CrackResponse
+	(*clientpb.CrackJobs)(nil),                // 190: clientpb.CrackJobs
+	(*clientpb.CrackTopSnapshot)(nil),         // 191: clientpb.CrackTopSnapshot
+	(*clientpb.Crackstations)(nil),            // 192: clientpb.Crackstations
+	(*clientpb.CrackFiles)(nil),               // 193: clientpb.CrackFiles
+	(*clientpb.ImplantBuilds)(nil),            // 194: clientpb.ImplantBuilds
+	(*clientpb.Canaries)(nil),                 // 195: clientpb.Canaries
+	(*clientpb.WGClientConfig)(nil),           // 196: clientpb.WGClientConfig
+	(*clientpb.UniqueWGIP)(nil),               // 197: clientpb.UniqueWGIP
+	(*clientpb.ImplantProfiles)(nil),          // 198: clientpb.ImplantProfiles
+	(*clientpb.ShellcodeRDI)(nil),             // 199: clientpb.ShellcodeRDI
+	(*clientpb.Compiler)(nil),                 // 200: clientpb.Compiler
+	(*clientpb.ShellcodeEncode)(nil),          // 201: clientpb.ShellcodeEncode
+	(*clientpb.ShellcodeEncoderMap)(nil),      // 202: clientpb.ShellcodeEncoderMap
+	(*clientpb.TrafficEncoderMap)(nil),        // 203: clientpb.TrafficEncoderMap
+	(*clientpb.TrafficEncoderTests)(nil),      // 204: clientpb.TrafficEncoderTests
+	(*clientpb.Websites)(nil),                 // 205: clientpb.Websites
+	(*sliverpb.Ps)(nil),                       // 206: sliverpb.Ps
+	(*sliverpb.Terminate)(nil),                // 207: sliverpb.Terminate
+	(*sliverpb.Ifconfig)(nil),                 // 208: sliverpb.Ifconfig
+	(*sliverpb.Netstat)(nil),                  // 209: sliverpb.Netstat
+	(*sliverpb.Ls)(nil),                       // 210: sliverpb.Ls
+	(*sliverpb.Pwd)(nil),                      // 211: sliverpb.Pwd
+	(*sliverpb.Mv)(nil),                       // 212: sliverpb.Mv
+	(*sliverpb.Cp)(nil),                       // 213: sliverpb.Cp
+	(*sliverpb.Rm)(nil),                       // 214: sliverpb.Rm
+	(*sliverpb.Mkdir)(nil),                    // 215: sliverpb.Mkdir
+	(*sliverpb.Download)(nil),                 // 216: sliverpb.Download
+	(*sliverpb.Upload)(nil),                   // 217: sliverpb.Upload
+	(*sliverpb.Grep)(nil),                     // 218: sliverpb.Grep
+	(*sliverpb.Chmod)(nil),                    // 219: sliverpb.Chmod
+	(*sliverpb.Chown)(nil),                    // 220: sliverpb.Chown
+	(*sliverpb.Chtimes)(nil),                  // 221: sliverpb.Chtimes
+	(*sliverpb.MemfilesAdd)(nil),              // 222: sliverpb.MemfilesAdd
+	(*sliverpb.MemfilesRm)(nil),               // 223: sliverpb.MemfilesRm
+	(*sliverpb.Mount)(nil),                    // 224: sliverpb.Mount
+	(*sliverpb.ProcessDump)(nil),              // 225: sliverpb.ProcessDump
+	(*sliverpb.RunAs)(nil),                    // 226: sliverpb.RunAs
+	(*sliverpb.Impersonate)(nil),              // 227: sliverpb.Impersonate
+	(*sliverpb.RevToSelf)(nil),                // 228: sliverpb.RevToSelf
+	(*sliverpb.GetSystem)(nil),                // 229: sliverpb.GetSystem
+	(*sliverpb.Task)(nil),                     // 230: sliverpb.Task
+	(*sliverpb.ExecuteAssembly)(nil),          // 231: sliverpb.ExecuteAssembly
+	(*sliverpb.Migrate)(nil),                  // 232: sliverpb.Migrate
+	(*sliverpb.Execute)(nil),                  // 233: sliverpb.Execute
+	(*sliverpb.ExecuteChildren)(nil),          // 234: sliverpb.ExecuteChildren
+	(*sliverpb.Sideload)(nil),                 // 235: sliverpb.Sideload
+	(*sliverpb.SpawnDll)(nil),                 // 236: sliverpb.SpawnDll
+	(*sliverpb.Screenshot)(nil),               // 237: sliverpb.Screenshot
+	(*sliverpb.CurrentTokenOwner)(nil),        // 238: sliverpb.CurrentTokenOwner
+	(*sliverpb.Services)(nil),                 // 239: sliverpb.Services
+	(*sliverpb.ServiceDetail)(nil),            // 240: sliverpb.ServiceDetail
+	(*sliverpb.ServiceInfo)(nil),              // 241: sliverpb.ServiceInfo
+	(*sliverpb.PivotListener)(nil),            // 242: sliverpb.PivotListener
+	(*sliverpb.PivotListeners)(nil),           // 243: sliverpb.PivotListeners
+	(*clientpb.PivotGraph)(nil),               // 244: clientpb.PivotGraph
+	(*sliverpb.MakeToken)(nil),                // 245: sliverpb.MakeToken
+	(*sliverpb.EnvInfo)(nil),                  // 246: sliverpb.EnvInfo
+	(*sliverpb.SetEnv)(nil),                   // 247: sliverpb.SetEnv
+	(*sliverpb.UnsetEnv)(nil),                 // 248: sliverpb.UnsetEnv
+	(*clientpb.Backdoor)(nil),                 // 249: clientpb.Backdoor
+	(*sliverpb.RegistryRead)(nil),             // 250: sliverpb.RegistryRead
+	(*sliverpb.RegistryWrite)(nil),            // 251: sliverpb.RegistryWrite
+	(*sliverpb.RegistryCreateKey)(nil),        // 252: sliverpb.RegistryCreateKey
+	(*sliverpb.RegistryDeleteKey)(nil),        // 253: sliverpb.RegistryDeleteKey
+	(*sliverpb.RegistrySubKeyList)(nil),       // 254: sliverpb.RegistrySubKeyList
+	(*sliverpb.RegistryValuesList)(nil),       // 255: sliverpb.RegistryValuesList
+	(*sliverpb.RegistryReadHive)(nil),         // 256: sliverpb.RegistryReadHive
+	(*sliverpb.SSHCommand)(nil),               // 257: sliverpb.SSHCommand
+	(*clientpb.DllHijack)(nil),                // 258: clientpb.DllHijack
+	(*sliverpb.GetPrivs)(nil),                 // 259: sliverpb.GetPrivs
+	(*sliverpb.RportFwdListener)(nil),         // 260: sliverpb.RportFwdListener
+	(*sliverpb.RportFwdListeners)(nil),        // 261: sliverpb.RportFwdListeners
+	(*sliverpb.RegisterExtension)(nil),        // 262: sliverpb.RegisterExtension
+	(*sliverpb.CallExtension)(nil),            // 263: sliverpb.CallExtension
+	(*sliverpb.ListExtensions)(nil),           // 264: sliverpb.ListExtensions
+	(*sliverpb.RegisterWasmExtension)(nil),    // 265: sliverpb.RegisterWasmExtension
+	(*sliverpb.ListWasmExtensions)(nil),       // 266: sliverpb.ListWasmExtensions
+	(*sliverpb.ExecWasmExtension)(nil),        // 267: sliverpb.ExecWasmExtension
+	(*sliverpb.WGPortForward)(nil),            // 268: sliverpb.WGPortForward
+	(*sliverpb.WGSocks)(nil),                  // 269: sliverpb.WGSocks
+	(*sliverpb.WGTCPForwarders)(nil),          // 270: sliverpb.WGTCPForwarders
+	(*sliverpb.WGSocksServers)(nil),           // 271: sliverpb.WGSocksServers
+	(*sliverpb.Shell)(nil),                    // 272: sliverpb.Shell
+	(*sliverpb.Portfwd)(nil),                  // 273: sliverpb.Portfwd
+	(*clientpb.CrackBenchmarkSnapshots)(nil),  // 274: clientpb.CrackBenchmarkSnapshots
+	(*clientpb.HostMetricsUpdate)(nil),        // 275: clientpb.HostMetricsUpdate
 }
 var file_rpcpb_services_proto_depIdxs = []int32{
 	0,   // 0: rpcpb.SliverRPC.GetVersion:input_type -> commonpb.Empty
@@ -565,432 +567,434 @@ var file_rpcpb_services_proto_depIdxs = []int32{
 	13,  // 19: rpcpb.SliverRPC.ChatGetPresence:input_type -> clientpb.ChatPresenceReq
 	14,  // 20: rpcpb.SliverRPC.ChatMarkRead:input_type -> clientpb.ChatMarkReadReq
 	15,  // 21: rpcpb.SliverRPC.ChatSearch:input_type -> clientpb.ChatSearchReq
-	16,  // 22: rpcpb.SliverRPC.Kill:input_type -> sliverpb.KillReq
-	17,  // 23: rpcpb.SliverRPC.Reconfigure:input_type -> sliverpb.ReconfigureReq
-	18,  // 24: rpcpb.SliverRPC.Rename:input_type -> clientpb.RenameReq
-	0,   // 25: rpcpb.SliverRPC.GetSessions:input_type -> commonpb.Empty
-	0,   // 26: rpcpb.SliverRPC.MonitorStart:input_type -> commonpb.Empty
-	0,   // 27: rpcpb.SliverRPC.MonitorStop:input_type -> commonpb.Empty
-	0,   // 28: rpcpb.SliverRPC.MonitorListConfig:input_type -> commonpb.Empty
-	19,  // 29: rpcpb.SliverRPC.MonitorAddConfig:input_type -> clientpb.MonitoringProvider
-	19,  // 30: rpcpb.SliverRPC.MonitorDelConfig:input_type -> clientpb.MonitoringProvider
-	0,   // 31: rpcpb.SliverRPC.GetAIProviders:input_type -> commonpb.Empty
-	0,   // 32: rpcpb.SliverRPC.GetAIConversations:input_type -> commonpb.Empty
-	20,  // 33: rpcpb.SliverRPC.GetAIConversation:input_type -> clientpb.AIConversationReq
-	21,  // 34: rpcpb.SliverRPC.SaveAIConversation:input_type -> clientpb.AIConversation
-	20,  // 35: rpcpb.SliverRPC.DeleteAIConversation:input_type -> clientpb.AIConversationReq
-	20,  // 36: rpcpb.SliverRPC.GetAIConversationMessages:input_type -> clientpb.AIConversationReq
-	22,  // 37: rpcpb.SliverRPC.SaveAIConversationMessage:input_type -> clientpb.AIConversationMessage
-	23,  // 38: rpcpb.SliverRPC.StartMTLSListener:input_type -> clientpb.MTLSListenerReq
-	24,  // 39: rpcpb.SliverRPC.StartWGListener:input_type -> clientpb.WGListenerReq
-	25,  // 40: rpcpb.SliverRPC.StartDNSListener:input_type -> clientpb.DNSListenerReq
-	26,  // 41: rpcpb.SliverRPC.StartHTTPSListener:input_type -> clientpb.HTTPListenerReq
-	26,  // 42: rpcpb.SliverRPC.StartHTTPListener:input_type -> clientpb.HTTPListenerReq
-	0,   // 43: rpcpb.SliverRPC.GetBeacons:input_type -> commonpb.Empty
-	27,  // 44: rpcpb.SliverRPC.GetBeacon:input_type -> clientpb.Beacon
-	27,  // 45: rpcpb.SliverRPC.RmBeacon:input_type -> clientpb.Beacon
-	27,  // 46: rpcpb.SliverRPC.GetBeaconTasks:input_type -> clientpb.Beacon
-	28,  // 47: rpcpb.SliverRPC.GetBeaconTaskContent:input_type -> clientpb.BeaconTask
-	28,  // 48: rpcpb.SliverRPC.CancelBeaconTask:input_type -> clientpb.BeaconTask
-	29,  // 49: rpcpb.SliverRPC.UpdateBeaconIntegrityInformation:input_type -> clientpb.BeaconIntegrity
-	0,   // 50: rpcpb.SliverRPC.GetJobs:input_type -> commonpb.Empty
-	30,  // 51: rpcpb.SliverRPC.KillJob:input_type -> clientpb.KillJobReq
-	31,  // 52: rpcpb.SliverRPC.RestartJobs:input_type -> clientpb.RestartJobReq
-	32,  // 53: rpcpb.SliverRPC.StartTCPStagerListener:input_type -> clientpb.StagerListenerReq
-	33,  // 54: rpcpb.SliverRPC.LootAdd:input_type -> clientpb.Loot
-	33,  // 55: rpcpb.SliverRPC.LootRm:input_type -> clientpb.Loot
-	33,  // 56: rpcpb.SliverRPC.LootUpdate:input_type -> clientpb.Loot
-	33,  // 57: rpcpb.SliverRPC.LootContent:input_type -> clientpb.Loot
-	0,   // 58: rpcpb.SliverRPC.LootAll:input_type -> commonpb.Empty
-	0,   // 59: rpcpb.SliverRPC.Creds:input_type -> commonpb.Empty
-	34,  // 60: rpcpb.SliverRPC.CredsAdd:input_type -> clientpb.Credentials
-	34,  // 61: rpcpb.SliverRPC.CredsRm:input_type -> clientpb.Credentials
-	34,  // 62: rpcpb.SliverRPC.CredsUpdate:input_type -> clientpb.Credentials
-	35,  // 63: rpcpb.SliverRPC.GetCredByID:input_type -> clientpb.Credential
-	35,  // 64: rpcpb.SliverRPC.GetCredsByHashType:input_type -> clientpb.Credential
-	35,  // 65: rpcpb.SliverRPC.GetPlaintextCredsByHashType:input_type -> clientpb.Credential
-	35,  // 66: rpcpb.SliverRPC.CredsSniffHashType:input_type -> clientpb.Credential
-	0,   // 67: rpcpb.SliverRPC.Hosts:input_type -> commonpb.Empty
-	36,  // 68: rpcpb.SliverRPC.Host:input_type -> clientpb.Host
-	36,  // 69: rpcpb.SliverRPC.HostRm:input_type -> clientpb.Host
-	37,  // 70: rpcpb.SliverRPC.HostIOCRm:input_type -> clientpb.IOC
-	38,  // 71: rpcpb.SliverRPC.Generate:input_type -> clientpb.GenerateReq
-	39,  // 72: rpcpb.SliverRPC.GenerateSpoofMetadata:input_type -> clientpb.GenerateSpoofMetadataReq
-	40,  // 73: rpcpb.SliverRPC.GenerateExternal:input_type -> clientpb.ExternalGenerateReq
-	41,  // 74: rpcpb.SliverRPC.GenerateExternalSaveBuild:input_type -> clientpb.ExternalImplantBinary
-	42,  // 75: rpcpb.SliverRPC.GenerateExternalGetBuildConfig:input_type -> clientpb.ImplantBuild
-	43,  // 76: rpcpb.SliverRPC.GenerateStage:input_type -> clientpb.GenerateStageReq
-	44,  // 77: rpcpb.SliverRPC.StageImplantBuild:input_type -> clientpb.ImplantStageReq
-	0,   // 78: rpcpb.SliverRPC.GetHTTPC2Profiles:input_type -> commonpb.Empty
-	45,  // 79: rpcpb.SliverRPC.GetHTTPC2ProfileByName:input_type -> clientpb.C2ProfileReq
-	46,  // 80: rpcpb.SliverRPC.SaveHTTPC2Profile:input_type -> clientpb.HTTPC2ConfigReq
-	47,  // 81: rpcpb.SliverRPC.BuilderRegister:input_type -> clientpb.Builder
-	48,  // 82: rpcpb.SliverRPC.BuilderTrigger:input_type -> clientpb.Event
-	0,   // 83: rpcpb.SliverRPC.Builders:input_type -> commonpb.Empty
-	49,  // 84: rpcpb.SliverRPC.GetCertificateInfo:input_type -> clientpb.CertificatesReq
-	0,   // 85: rpcpb.SliverRPC.GetCertificateAuthorityInfo:input_type -> commonpb.Empty
-	50,  // 86: rpcpb.SliverRPC.Crack:input_type -> clientpb.CrackCommand
-	0,   // 87: rpcpb.SliverRPC.CrackJobs:input_type -> commonpb.Empty
-	51,  // 88: rpcpb.SliverRPC.CrackJobByID:input_type -> clientpb.CrackJob
-	51,  // 89: rpcpb.SliverRPC.CrackJobCancel:input_type -> clientpb.CrackJob
-	51,  // 90: rpcpb.SliverRPC.CrackJobPause:input_type -> clientpb.CrackJob
-	51,  // 91: rpcpb.SliverRPC.CrackJobResume:input_type -> clientpb.CrackJob
-	51,  // 92: rpcpb.SliverRPC.CrackJobDelete:input_type -> clientpb.CrackJob
-	0,   // 93: rpcpb.SliverRPC.CrackTop:input_type -> commonpb.Empty
-	52,  // 94: rpcpb.SliverRPC.CrackstationRegister:input_type -> clientpb.Crackstation
-	48,  // 95: rpcpb.SliverRPC.CrackstationTrigger:input_type -> clientpb.Event
-	53,  // 96: rpcpb.SliverRPC.CrackstationBenchmark:input_type -> clientpb.CrackBenchmark
-	0,   // 97: rpcpb.SliverRPC.Crackstations:input_type -> commonpb.Empty
-	54,  // 98: rpcpb.SliverRPC.CrackTaskByID:input_type -> clientpb.CrackTask
-	54,  // 99: rpcpb.SliverRPC.CrackTaskUpdate:input_type -> clientpb.CrackTask
-	55,  // 100: rpcpb.SliverRPC.CrackFilesList:input_type -> clientpb.CrackFile
-	55,  // 101: rpcpb.SliverRPC.CrackFileCreate:input_type -> clientpb.CrackFile
-	56,  // 102: rpcpb.SliverRPC.CrackFileChunkUpload:input_type -> clientpb.CrackFileChunk
-	56,  // 103: rpcpb.SliverRPC.CrackFileChunkDownload:input_type -> clientpb.CrackFileChunk
-	55,  // 104: rpcpb.SliverRPC.CrackFileComplete:input_type -> clientpb.CrackFile
-	55,  // 105: rpcpb.SliverRPC.CrackFileDelete:input_type -> clientpb.CrackFile
-	57,  // 106: rpcpb.SliverRPC.Regenerate:input_type -> clientpb.RegenerateReq
-	0,   // 107: rpcpb.SliverRPC.ImplantBuilds:input_type -> commonpb.Empty
-	58,  // 108: rpcpb.SliverRPC.DeleteImplantBuild:input_type -> clientpb.DeleteReq
-	0,   // 109: rpcpb.SliverRPC.Canaries:input_type -> commonpb.Empty
-	0,   // 110: rpcpb.SliverRPC.GenerateWGClientConfig:input_type -> commonpb.Empty
-	0,   // 111: rpcpb.SliverRPC.GenerateUniqueIP:input_type -> commonpb.Empty
-	0,   // 112: rpcpb.SliverRPC.ImplantProfiles:input_type -> commonpb.Empty
-	58,  // 113: rpcpb.SliverRPC.DeleteImplantProfile:input_type -> clientpb.DeleteReq
-	59,  // 114: rpcpb.SliverRPC.SaveImplantProfile:input_type -> clientpb.ImplantProfile
-	60,  // 115: rpcpb.SliverRPC.ShellcodeRDI:input_type -> clientpb.ShellcodeRDIReq
-	0,   // 116: rpcpb.SliverRPC.GetCompiler:input_type -> commonpb.Empty
-	61,  // 117: rpcpb.SliverRPC.ShellcodeEncoder:input_type -> clientpb.ShellcodeEncodeReq
-	0,   // 118: rpcpb.SliverRPC.ShellcodeEncoderMap:input_type -> commonpb.Empty
-	0,   // 119: rpcpb.SliverRPC.TrafficEncoderMap:input_type -> commonpb.Empty
-	62,  // 120: rpcpb.SliverRPC.TrafficEncoderAdd:input_type -> clientpb.TrafficEncoder
-	62,  // 121: rpcpb.SliverRPC.TrafficEncoderRm:input_type -> clientpb.TrafficEncoder
-	0,   // 122: rpcpb.SliverRPC.Websites:input_type -> commonpb.Empty
-	63,  // 123: rpcpb.SliverRPC.Website:input_type -> clientpb.Website
-	63,  // 124: rpcpb.SliverRPC.WebsiteRemove:input_type -> clientpb.Website
-	64,  // 125: rpcpb.SliverRPC.WebsiteAddContent:input_type -> clientpb.WebsiteAddContent
-	64,  // 126: rpcpb.SliverRPC.WebsiteUpdateContent:input_type -> clientpb.WebsiteAddContent
-	65,  // 127: rpcpb.SliverRPC.WebsiteRemoveContent:input_type -> clientpb.WebsiteRemoveContent
-	66,  // 128: rpcpb.SliverRPC.Ping:input_type -> sliverpb.Ping
-	67,  // 129: rpcpb.SliverRPC.Ps:input_type -> sliverpb.PsReq
-	68,  // 130: rpcpb.SliverRPC.Terminate:input_type -> sliverpb.TerminateReq
-	69,  // 131: rpcpb.SliverRPC.Ifconfig:input_type -> sliverpb.IfconfigReq
-	70,  // 132: rpcpb.SliverRPC.Netstat:input_type -> sliverpb.NetstatReq
-	71,  // 133: rpcpb.SliverRPC.Ls:input_type -> sliverpb.LsReq
-	72,  // 134: rpcpb.SliverRPC.Cd:input_type -> sliverpb.CdReq
-	73,  // 135: rpcpb.SliverRPC.Pwd:input_type -> sliverpb.PwdReq
-	74,  // 136: rpcpb.SliverRPC.Mv:input_type -> sliverpb.MvReq
-	75,  // 137: rpcpb.SliverRPC.Cp:input_type -> sliverpb.CpReq
-	76,  // 138: rpcpb.SliverRPC.Rm:input_type -> sliverpb.RmReq
-	77,  // 139: rpcpb.SliverRPC.Mkdir:input_type -> sliverpb.MkdirReq
-	78,  // 140: rpcpb.SliverRPC.Download:input_type -> sliverpb.DownloadReq
-	79,  // 141: rpcpb.SliverRPC.Upload:input_type -> sliverpb.UploadReq
-	80,  // 142: rpcpb.SliverRPC.Grep:input_type -> sliverpb.GrepReq
-	81,  // 143: rpcpb.SliverRPC.Chmod:input_type -> sliverpb.ChmodReq
-	82,  // 144: rpcpb.SliverRPC.Chown:input_type -> sliverpb.ChownReq
-	83,  // 145: rpcpb.SliverRPC.Chtimes:input_type -> sliverpb.ChtimesReq
-	84,  // 146: rpcpb.SliverRPC.MemfilesList:input_type -> sliverpb.MemfilesListReq
-	85,  // 147: rpcpb.SliverRPC.MemfilesAdd:input_type -> sliverpb.MemfilesAddReq
-	86,  // 148: rpcpb.SliverRPC.MemfilesRm:input_type -> sliverpb.MemfilesRmReq
-	87,  // 149: rpcpb.SliverRPC.Mount:input_type -> sliverpb.MountReq
-	88,  // 150: rpcpb.SliverRPC.ProcessDump:input_type -> sliverpb.ProcessDumpReq
-	89,  // 151: rpcpb.SliverRPC.RunAs:input_type -> sliverpb.RunAsReq
-	90,  // 152: rpcpb.SliverRPC.Impersonate:input_type -> sliverpb.ImpersonateReq
-	91,  // 153: rpcpb.SliverRPC.RevToSelf:input_type -> sliverpb.RevToSelfReq
-	92,  // 154: rpcpb.SliverRPC.GetSystem:input_type -> clientpb.GetSystemReq
-	93,  // 155: rpcpb.SliverRPC.Task:input_type -> sliverpb.TaskReq
-	94,  // 156: rpcpb.SliverRPC.Msf:input_type -> clientpb.MSFReq
-	95,  // 157: rpcpb.SliverRPC.MsfRemote:input_type -> clientpb.MSFRemoteReq
-	96,  // 158: rpcpb.SliverRPC.ExecuteAssembly:input_type -> sliverpb.ExecuteAssemblyReq
-	97,  // 159: rpcpb.SliverRPC.Migrate:input_type -> clientpb.MigrateReq
-	98,  // 160: rpcpb.SliverRPC.Execute:input_type -> sliverpb.ExecuteReq
-	99,  // 161: rpcpb.SliverRPC.ExecuteWindows:input_type -> sliverpb.ExecuteWindowsReq
-	100, // 162: rpcpb.SliverRPC.ExecuteChildren:input_type -> sliverpb.ExecuteChildrenReq
-	101, // 163: rpcpb.SliverRPC.Sideload:input_type -> sliverpb.SideloadReq
-	102, // 164: rpcpb.SliverRPC.SpawnDll:input_type -> sliverpb.InvokeSpawnDllReq
-	103, // 165: rpcpb.SliverRPC.Screenshot:input_type -> sliverpb.ScreenshotReq
-	104, // 166: rpcpb.SliverRPC.CurrentTokenOwner:input_type -> sliverpb.CurrentTokenOwnerReq
-	105, // 167: rpcpb.SliverRPC.Services:input_type -> sliverpb.ServicesReq
-	106, // 168: rpcpb.SliverRPC.ServiceDetail:input_type -> sliverpb.ServiceDetailReq
-	107, // 169: rpcpb.SliverRPC.StartServiceByName:input_type -> sliverpb.StartServiceByNameReq
-	108, // 170: rpcpb.SliverRPC.PivotStartListener:input_type -> sliverpb.PivotStartListenerReq
-	109, // 171: rpcpb.SliverRPC.PivotStopListener:input_type -> sliverpb.PivotStopListenerReq
-	110, // 172: rpcpb.SliverRPC.PivotSessionListeners:input_type -> sliverpb.PivotListenersReq
-	0,   // 173: rpcpb.SliverRPC.PivotGraph:input_type -> commonpb.Empty
-	111, // 174: rpcpb.SliverRPC.StartService:input_type -> sliverpb.StartServiceReq
-	112, // 175: rpcpb.SliverRPC.StopService:input_type -> sliverpb.StopServiceReq
-	113, // 176: rpcpb.SliverRPC.RemoveService:input_type -> sliverpb.RemoveServiceReq
-	114, // 177: rpcpb.SliverRPC.MakeToken:input_type -> sliverpb.MakeTokenReq
-	115, // 178: rpcpb.SliverRPC.GetEnv:input_type -> sliverpb.EnvReq
-	116, // 179: rpcpb.SliverRPC.SetEnv:input_type -> sliverpb.SetEnvReq
-	117, // 180: rpcpb.SliverRPC.UnsetEnv:input_type -> sliverpb.UnsetEnvReq
-	118, // 181: rpcpb.SliverRPC.Backdoor:input_type -> clientpb.BackdoorReq
-	119, // 182: rpcpb.SliverRPC.RegistryRead:input_type -> sliverpb.RegistryReadReq
-	120, // 183: rpcpb.SliverRPC.RegistryWrite:input_type -> sliverpb.RegistryWriteReq
-	121, // 184: rpcpb.SliverRPC.RegistryCreateKey:input_type -> sliverpb.RegistryCreateKeyReq
-	122, // 185: rpcpb.SliverRPC.RegistryDeleteKey:input_type -> sliverpb.RegistryDeleteKeyReq
-	123, // 186: rpcpb.SliverRPC.RegistryListSubKeys:input_type -> sliverpb.RegistrySubKeyListReq
-	124, // 187: rpcpb.SliverRPC.RegistryListValues:input_type -> sliverpb.RegistryListValuesReq
-	125, // 188: rpcpb.SliverRPC.RegistryReadHive:input_type -> sliverpb.RegistryReadHiveReq
-	126, // 189: rpcpb.SliverRPC.RunSSHCommand:input_type -> sliverpb.SSHCommandReq
-	127, // 190: rpcpb.SliverRPC.HijackDLL:input_type -> clientpb.DllHijackReq
-	128, // 191: rpcpb.SliverRPC.GetPrivs:input_type -> sliverpb.GetPrivsReq
-	129, // 192: rpcpb.SliverRPC.StartRportFwdListener:input_type -> sliverpb.RportFwdStartListenerReq
-	130, // 193: rpcpb.SliverRPC.GetRportFwdListeners:input_type -> sliverpb.RportFwdListenersReq
-	131, // 194: rpcpb.SliverRPC.StopRportFwdListener:input_type -> sliverpb.RportFwdStopListenerReq
-	132, // 195: rpcpb.SliverRPC.OpenSession:input_type -> sliverpb.OpenSession
-	133, // 196: rpcpb.SliverRPC.CloseSession:input_type -> sliverpb.CloseSession
-	134, // 197: rpcpb.SliverRPC.RegisterExtension:input_type -> sliverpb.RegisterExtensionReq
-	135, // 198: rpcpb.SliverRPC.CallExtension:input_type -> sliverpb.CallExtensionReq
-	136, // 199: rpcpb.SliverRPC.ListExtensions:input_type -> sliverpb.ListExtensionsReq
-	137, // 200: rpcpb.SliverRPC.RegisterWasmExtension:input_type -> sliverpb.RegisterWasmExtensionReq
-	138, // 201: rpcpb.SliverRPC.ListWasmExtensions:input_type -> sliverpb.ListWasmExtensionsReq
-	139, // 202: rpcpb.SliverRPC.ExecWasmExtension:input_type -> sliverpb.ExecWasmExtensionReq
-	140, // 203: rpcpb.SliverRPC.WGStartPortForward:input_type -> sliverpb.WGPortForwardStartReq
-	141, // 204: rpcpb.SliverRPC.WGStopPortForward:input_type -> sliverpb.WGPortForwardStopReq
-	142, // 205: rpcpb.SliverRPC.WGStartSocks:input_type -> sliverpb.WGSocksStartReq
-	143, // 206: rpcpb.SliverRPC.WGStopSocks:input_type -> sliverpb.WGSocksStopReq
-	144, // 207: rpcpb.SliverRPC.WGListForwarders:input_type -> sliverpb.WGTCPForwardersReq
-	145, // 208: rpcpb.SliverRPC.WGListSocksServers:input_type -> sliverpb.WGSocksServersReq
-	146, // 209: rpcpb.SliverRPC.Shell:input_type -> sliverpb.ShellReq
-	147, // 210: rpcpb.SliverRPC.ShellResize:input_type -> sliverpb.ShellResizeReq
-	148, // 211: rpcpb.SliverRPC.Portfwd:input_type -> sliverpb.PortfwdReq
-	149, // 212: rpcpb.SliverRPC.CreateSocks:input_type -> sliverpb.Socks
-	149, // 213: rpcpb.SliverRPC.CloseSocks:input_type -> sliverpb.Socks
-	150, // 214: rpcpb.SliverRPC.SocksProxy:input_type -> sliverpb.SocksData
-	151, // 215: rpcpb.SliverRPC.CreateTunnel:input_type -> sliverpb.Tunnel
-	151, // 216: rpcpb.SliverRPC.CloseTunnel:input_type -> sliverpb.Tunnel
-	152, // 217: rpcpb.SliverRPC.TunnelData:input_type -> sliverpb.TunnelData
-	0,   // 218: rpcpb.SliverRPC.Events:input_type -> commonpb.Empty
-	0,   // 219: rpcpb.SliverRPC.CrackstationBenchmarks:input_type -> commonpb.Empty
-	153, // 220: rpcpb.SliverRPC.ReportHostMetrics:input_type -> clientpb.HostMetricsReading
-	154, // 221: rpcpb.SliverRPC.GetHostMetrics:input_type -> clientpb.HostMetricsQuery
-	154, // 222: rpcpb.SliverRPC.WatchHostMetrics:input_type -> clientpb.HostMetricsQuery
-	155, // 223: rpcpb.SliverRPC.GetVersion:output_type -> clientpb.Version
-	0,   // 224: rpcpb.SliverRPC.ClientLog:output_type -> commonpb.Empty
-	156, // 225: rpcpb.SliverRPC.GetOperators:output_type -> clientpb.Operators
-	157, // 226: rpcpb.SliverRPC.ChatCreateChannel:output_type -> clientpb.ChatChannel
-	158, // 227: rpcpb.SliverRPC.ChatListChannels:output_type -> clientpb.ChatChannels
-	157, // 228: rpcpb.SliverRPC.ChatGetChannel:output_type -> clientpb.ChatChannel
-	157, // 229: rpcpb.SliverRPC.ChatUpdateChannel:output_type -> clientpb.ChatChannel
-	157, // 230: rpcpb.SliverRPC.ChatJoinChannel:output_type -> clientpb.ChatChannel
-	0,   // 231: rpcpb.SliverRPC.ChatPartChannel:output_type -> commonpb.Empty
-	0,   // 232: rpcpb.SliverRPC.ChatSetMemberRole:output_type -> commonpb.Empty
-	0,   // 233: rpcpb.SliverRPC.ChatInvite:output_type -> commonpb.Empty
-	0,   // 234: rpcpb.SliverRPC.ChatKick:output_type -> commonpb.Empty
-	0,   // 235: rpcpb.SliverRPC.ChatBan:output_type -> commonpb.Empty
-	0,   // 236: rpcpb.SliverRPC.ChatUnban:output_type -> commonpb.Empty
-	159, // 237: rpcpb.SliverRPC.ChatListBans:output_type -> clientpb.ChatBans
-	160, // 238: rpcpb.SliverRPC.ChatSendMessage:output_type -> clientpb.ChatEvent
-	161, // 239: rpcpb.SliverRPC.ChatGetHistory:output_type -> clientpb.ChatHistory
-	162, // 240: rpcpb.SliverRPC.ChatListDMs:output_type -> clientpb.ChatDMs
-	163, // 241: rpcpb.SliverRPC.ChatSetAway:output_type -> clientpb.ChatPresence
-	163, // 242: rpcpb.SliverRPC.ChatGetPresence:output_type -> clientpb.ChatPresence
-	164, // 243: rpcpb.SliverRPC.ChatMarkRead:output_type -> clientpb.ChatReadState
-	165, // 244: rpcpb.SliverRPC.ChatSearch:output_type -> clientpb.ChatSearchResults
-	0,   // 245: rpcpb.SliverRPC.Kill:output_type -> commonpb.Empty
-	166, // 246: rpcpb.SliverRPC.Reconfigure:output_type -> sliverpb.Reconfigure
-	0,   // 247: rpcpb.SliverRPC.Rename:output_type -> commonpb.Empty
-	167, // 248: rpcpb.SliverRPC.GetSessions:output_type -> clientpb.Sessions
-	168, // 249: rpcpb.SliverRPC.MonitorStart:output_type -> commonpb.Response
-	0,   // 250: rpcpb.SliverRPC.MonitorStop:output_type -> commonpb.Empty
-	169, // 251: rpcpb.SliverRPC.MonitorListConfig:output_type -> clientpb.MonitoringProviders
-	168, // 252: rpcpb.SliverRPC.MonitorAddConfig:output_type -> commonpb.Response
-	168, // 253: rpcpb.SliverRPC.MonitorDelConfig:output_type -> commonpb.Response
-	170, // 254: rpcpb.SliverRPC.GetAIProviders:output_type -> clientpb.AIProviderConfigs
-	171, // 255: rpcpb.SliverRPC.GetAIConversations:output_type -> clientpb.AIConversations
-	21,  // 256: rpcpb.SliverRPC.GetAIConversation:output_type -> clientpb.AIConversation
-	21,  // 257: rpcpb.SliverRPC.SaveAIConversation:output_type -> clientpb.AIConversation
-	0,   // 258: rpcpb.SliverRPC.DeleteAIConversation:output_type -> commonpb.Empty
-	172, // 259: rpcpb.SliverRPC.GetAIConversationMessages:output_type -> clientpb.AIConversationMessages
-	22,  // 260: rpcpb.SliverRPC.SaveAIConversationMessage:output_type -> clientpb.AIConversationMessage
-	173, // 261: rpcpb.SliverRPC.StartMTLSListener:output_type -> clientpb.ListenerJob
-	173, // 262: rpcpb.SliverRPC.StartWGListener:output_type -> clientpb.ListenerJob
-	173, // 263: rpcpb.SliverRPC.StartDNSListener:output_type -> clientpb.ListenerJob
-	173, // 264: rpcpb.SliverRPC.StartHTTPSListener:output_type -> clientpb.ListenerJob
-	173, // 265: rpcpb.SliverRPC.StartHTTPListener:output_type -> clientpb.ListenerJob
-	174, // 266: rpcpb.SliverRPC.GetBeacons:output_type -> clientpb.Beacons
-	27,  // 267: rpcpb.SliverRPC.GetBeacon:output_type -> clientpb.Beacon
-	0,   // 268: rpcpb.SliverRPC.RmBeacon:output_type -> commonpb.Empty
-	175, // 269: rpcpb.SliverRPC.GetBeaconTasks:output_type -> clientpb.BeaconTasks
-	28,  // 270: rpcpb.SliverRPC.GetBeaconTaskContent:output_type -> clientpb.BeaconTask
-	28,  // 271: rpcpb.SliverRPC.CancelBeaconTask:output_type -> clientpb.BeaconTask
-	0,   // 272: rpcpb.SliverRPC.UpdateBeaconIntegrityInformation:output_type -> commonpb.Empty
-	176, // 273: rpcpb.SliverRPC.GetJobs:output_type -> clientpb.Jobs
-	177, // 274: rpcpb.SliverRPC.KillJob:output_type -> clientpb.KillJob
-	0,   // 275: rpcpb.SliverRPC.RestartJobs:output_type -> commonpb.Empty
-	178, // 276: rpcpb.SliverRPC.StartTCPStagerListener:output_type -> clientpb.StagerListener
-	33,  // 277: rpcpb.SliverRPC.LootAdd:output_type -> clientpb.Loot
-	0,   // 278: rpcpb.SliverRPC.LootRm:output_type -> commonpb.Empty
-	33,  // 279: rpcpb.SliverRPC.LootUpdate:output_type -> clientpb.Loot
-	33,  // 280: rpcpb.SliverRPC.LootContent:output_type -> clientpb.Loot
-	179, // 281: rpcpb.SliverRPC.LootAll:output_type -> clientpb.AllLoot
-	34,  // 282: rpcpb.SliverRPC.Creds:output_type -> clientpb.Credentials
-	0,   // 283: rpcpb.SliverRPC.CredsAdd:output_type -> commonpb.Empty
-	0,   // 284: rpcpb.SliverRPC.CredsRm:output_type -> commonpb.Empty
-	0,   // 285: rpcpb.SliverRPC.CredsUpdate:output_type -> commonpb.Empty
-	35,  // 286: rpcpb.SliverRPC.GetCredByID:output_type -> clientpb.Credential
-	34,  // 287: rpcpb.SliverRPC.GetCredsByHashType:output_type -> clientpb.Credentials
-	34,  // 288: rpcpb.SliverRPC.GetPlaintextCredsByHashType:output_type -> clientpb.Credentials
-	35,  // 289: rpcpb.SliverRPC.CredsSniffHashType:output_type -> clientpb.Credential
-	180, // 290: rpcpb.SliverRPC.Hosts:output_type -> clientpb.AllHosts
-	36,  // 291: rpcpb.SliverRPC.Host:output_type -> clientpb.Host
-	0,   // 292: rpcpb.SliverRPC.HostRm:output_type -> commonpb.Empty
-	0,   // 293: rpcpb.SliverRPC.HostIOCRm:output_type -> commonpb.Empty
-	181, // 294: rpcpb.SliverRPC.Generate:output_type -> clientpb.Generate
-	0,   // 295: rpcpb.SliverRPC.GenerateSpoofMetadata:output_type -> commonpb.Empty
-	182, // 296: rpcpb.SliverRPC.GenerateExternal:output_type -> clientpb.ExternalImplantConfig
-	0,   // 297: rpcpb.SliverRPC.GenerateExternalSaveBuild:output_type -> commonpb.Empty
-	182, // 298: rpcpb.SliverRPC.GenerateExternalGetBuildConfig:output_type -> clientpb.ExternalImplantConfig
-	181, // 299: rpcpb.SliverRPC.GenerateStage:output_type -> clientpb.Generate
-	0,   // 300: rpcpb.SliverRPC.StageImplantBuild:output_type -> commonpb.Empty
-	183, // 301: rpcpb.SliverRPC.GetHTTPC2Profiles:output_type -> clientpb.HTTPC2Configs
-	184, // 302: rpcpb.SliverRPC.GetHTTPC2ProfileByName:output_type -> clientpb.HTTPC2Config
-	0,   // 303: rpcpb.SliverRPC.SaveHTTPC2Profile:output_type -> commonpb.Empty
-	48,  // 304: rpcpb.SliverRPC.BuilderRegister:output_type -> clientpb.Event
-	0,   // 305: rpcpb.SliverRPC.BuilderTrigger:output_type -> commonpb.Empty
-	185, // 306: rpcpb.SliverRPC.Builders:output_type -> clientpb.Builders
-	186, // 307: rpcpb.SliverRPC.GetCertificateInfo:output_type -> clientpb.CertificateInfo
-	187, // 308: rpcpb.SliverRPC.GetCertificateAuthorityInfo:output_type -> clientpb.CertificateAuthorityInfo
-	188, // 309: rpcpb.SliverRPC.Crack:output_type -> clientpb.CrackResponse
-	189, // 310: rpcpb.SliverRPC.CrackJobs:output_type -> clientpb.CrackJobs
-	51,  // 311: rpcpb.SliverRPC.CrackJobByID:output_type -> clientpb.CrackJob
-	51,  // 312: rpcpb.SliverRPC.CrackJobCancel:output_type -> clientpb.CrackJob
-	51,  // 313: rpcpb.SliverRPC.CrackJobPause:output_type -> clientpb.CrackJob
-	51,  // 314: rpcpb.SliverRPC.CrackJobResume:output_type -> clientpb.CrackJob
-	0,   // 315: rpcpb.SliverRPC.CrackJobDelete:output_type -> commonpb.Empty
-	190, // 316: rpcpb.SliverRPC.CrackTop:output_type -> clientpb.CrackTopSnapshot
-	48,  // 317: rpcpb.SliverRPC.CrackstationRegister:output_type -> clientpb.Event
-	0,   // 318: rpcpb.SliverRPC.CrackstationTrigger:output_type -> commonpb.Empty
-	0,   // 319: rpcpb.SliverRPC.CrackstationBenchmark:output_type -> commonpb.Empty
-	191, // 320: rpcpb.SliverRPC.Crackstations:output_type -> clientpb.Crackstations
-	54,  // 321: rpcpb.SliverRPC.CrackTaskByID:output_type -> clientpb.CrackTask
-	0,   // 322: rpcpb.SliverRPC.CrackTaskUpdate:output_type -> commonpb.Empty
-	192, // 323: rpcpb.SliverRPC.CrackFilesList:output_type -> clientpb.CrackFiles
-	55,  // 324: rpcpb.SliverRPC.CrackFileCreate:output_type -> clientpb.CrackFile
-	0,   // 325: rpcpb.SliverRPC.CrackFileChunkUpload:output_type -> commonpb.Empty
-	56,  // 326: rpcpb.SliverRPC.CrackFileChunkDownload:output_type -> clientpb.CrackFileChunk
-	0,   // 327: rpcpb.SliverRPC.CrackFileComplete:output_type -> commonpb.Empty
-	0,   // 328: rpcpb.SliverRPC.CrackFileDelete:output_type -> commonpb.Empty
-	181, // 329: rpcpb.SliverRPC.Regenerate:output_type -> clientpb.Generate
-	193, // 330: rpcpb.SliverRPC.ImplantBuilds:output_type -> clientpb.ImplantBuilds
-	0,   // 331: rpcpb.SliverRPC.DeleteImplantBuild:output_type -> commonpb.Empty
-	194, // 332: rpcpb.SliverRPC.Canaries:output_type -> clientpb.Canaries
-	195, // 333: rpcpb.SliverRPC.GenerateWGClientConfig:output_type -> clientpb.WGClientConfig
-	196, // 334: rpcpb.SliverRPC.GenerateUniqueIP:output_type -> clientpb.UniqueWGIP
-	197, // 335: rpcpb.SliverRPC.ImplantProfiles:output_type -> clientpb.ImplantProfiles
-	0,   // 336: rpcpb.SliverRPC.DeleteImplantProfile:output_type -> commonpb.Empty
-	59,  // 337: rpcpb.SliverRPC.SaveImplantProfile:output_type -> clientpb.ImplantProfile
-	198, // 338: rpcpb.SliverRPC.ShellcodeRDI:output_type -> clientpb.ShellcodeRDI
-	199, // 339: rpcpb.SliverRPC.GetCompiler:output_type -> clientpb.Compiler
-	200, // 340: rpcpb.SliverRPC.ShellcodeEncoder:output_type -> clientpb.ShellcodeEncode
-	201, // 341: rpcpb.SliverRPC.ShellcodeEncoderMap:output_type -> clientpb.ShellcodeEncoderMap
-	202, // 342: rpcpb.SliverRPC.TrafficEncoderMap:output_type -> clientpb.TrafficEncoderMap
-	203, // 343: rpcpb.SliverRPC.TrafficEncoderAdd:output_type -> clientpb.TrafficEncoderTests
-	0,   // 344: rpcpb.SliverRPC.TrafficEncoderRm:output_type -> commonpb.Empty
-	204, // 345: rpcpb.SliverRPC.Websites:output_type -> clientpb.Websites
-	63,  // 346: rpcpb.SliverRPC.Website:output_type -> clientpb.Website
-	0,   // 347: rpcpb.SliverRPC.WebsiteRemove:output_type -> commonpb.Empty
-	63,  // 348: rpcpb.SliverRPC.WebsiteAddContent:output_type -> clientpb.Website
-	63,  // 349: rpcpb.SliverRPC.WebsiteUpdateContent:output_type -> clientpb.Website
-	63,  // 350: rpcpb.SliverRPC.WebsiteRemoveContent:output_type -> clientpb.Website
-	66,  // 351: rpcpb.SliverRPC.Ping:output_type -> sliverpb.Ping
-	205, // 352: rpcpb.SliverRPC.Ps:output_type -> sliverpb.Ps
-	206, // 353: rpcpb.SliverRPC.Terminate:output_type -> sliverpb.Terminate
-	207, // 354: rpcpb.SliverRPC.Ifconfig:output_type -> sliverpb.Ifconfig
-	208, // 355: rpcpb.SliverRPC.Netstat:output_type -> sliverpb.Netstat
-	209, // 356: rpcpb.SliverRPC.Ls:output_type -> sliverpb.Ls
-	210, // 357: rpcpb.SliverRPC.Cd:output_type -> sliverpb.Pwd
-	210, // 358: rpcpb.SliverRPC.Pwd:output_type -> sliverpb.Pwd
-	211, // 359: rpcpb.SliverRPC.Mv:output_type -> sliverpb.Mv
-	212, // 360: rpcpb.SliverRPC.Cp:output_type -> sliverpb.Cp
-	213, // 361: rpcpb.SliverRPC.Rm:output_type -> sliverpb.Rm
-	214, // 362: rpcpb.SliverRPC.Mkdir:output_type -> sliverpb.Mkdir
-	215, // 363: rpcpb.SliverRPC.Download:output_type -> sliverpb.Download
-	216, // 364: rpcpb.SliverRPC.Upload:output_type -> sliverpb.Upload
-	217, // 365: rpcpb.SliverRPC.Grep:output_type -> sliverpb.Grep
-	218, // 366: rpcpb.SliverRPC.Chmod:output_type -> sliverpb.Chmod
-	219, // 367: rpcpb.SliverRPC.Chown:output_type -> sliverpb.Chown
-	220, // 368: rpcpb.SliverRPC.Chtimes:output_type -> sliverpb.Chtimes
-	209, // 369: rpcpb.SliverRPC.MemfilesList:output_type -> sliverpb.Ls
-	221, // 370: rpcpb.SliverRPC.MemfilesAdd:output_type -> sliverpb.MemfilesAdd
-	222, // 371: rpcpb.SliverRPC.MemfilesRm:output_type -> sliverpb.MemfilesRm
-	223, // 372: rpcpb.SliverRPC.Mount:output_type -> sliverpb.Mount
-	224, // 373: rpcpb.SliverRPC.ProcessDump:output_type -> sliverpb.ProcessDump
-	225, // 374: rpcpb.SliverRPC.RunAs:output_type -> sliverpb.RunAs
-	226, // 375: rpcpb.SliverRPC.Impersonate:output_type -> sliverpb.Impersonate
-	227, // 376: rpcpb.SliverRPC.RevToSelf:output_type -> sliverpb.RevToSelf
-	228, // 377: rpcpb.SliverRPC.GetSystem:output_type -> sliverpb.GetSystem
-	229, // 378: rpcpb.SliverRPC.Task:output_type -> sliverpb.Task
-	229, // 379: rpcpb.SliverRPC.Msf:output_type -> sliverpb.Task
-	229, // 380: rpcpb.SliverRPC.MsfRemote:output_type -> sliverpb.Task
-	230, // 381: rpcpb.SliverRPC.ExecuteAssembly:output_type -> sliverpb.ExecuteAssembly
-	231, // 382: rpcpb.SliverRPC.Migrate:output_type -> sliverpb.Migrate
-	232, // 383: rpcpb.SliverRPC.Execute:output_type -> sliverpb.Execute
-	232, // 384: rpcpb.SliverRPC.ExecuteWindows:output_type -> sliverpb.Execute
-	233, // 385: rpcpb.SliverRPC.ExecuteChildren:output_type -> sliverpb.ExecuteChildren
-	234, // 386: rpcpb.SliverRPC.Sideload:output_type -> sliverpb.Sideload
-	235, // 387: rpcpb.SliverRPC.SpawnDll:output_type -> sliverpb.SpawnDll
-	236, // 388: rpcpb.SliverRPC.Screenshot:output_type -> sliverpb.Screenshot
-	237, // 389: rpcpb.SliverRPC.CurrentTokenOwner:output_type -> sliverpb.CurrentTokenOwner
-	238, // 390: rpcpb.SliverRPC.Services:output_type -> sliverpb.Services
-	239, // 391: rpcpb.SliverRPC.ServiceDetail:output_type -> sliverpb.ServiceDetail
-	240, // 392: rpcpb.SliverRPC.StartServiceByName:output_type -> sliverpb.ServiceInfo
-	241, // 393: rpcpb.SliverRPC.PivotStartListener:output_type -> sliverpb.PivotListener
-	0,   // 394: rpcpb.SliverRPC.PivotStopListener:output_type -> commonpb.Empty
-	242, // 395: rpcpb.SliverRPC.PivotSessionListeners:output_type -> sliverpb.PivotListeners
-	243, // 396: rpcpb.SliverRPC.PivotGraph:output_type -> clientpb.PivotGraph
-	240, // 397: rpcpb.SliverRPC.StartService:output_type -> sliverpb.ServiceInfo
-	240, // 398: rpcpb.SliverRPC.StopService:output_type -> sliverpb.ServiceInfo
-	240, // 399: rpcpb.SliverRPC.RemoveService:output_type -> sliverpb.ServiceInfo
-	244, // 400: rpcpb.SliverRPC.MakeToken:output_type -> sliverpb.MakeToken
-	245, // 401: rpcpb.SliverRPC.GetEnv:output_type -> sliverpb.EnvInfo
-	246, // 402: rpcpb.SliverRPC.SetEnv:output_type -> sliverpb.SetEnv
-	247, // 403: rpcpb.SliverRPC.UnsetEnv:output_type -> sliverpb.UnsetEnv
-	248, // 404: rpcpb.SliverRPC.Backdoor:output_type -> clientpb.Backdoor
-	249, // 405: rpcpb.SliverRPC.RegistryRead:output_type -> sliverpb.RegistryRead
-	250, // 406: rpcpb.SliverRPC.RegistryWrite:output_type -> sliverpb.RegistryWrite
-	251, // 407: rpcpb.SliverRPC.RegistryCreateKey:output_type -> sliverpb.RegistryCreateKey
-	252, // 408: rpcpb.SliverRPC.RegistryDeleteKey:output_type -> sliverpb.RegistryDeleteKey
-	253, // 409: rpcpb.SliverRPC.RegistryListSubKeys:output_type -> sliverpb.RegistrySubKeyList
-	254, // 410: rpcpb.SliverRPC.RegistryListValues:output_type -> sliverpb.RegistryValuesList
-	255, // 411: rpcpb.SliverRPC.RegistryReadHive:output_type -> sliverpb.RegistryReadHive
-	256, // 412: rpcpb.SliverRPC.RunSSHCommand:output_type -> sliverpb.SSHCommand
-	257, // 413: rpcpb.SliverRPC.HijackDLL:output_type -> clientpb.DllHijack
-	258, // 414: rpcpb.SliverRPC.GetPrivs:output_type -> sliverpb.GetPrivs
-	259, // 415: rpcpb.SliverRPC.StartRportFwdListener:output_type -> sliverpb.RportFwdListener
-	260, // 416: rpcpb.SliverRPC.GetRportFwdListeners:output_type -> sliverpb.RportFwdListeners
-	259, // 417: rpcpb.SliverRPC.StopRportFwdListener:output_type -> sliverpb.RportFwdListener
-	132, // 418: rpcpb.SliverRPC.OpenSession:output_type -> sliverpb.OpenSession
-	0,   // 419: rpcpb.SliverRPC.CloseSession:output_type -> commonpb.Empty
-	261, // 420: rpcpb.SliverRPC.RegisterExtension:output_type -> sliverpb.RegisterExtension
-	262, // 421: rpcpb.SliverRPC.CallExtension:output_type -> sliverpb.CallExtension
-	263, // 422: rpcpb.SliverRPC.ListExtensions:output_type -> sliverpb.ListExtensions
-	264, // 423: rpcpb.SliverRPC.RegisterWasmExtension:output_type -> sliverpb.RegisterWasmExtension
-	265, // 424: rpcpb.SliverRPC.ListWasmExtensions:output_type -> sliverpb.ListWasmExtensions
-	266, // 425: rpcpb.SliverRPC.ExecWasmExtension:output_type -> sliverpb.ExecWasmExtension
-	267, // 426: rpcpb.SliverRPC.WGStartPortForward:output_type -> sliverpb.WGPortForward
-	267, // 427: rpcpb.SliverRPC.WGStopPortForward:output_type -> sliverpb.WGPortForward
-	268, // 428: rpcpb.SliverRPC.WGStartSocks:output_type -> sliverpb.WGSocks
-	268, // 429: rpcpb.SliverRPC.WGStopSocks:output_type -> sliverpb.WGSocks
-	269, // 430: rpcpb.SliverRPC.WGListForwarders:output_type -> sliverpb.WGTCPForwarders
-	270, // 431: rpcpb.SliverRPC.WGListSocksServers:output_type -> sliverpb.WGSocksServers
-	271, // 432: rpcpb.SliverRPC.Shell:output_type -> sliverpb.Shell
-	0,   // 433: rpcpb.SliverRPC.ShellResize:output_type -> commonpb.Empty
-	272, // 434: rpcpb.SliverRPC.Portfwd:output_type -> sliverpb.Portfwd
-	149, // 435: rpcpb.SliverRPC.CreateSocks:output_type -> sliverpb.Socks
-	0,   // 436: rpcpb.SliverRPC.CloseSocks:output_type -> commonpb.Empty
-	150, // 437: rpcpb.SliverRPC.SocksProxy:output_type -> sliverpb.SocksData
-	151, // 438: rpcpb.SliverRPC.CreateTunnel:output_type -> sliverpb.Tunnel
-	0,   // 439: rpcpb.SliverRPC.CloseTunnel:output_type -> commonpb.Empty
-	152, // 440: rpcpb.SliverRPC.TunnelData:output_type -> sliverpb.TunnelData
-	48,  // 441: rpcpb.SliverRPC.Events:output_type -> clientpb.Event
-	273, // 442: rpcpb.SliverRPC.CrackstationBenchmarks:output_type -> clientpb.CrackBenchmarkSnapshots
-	0,   // 443: rpcpb.SliverRPC.ReportHostMetrics:output_type -> commonpb.Empty
-	274, // 444: rpcpb.SliverRPC.GetHostMetrics:output_type -> clientpb.HostMetricsUpdate
-	274, // 445: rpcpb.SliverRPC.WatchHostMetrics:output_type -> clientpb.HostMetricsUpdate
-	223, // [223:446] is the sub-list for method output_type
-	0,   // [0:223] is the sub-list for method input_type
+	0,   // 22: rpcpb.SliverRPC.ChatOpen:input_type -> commonpb.Empty
+	16,  // 23: rpcpb.SliverRPC.Kill:input_type -> sliverpb.KillReq
+	17,  // 24: rpcpb.SliverRPC.Reconfigure:input_type -> sliverpb.ReconfigureReq
+	18,  // 25: rpcpb.SliverRPC.Rename:input_type -> clientpb.RenameReq
+	0,   // 26: rpcpb.SliverRPC.GetSessions:input_type -> commonpb.Empty
+	0,   // 27: rpcpb.SliverRPC.MonitorStart:input_type -> commonpb.Empty
+	0,   // 28: rpcpb.SliverRPC.MonitorStop:input_type -> commonpb.Empty
+	0,   // 29: rpcpb.SliverRPC.MonitorListConfig:input_type -> commonpb.Empty
+	19,  // 30: rpcpb.SliverRPC.MonitorAddConfig:input_type -> clientpb.MonitoringProvider
+	19,  // 31: rpcpb.SliverRPC.MonitorDelConfig:input_type -> clientpb.MonitoringProvider
+	0,   // 32: rpcpb.SliverRPC.GetAIProviders:input_type -> commonpb.Empty
+	0,   // 33: rpcpb.SliverRPC.GetAIConversations:input_type -> commonpb.Empty
+	20,  // 34: rpcpb.SliverRPC.GetAIConversation:input_type -> clientpb.AIConversationReq
+	21,  // 35: rpcpb.SliverRPC.SaveAIConversation:input_type -> clientpb.AIConversation
+	20,  // 36: rpcpb.SliverRPC.DeleteAIConversation:input_type -> clientpb.AIConversationReq
+	20,  // 37: rpcpb.SliverRPC.GetAIConversationMessages:input_type -> clientpb.AIConversationReq
+	22,  // 38: rpcpb.SliverRPC.SaveAIConversationMessage:input_type -> clientpb.AIConversationMessage
+	23,  // 39: rpcpb.SliverRPC.StartMTLSListener:input_type -> clientpb.MTLSListenerReq
+	24,  // 40: rpcpb.SliverRPC.StartWGListener:input_type -> clientpb.WGListenerReq
+	25,  // 41: rpcpb.SliverRPC.StartDNSListener:input_type -> clientpb.DNSListenerReq
+	26,  // 42: rpcpb.SliverRPC.StartHTTPSListener:input_type -> clientpb.HTTPListenerReq
+	26,  // 43: rpcpb.SliverRPC.StartHTTPListener:input_type -> clientpb.HTTPListenerReq
+	0,   // 44: rpcpb.SliverRPC.GetBeacons:input_type -> commonpb.Empty
+	27,  // 45: rpcpb.SliverRPC.GetBeacon:input_type -> clientpb.Beacon
+	27,  // 46: rpcpb.SliverRPC.RmBeacon:input_type -> clientpb.Beacon
+	27,  // 47: rpcpb.SliverRPC.GetBeaconTasks:input_type -> clientpb.Beacon
+	28,  // 48: rpcpb.SliverRPC.GetBeaconTaskContent:input_type -> clientpb.BeaconTask
+	28,  // 49: rpcpb.SliverRPC.CancelBeaconTask:input_type -> clientpb.BeaconTask
+	29,  // 50: rpcpb.SliverRPC.UpdateBeaconIntegrityInformation:input_type -> clientpb.BeaconIntegrity
+	0,   // 51: rpcpb.SliverRPC.GetJobs:input_type -> commonpb.Empty
+	30,  // 52: rpcpb.SliverRPC.KillJob:input_type -> clientpb.KillJobReq
+	31,  // 53: rpcpb.SliverRPC.RestartJobs:input_type -> clientpb.RestartJobReq
+	32,  // 54: rpcpb.SliverRPC.StartTCPStagerListener:input_type -> clientpb.StagerListenerReq
+	33,  // 55: rpcpb.SliverRPC.LootAdd:input_type -> clientpb.Loot
+	33,  // 56: rpcpb.SliverRPC.LootRm:input_type -> clientpb.Loot
+	33,  // 57: rpcpb.SliverRPC.LootUpdate:input_type -> clientpb.Loot
+	33,  // 58: rpcpb.SliverRPC.LootContent:input_type -> clientpb.Loot
+	0,   // 59: rpcpb.SliverRPC.LootAll:input_type -> commonpb.Empty
+	0,   // 60: rpcpb.SliverRPC.Creds:input_type -> commonpb.Empty
+	34,  // 61: rpcpb.SliverRPC.CredsAdd:input_type -> clientpb.Credentials
+	34,  // 62: rpcpb.SliverRPC.CredsRm:input_type -> clientpb.Credentials
+	34,  // 63: rpcpb.SliverRPC.CredsUpdate:input_type -> clientpb.Credentials
+	35,  // 64: rpcpb.SliverRPC.GetCredByID:input_type -> clientpb.Credential
+	35,  // 65: rpcpb.SliverRPC.GetCredsByHashType:input_type -> clientpb.Credential
+	35,  // 66: rpcpb.SliverRPC.GetPlaintextCredsByHashType:input_type -> clientpb.Credential
+	35,  // 67: rpcpb.SliverRPC.CredsSniffHashType:input_type -> clientpb.Credential
+	0,   // 68: rpcpb.SliverRPC.Hosts:input_type -> commonpb.Empty
+	36,  // 69: rpcpb.SliverRPC.Host:input_type -> clientpb.Host
+	36,  // 70: rpcpb.SliverRPC.HostRm:input_type -> clientpb.Host
+	37,  // 71: rpcpb.SliverRPC.HostIOCRm:input_type -> clientpb.IOC
+	38,  // 72: rpcpb.SliverRPC.Generate:input_type -> clientpb.GenerateReq
+	39,  // 73: rpcpb.SliverRPC.GenerateSpoofMetadata:input_type -> clientpb.GenerateSpoofMetadataReq
+	40,  // 74: rpcpb.SliverRPC.GenerateExternal:input_type -> clientpb.ExternalGenerateReq
+	41,  // 75: rpcpb.SliverRPC.GenerateExternalSaveBuild:input_type -> clientpb.ExternalImplantBinary
+	42,  // 76: rpcpb.SliverRPC.GenerateExternalGetBuildConfig:input_type -> clientpb.ImplantBuild
+	43,  // 77: rpcpb.SliverRPC.GenerateStage:input_type -> clientpb.GenerateStageReq
+	44,  // 78: rpcpb.SliverRPC.StageImplantBuild:input_type -> clientpb.ImplantStageReq
+	0,   // 79: rpcpb.SliverRPC.GetHTTPC2Profiles:input_type -> commonpb.Empty
+	45,  // 80: rpcpb.SliverRPC.GetHTTPC2ProfileByName:input_type -> clientpb.C2ProfileReq
+	46,  // 81: rpcpb.SliverRPC.SaveHTTPC2Profile:input_type -> clientpb.HTTPC2ConfigReq
+	47,  // 82: rpcpb.SliverRPC.BuilderRegister:input_type -> clientpb.Builder
+	48,  // 83: rpcpb.SliverRPC.BuilderTrigger:input_type -> clientpb.Event
+	0,   // 84: rpcpb.SliverRPC.Builders:input_type -> commonpb.Empty
+	49,  // 85: rpcpb.SliverRPC.GetCertificateInfo:input_type -> clientpb.CertificatesReq
+	0,   // 86: rpcpb.SliverRPC.GetCertificateAuthorityInfo:input_type -> commonpb.Empty
+	50,  // 87: rpcpb.SliverRPC.Crack:input_type -> clientpb.CrackCommand
+	0,   // 88: rpcpb.SliverRPC.CrackJobs:input_type -> commonpb.Empty
+	51,  // 89: rpcpb.SliverRPC.CrackJobByID:input_type -> clientpb.CrackJob
+	51,  // 90: rpcpb.SliverRPC.CrackJobCancel:input_type -> clientpb.CrackJob
+	51,  // 91: rpcpb.SliverRPC.CrackJobPause:input_type -> clientpb.CrackJob
+	51,  // 92: rpcpb.SliverRPC.CrackJobResume:input_type -> clientpb.CrackJob
+	51,  // 93: rpcpb.SliverRPC.CrackJobDelete:input_type -> clientpb.CrackJob
+	0,   // 94: rpcpb.SliverRPC.CrackTop:input_type -> commonpb.Empty
+	52,  // 95: rpcpb.SliverRPC.CrackstationRegister:input_type -> clientpb.Crackstation
+	48,  // 96: rpcpb.SliverRPC.CrackstationTrigger:input_type -> clientpb.Event
+	53,  // 97: rpcpb.SliverRPC.CrackstationBenchmark:input_type -> clientpb.CrackBenchmark
+	0,   // 98: rpcpb.SliverRPC.Crackstations:input_type -> commonpb.Empty
+	54,  // 99: rpcpb.SliverRPC.CrackTaskByID:input_type -> clientpb.CrackTask
+	54,  // 100: rpcpb.SliverRPC.CrackTaskUpdate:input_type -> clientpb.CrackTask
+	55,  // 101: rpcpb.SliverRPC.CrackFilesList:input_type -> clientpb.CrackFile
+	55,  // 102: rpcpb.SliverRPC.CrackFileCreate:input_type -> clientpb.CrackFile
+	56,  // 103: rpcpb.SliverRPC.CrackFileChunkUpload:input_type -> clientpb.CrackFileChunk
+	56,  // 104: rpcpb.SliverRPC.CrackFileChunkDownload:input_type -> clientpb.CrackFileChunk
+	55,  // 105: rpcpb.SliverRPC.CrackFileComplete:input_type -> clientpb.CrackFile
+	55,  // 106: rpcpb.SliverRPC.CrackFileDelete:input_type -> clientpb.CrackFile
+	57,  // 107: rpcpb.SliverRPC.Regenerate:input_type -> clientpb.RegenerateReq
+	0,   // 108: rpcpb.SliverRPC.ImplantBuilds:input_type -> commonpb.Empty
+	58,  // 109: rpcpb.SliverRPC.DeleteImplantBuild:input_type -> clientpb.DeleteReq
+	0,   // 110: rpcpb.SliverRPC.Canaries:input_type -> commonpb.Empty
+	0,   // 111: rpcpb.SliverRPC.GenerateWGClientConfig:input_type -> commonpb.Empty
+	0,   // 112: rpcpb.SliverRPC.GenerateUniqueIP:input_type -> commonpb.Empty
+	0,   // 113: rpcpb.SliverRPC.ImplantProfiles:input_type -> commonpb.Empty
+	58,  // 114: rpcpb.SliverRPC.DeleteImplantProfile:input_type -> clientpb.DeleteReq
+	59,  // 115: rpcpb.SliverRPC.SaveImplantProfile:input_type -> clientpb.ImplantProfile
+	60,  // 116: rpcpb.SliverRPC.ShellcodeRDI:input_type -> clientpb.ShellcodeRDIReq
+	0,   // 117: rpcpb.SliverRPC.GetCompiler:input_type -> commonpb.Empty
+	61,  // 118: rpcpb.SliverRPC.ShellcodeEncoder:input_type -> clientpb.ShellcodeEncodeReq
+	0,   // 119: rpcpb.SliverRPC.ShellcodeEncoderMap:input_type -> commonpb.Empty
+	0,   // 120: rpcpb.SliverRPC.TrafficEncoderMap:input_type -> commonpb.Empty
+	62,  // 121: rpcpb.SliverRPC.TrafficEncoderAdd:input_type -> clientpb.TrafficEncoder
+	62,  // 122: rpcpb.SliverRPC.TrafficEncoderRm:input_type -> clientpb.TrafficEncoder
+	0,   // 123: rpcpb.SliverRPC.Websites:input_type -> commonpb.Empty
+	63,  // 124: rpcpb.SliverRPC.Website:input_type -> clientpb.Website
+	63,  // 125: rpcpb.SliverRPC.WebsiteRemove:input_type -> clientpb.Website
+	64,  // 126: rpcpb.SliverRPC.WebsiteAddContent:input_type -> clientpb.WebsiteAddContent
+	64,  // 127: rpcpb.SliverRPC.WebsiteUpdateContent:input_type -> clientpb.WebsiteAddContent
+	65,  // 128: rpcpb.SliverRPC.WebsiteRemoveContent:input_type -> clientpb.WebsiteRemoveContent
+	66,  // 129: rpcpb.SliverRPC.Ping:input_type -> sliverpb.Ping
+	67,  // 130: rpcpb.SliverRPC.Ps:input_type -> sliverpb.PsReq
+	68,  // 131: rpcpb.SliverRPC.Terminate:input_type -> sliverpb.TerminateReq
+	69,  // 132: rpcpb.SliverRPC.Ifconfig:input_type -> sliverpb.IfconfigReq
+	70,  // 133: rpcpb.SliverRPC.Netstat:input_type -> sliverpb.NetstatReq
+	71,  // 134: rpcpb.SliverRPC.Ls:input_type -> sliverpb.LsReq
+	72,  // 135: rpcpb.SliverRPC.Cd:input_type -> sliverpb.CdReq
+	73,  // 136: rpcpb.SliverRPC.Pwd:input_type -> sliverpb.PwdReq
+	74,  // 137: rpcpb.SliverRPC.Mv:input_type -> sliverpb.MvReq
+	75,  // 138: rpcpb.SliverRPC.Cp:input_type -> sliverpb.CpReq
+	76,  // 139: rpcpb.SliverRPC.Rm:input_type -> sliverpb.RmReq
+	77,  // 140: rpcpb.SliverRPC.Mkdir:input_type -> sliverpb.MkdirReq
+	78,  // 141: rpcpb.SliverRPC.Download:input_type -> sliverpb.DownloadReq
+	79,  // 142: rpcpb.SliverRPC.Upload:input_type -> sliverpb.UploadReq
+	80,  // 143: rpcpb.SliverRPC.Grep:input_type -> sliverpb.GrepReq
+	81,  // 144: rpcpb.SliverRPC.Chmod:input_type -> sliverpb.ChmodReq
+	82,  // 145: rpcpb.SliverRPC.Chown:input_type -> sliverpb.ChownReq
+	83,  // 146: rpcpb.SliverRPC.Chtimes:input_type -> sliverpb.ChtimesReq
+	84,  // 147: rpcpb.SliverRPC.MemfilesList:input_type -> sliverpb.MemfilesListReq
+	85,  // 148: rpcpb.SliverRPC.MemfilesAdd:input_type -> sliverpb.MemfilesAddReq
+	86,  // 149: rpcpb.SliverRPC.MemfilesRm:input_type -> sliverpb.MemfilesRmReq
+	87,  // 150: rpcpb.SliverRPC.Mount:input_type -> sliverpb.MountReq
+	88,  // 151: rpcpb.SliverRPC.ProcessDump:input_type -> sliverpb.ProcessDumpReq
+	89,  // 152: rpcpb.SliverRPC.RunAs:input_type -> sliverpb.RunAsReq
+	90,  // 153: rpcpb.SliverRPC.Impersonate:input_type -> sliverpb.ImpersonateReq
+	91,  // 154: rpcpb.SliverRPC.RevToSelf:input_type -> sliverpb.RevToSelfReq
+	92,  // 155: rpcpb.SliverRPC.GetSystem:input_type -> clientpb.GetSystemReq
+	93,  // 156: rpcpb.SliverRPC.Task:input_type -> sliverpb.TaskReq
+	94,  // 157: rpcpb.SliverRPC.Msf:input_type -> clientpb.MSFReq
+	95,  // 158: rpcpb.SliverRPC.MsfRemote:input_type -> clientpb.MSFRemoteReq
+	96,  // 159: rpcpb.SliverRPC.ExecuteAssembly:input_type -> sliverpb.ExecuteAssemblyReq
+	97,  // 160: rpcpb.SliverRPC.Migrate:input_type -> clientpb.MigrateReq
+	98,  // 161: rpcpb.SliverRPC.Execute:input_type -> sliverpb.ExecuteReq
+	99,  // 162: rpcpb.SliverRPC.ExecuteWindows:input_type -> sliverpb.ExecuteWindowsReq
+	100, // 163: rpcpb.SliverRPC.ExecuteChildren:input_type -> sliverpb.ExecuteChildrenReq
+	101, // 164: rpcpb.SliverRPC.Sideload:input_type -> sliverpb.SideloadReq
+	102, // 165: rpcpb.SliverRPC.SpawnDll:input_type -> sliverpb.InvokeSpawnDllReq
+	103, // 166: rpcpb.SliverRPC.Screenshot:input_type -> sliverpb.ScreenshotReq
+	104, // 167: rpcpb.SliverRPC.CurrentTokenOwner:input_type -> sliverpb.CurrentTokenOwnerReq
+	105, // 168: rpcpb.SliverRPC.Services:input_type -> sliverpb.ServicesReq
+	106, // 169: rpcpb.SliverRPC.ServiceDetail:input_type -> sliverpb.ServiceDetailReq
+	107, // 170: rpcpb.SliverRPC.StartServiceByName:input_type -> sliverpb.StartServiceByNameReq
+	108, // 171: rpcpb.SliverRPC.PivotStartListener:input_type -> sliverpb.PivotStartListenerReq
+	109, // 172: rpcpb.SliverRPC.PivotStopListener:input_type -> sliverpb.PivotStopListenerReq
+	110, // 173: rpcpb.SliverRPC.PivotSessionListeners:input_type -> sliverpb.PivotListenersReq
+	0,   // 174: rpcpb.SliverRPC.PivotGraph:input_type -> commonpb.Empty
+	111, // 175: rpcpb.SliverRPC.StartService:input_type -> sliverpb.StartServiceReq
+	112, // 176: rpcpb.SliverRPC.StopService:input_type -> sliverpb.StopServiceReq
+	113, // 177: rpcpb.SliverRPC.RemoveService:input_type -> sliverpb.RemoveServiceReq
+	114, // 178: rpcpb.SliverRPC.MakeToken:input_type -> sliverpb.MakeTokenReq
+	115, // 179: rpcpb.SliverRPC.GetEnv:input_type -> sliverpb.EnvReq
+	116, // 180: rpcpb.SliverRPC.SetEnv:input_type -> sliverpb.SetEnvReq
+	117, // 181: rpcpb.SliverRPC.UnsetEnv:input_type -> sliverpb.UnsetEnvReq
+	118, // 182: rpcpb.SliverRPC.Backdoor:input_type -> clientpb.BackdoorReq
+	119, // 183: rpcpb.SliverRPC.RegistryRead:input_type -> sliverpb.RegistryReadReq
+	120, // 184: rpcpb.SliverRPC.RegistryWrite:input_type -> sliverpb.RegistryWriteReq
+	121, // 185: rpcpb.SliverRPC.RegistryCreateKey:input_type -> sliverpb.RegistryCreateKeyReq
+	122, // 186: rpcpb.SliverRPC.RegistryDeleteKey:input_type -> sliverpb.RegistryDeleteKeyReq
+	123, // 187: rpcpb.SliverRPC.RegistryListSubKeys:input_type -> sliverpb.RegistrySubKeyListReq
+	124, // 188: rpcpb.SliverRPC.RegistryListValues:input_type -> sliverpb.RegistryListValuesReq
+	125, // 189: rpcpb.SliverRPC.RegistryReadHive:input_type -> sliverpb.RegistryReadHiveReq
+	126, // 190: rpcpb.SliverRPC.RunSSHCommand:input_type -> sliverpb.SSHCommandReq
+	127, // 191: rpcpb.SliverRPC.HijackDLL:input_type -> clientpb.DllHijackReq
+	128, // 192: rpcpb.SliverRPC.GetPrivs:input_type -> sliverpb.GetPrivsReq
+	129, // 193: rpcpb.SliverRPC.StartRportFwdListener:input_type -> sliverpb.RportFwdStartListenerReq
+	130, // 194: rpcpb.SliverRPC.GetRportFwdListeners:input_type -> sliverpb.RportFwdListenersReq
+	131, // 195: rpcpb.SliverRPC.StopRportFwdListener:input_type -> sliverpb.RportFwdStopListenerReq
+	132, // 196: rpcpb.SliverRPC.OpenSession:input_type -> sliverpb.OpenSession
+	133, // 197: rpcpb.SliverRPC.CloseSession:input_type -> sliverpb.CloseSession
+	134, // 198: rpcpb.SliverRPC.RegisterExtension:input_type -> sliverpb.RegisterExtensionReq
+	135, // 199: rpcpb.SliverRPC.CallExtension:input_type -> sliverpb.CallExtensionReq
+	136, // 200: rpcpb.SliverRPC.ListExtensions:input_type -> sliverpb.ListExtensionsReq
+	137, // 201: rpcpb.SliverRPC.RegisterWasmExtension:input_type -> sliverpb.RegisterWasmExtensionReq
+	138, // 202: rpcpb.SliverRPC.ListWasmExtensions:input_type -> sliverpb.ListWasmExtensionsReq
+	139, // 203: rpcpb.SliverRPC.ExecWasmExtension:input_type -> sliverpb.ExecWasmExtensionReq
+	140, // 204: rpcpb.SliverRPC.WGStartPortForward:input_type -> sliverpb.WGPortForwardStartReq
+	141, // 205: rpcpb.SliverRPC.WGStopPortForward:input_type -> sliverpb.WGPortForwardStopReq
+	142, // 206: rpcpb.SliverRPC.WGStartSocks:input_type -> sliverpb.WGSocksStartReq
+	143, // 207: rpcpb.SliverRPC.WGStopSocks:input_type -> sliverpb.WGSocksStopReq
+	144, // 208: rpcpb.SliverRPC.WGListForwarders:input_type -> sliverpb.WGTCPForwardersReq
+	145, // 209: rpcpb.SliverRPC.WGListSocksServers:input_type -> sliverpb.WGSocksServersReq
+	146, // 210: rpcpb.SliverRPC.Shell:input_type -> sliverpb.ShellReq
+	147, // 211: rpcpb.SliverRPC.ShellResize:input_type -> sliverpb.ShellResizeReq
+	148, // 212: rpcpb.SliverRPC.Portfwd:input_type -> sliverpb.PortfwdReq
+	149, // 213: rpcpb.SliverRPC.CreateSocks:input_type -> sliverpb.Socks
+	149, // 214: rpcpb.SliverRPC.CloseSocks:input_type -> sliverpb.Socks
+	150, // 215: rpcpb.SliverRPC.SocksProxy:input_type -> sliverpb.SocksData
+	151, // 216: rpcpb.SliverRPC.CreateTunnel:input_type -> sliverpb.Tunnel
+	151, // 217: rpcpb.SliverRPC.CloseTunnel:input_type -> sliverpb.Tunnel
+	152, // 218: rpcpb.SliverRPC.TunnelData:input_type -> sliverpb.TunnelData
+	0,   // 219: rpcpb.SliverRPC.Events:input_type -> commonpb.Empty
+	0,   // 220: rpcpb.SliverRPC.CrackstationBenchmarks:input_type -> commonpb.Empty
+	153, // 221: rpcpb.SliverRPC.ReportHostMetrics:input_type -> clientpb.HostMetricsReading
+	154, // 222: rpcpb.SliverRPC.GetHostMetrics:input_type -> clientpb.HostMetricsQuery
+	154, // 223: rpcpb.SliverRPC.WatchHostMetrics:input_type -> clientpb.HostMetricsQuery
+	155, // 224: rpcpb.SliverRPC.GetVersion:output_type -> clientpb.Version
+	0,   // 225: rpcpb.SliverRPC.ClientLog:output_type -> commonpb.Empty
+	156, // 226: rpcpb.SliverRPC.GetOperators:output_type -> clientpb.Operators
+	157, // 227: rpcpb.SliverRPC.ChatCreateChannel:output_type -> clientpb.ChatChannel
+	158, // 228: rpcpb.SliverRPC.ChatListChannels:output_type -> clientpb.ChatChannels
+	157, // 229: rpcpb.SliverRPC.ChatGetChannel:output_type -> clientpb.ChatChannel
+	157, // 230: rpcpb.SliverRPC.ChatUpdateChannel:output_type -> clientpb.ChatChannel
+	157, // 231: rpcpb.SliverRPC.ChatJoinChannel:output_type -> clientpb.ChatChannel
+	0,   // 232: rpcpb.SliverRPC.ChatPartChannel:output_type -> commonpb.Empty
+	0,   // 233: rpcpb.SliverRPC.ChatSetMemberRole:output_type -> commonpb.Empty
+	0,   // 234: rpcpb.SliverRPC.ChatInvite:output_type -> commonpb.Empty
+	0,   // 235: rpcpb.SliverRPC.ChatKick:output_type -> commonpb.Empty
+	0,   // 236: rpcpb.SliverRPC.ChatBan:output_type -> commonpb.Empty
+	0,   // 237: rpcpb.SliverRPC.ChatUnban:output_type -> commonpb.Empty
+	159, // 238: rpcpb.SliverRPC.ChatListBans:output_type -> clientpb.ChatBans
+	160, // 239: rpcpb.SliverRPC.ChatSendMessage:output_type -> clientpb.ChatEvent
+	161, // 240: rpcpb.SliverRPC.ChatGetHistory:output_type -> clientpb.ChatHistory
+	162, // 241: rpcpb.SliverRPC.ChatListDMs:output_type -> clientpb.ChatDMs
+	163, // 242: rpcpb.SliverRPC.ChatSetAway:output_type -> clientpb.ChatPresence
+	163, // 243: rpcpb.SliverRPC.ChatGetPresence:output_type -> clientpb.ChatPresence
+	164, // 244: rpcpb.SliverRPC.ChatMarkRead:output_type -> clientpb.ChatReadState
+	165, // 245: rpcpb.SliverRPC.ChatSearch:output_type -> clientpb.ChatSearchResults
+	166, // 246: rpcpb.SliverRPC.ChatOpen:output_type -> clientpb.ChatOpenState
+	0,   // 247: rpcpb.SliverRPC.Kill:output_type -> commonpb.Empty
+	167, // 248: rpcpb.SliverRPC.Reconfigure:output_type -> sliverpb.Reconfigure
+	0,   // 249: rpcpb.SliverRPC.Rename:output_type -> commonpb.Empty
+	168, // 250: rpcpb.SliverRPC.GetSessions:output_type -> clientpb.Sessions
+	169, // 251: rpcpb.SliverRPC.MonitorStart:output_type -> commonpb.Response
+	0,   // 252: rpcpb.SliverRPC.MonitorStop:output_type -> commonpb.Empty
+	170, // 253: rpcpb.SliverRPC.MonitorListConfig:output_type -> clientpb.MonitoringProviders
+	169, // 254: rpcpb.SliverRPC.MonitorAddConfig:output_type -> commonpb.Response
+	169, // 255: rpcpb.SliverRPC.MonitorDelConfig:output_type -> commonpb.Response
+	171, // 256: rpcpb.SliverRPC.GetAIProviders:output_type -> clientpb.AIProviderConfigs
+	172, // 257: rpcpb.SliverRPC.GetAIConversations:output_type -> clientpb.AIConversations
+	21,  // 258: rpcpb.SliverRPC.GetAIConversation:output_type -> clientpb.AIConversation
+	21,  // 259: rpcpb.SliverRPC.SaveAIConversation:output_type -> clientpb.AIConversation
+	0,   // 260: rpcpb.SliverRPC.DeleteAIConversation:output_type -> commonpb.Empty
+	173, // 261: rpcpb.SliverRPC.GetAIConversationMessages:output_type -> clientpb.AIConversationMessages
+	22,  // 262: rpcpb.SliverRPC.SaveAIConversationMessage:output_type -> clientpb.AIConversationMessage
+	174, // 263: rpcpb.SliverRPC.StartMTLSListener:output_type -> clientpb.ListenerJob
+	174, // 264: rpcpb.SliverRPC.StartWGListener:output_type -> clientpb.ListenerJob
+	174, // 265: rpcpb.SliverRPC.StartDNSListener:output_type -> clientpb.ListenerJob
+	174, // 266: rpcpb.SliverRPC.StartHTTPSListener:output_type -> clientpb.ListenerJob
+	174, // 267: rpcpb.SliverRPC.StartHTTPListener:output_type -> clientpb.ListenerJob
+	175, // 268: rpcpb.SliverRPC.GetBeacons:output_type -> clientpb.Beacons
+	27,  // 269: rpcpb.SliverRPC.GetBeacon:output_type -> clientpb.Beacon
+	0,   // 270: rpcpb.SliverRPC.RmBeacon:output_type -> commonpb.Empty
+	176, // 271: rpcpb.SliverRPC.GetBeaconTasks:output_type -> clientpb.BeaconTasks
+	28,  // 272: rpcpb.SliverRPC.GetBeaconTaskContent:output_type -> clientpb.BeaconTask
+	28,  // 273: rpcpb.SliverRPC.CancelBeaconTask:output_type -> clientpb.BeaconTask
+	0,   // 274: rpcpb.SliverRPC.UpdateBeaconIntegrityInformation:output_type -> commonpb.Empty
+	177, // 275: rpcpb.SliverRPC.GetJobs:output_type -> clientpb.Jobs
+	178, // 276: rpcpb.SliverRPC.KillJob:output_type -> clientpb.KillJob
+	0,   // 277: rpcpb.SliverRPC.RestartJobs:output_type -> commonpb.Empty
+	179, // 278: rpcpb.SliverRPC.StartTCPStagerListener:output_type -> clientpb.StagerListener
+	33,  // 279: rpcpb.SliverRPC.LootAdd:output_type -> clientpb.Loot
+	0,   // 280: rpcpb.SliverRPC.LootRm:output_type -> commonpb.Empty
+	33,  // 281: rpcpb.SliverRPC.LootUpdate:output_type -> clientpb.Loot
+	33,  // 282: rpcpb.SliverRPC.LootContent:output_type -> clientpb.Loot
+	180, // 283: rpcpb.SliverRPC.LootAll:output_type -> clientpb.AllLoot
+	34,  // 284: rpcpb.SliverRPC.Creds:output_type -> clientpb.Credentials
+	0,   // 285: rpcpb.SliverRPC.CredsAdd:output_type -> commonpb.Empty
+	0,   // 286: rpcpb.SliverRPC.CredsRm:output_type -> commonpb.Empty
+	0,   // 287: rpcpb.SliverRPC.CredsUpdate:output_type -> commonpb.Empty
+	35,  // 288: rpcpb.SliverRPC.GetCredByID:output_type -> clientpb.Credential
+	34,  // 289: rpcpb.SliverRPC.GetCredsByHashType:output_type -> clientpb.Credentials
+	34,  // 290: rpcpb.SliverRPC.GetPlaintextCredsByHashType:output_type -> clientpb.Credentials
+	35,  // 291: rpcpb.SliverRPC.CredsSniffHashType:output_type -> clientpb.Credential
+	181, // 292: rpcpb.SliverRPC.Hosts:output_type -> clientpb.AllHosts
+	36,  // 293: rpcpb.SliverRPC.Host:output_type -> clientpb.Host
+	0,   // 294: rpcpb.SliverRPC.HostRm:output_type -> commonpb.Empty
+	0,   // 295: rpcpb.SliverRPC.HostIOCRm:output_type -> commonpb.Empty
+	182, // 296: rpcpb.SliverRPC.Generate:output_type -> clientpb.Generate
+	0,   // 297: rpcpb.SliverRPC.GenerateSpoofMetadata:output_type -> commonpb.Empty
+	183, // 298: rpcpb.SliverRPC.GenerateExternal:output_type -> clientpb.ExternalImplantConfig
+	0,   // 299: rpcpb.SliverRPC.GenerateExternalSaveBuild:output_type -> commonpb.Empty
+	183, // 300: rpcpb.SliverRPC.GenerateExternalGetBuildConfig:output_type -> clientpb.ExternalImplantConfig
+	182, // 301: rpcpb.SliverRPC.GenerateStage:output_type -> clientpb.Generate
+	0,   // 302: rpcpb.SliverRPC.StageImplantBuild:output_type -> commonpb.Empty
+	184, // 303: rpcpb.SliverRPC.GetHTTPC2Profiles:output_type -> clientpb.HTTPC2Configs
+	185, // 304: rpcpb.SliverRPC.GetHTTPC2ProfileByName:output_type -> clientpb.HTTPC2Config
+	0,   // 305: rpcpb.SliverRPC.SaveHTTPC2Profile:output_type -> commonpb.Empty
+	48,  // 306: rpcpb.SliverRPC.BuilderRegister:output_type -> clientpb.Event
+	0,   // 307: rpcpb.SliverRPC.BuilderTrigger:output_type -> commonpb.Empty
+	186, // 308: rpcpb.SliverRPC.Builders:output_type -> clientpb.Builders
+	187, // 309: rpcpb.SliverRPC.GetCertificateInfo:output_type -> clientpb.CertificateInfo
+	188, // 310: rpcpb.SliverRPC.GetCertificateAuthorityInfo:output_type -> clientpb.CertificateAuthorityInfo
+	189, // 311: rpcpb.SliverRPC.Crack:output_type -> clientpb.CrackResponse
+	190, // 312: rpcpb.SliverRPC.CrackJobs:output_type -> clientpb.CrackJobs
+	51,  // 313: rpcpb.SliverRPC.CrackJobByID:output_type -> clientpb.CrackJob
+	51,  // 314: rpcpb.SliverRPC.CrackJobCancel:output_type -> clientpb.CrackJob
+	51,  // 315: rpcpb.SliverRPC.CrackJobPause:output_type -> clientpb.CrackJob
+	51,  // 316: rpcpb.SliverRPC.CrackJobResume:output_type -> clientpb.CrackJob
+	0,   // 317: rpcpb.SliverRPC.CrackJobDelete:output_type -> commonpb.Empty
+	191, // 318: rpcpb.SliverRPC.CrackTop:output_type -> clientpb.CrackTopSnapshot
+	48,  // 319: rpcpb.SliverRPC.CrackstationRegister:output_type -> clientpb.Event
+	0,   // 320: rpcpb.SliverRPC.CrackstationTrigger:output_type -> commonpb.Empty
+	0,   // 321: rpcpb.SliverRPC.CrackstationBenchmark:output_type -> commonpb.Empty
+	192, // 322: rpcpb.SliverRPC.Crackstations:output_type -> clientpb.Crackstations
+	54,  // 323: rpcpb.SliverRPC.CrackTaskByID:output_type -> clientpb.CrackTask
+	0,   // 324: rpcpb.SliverRPC.CrackTaskUpdate:output_type -> commonpb.Empty
+	193, // 325: rpcpb.SliverRPC.CrackFilesList:output_type -> clientpb.CrackFiles
+	55,  // 326: rpcpb.SliverRPC.CrackFileCreate:output_type -> clientpb.CrackFile
+	0,   // 327: rpcpb.SliverRPC.CrackFileChunkUpload:output_type -> commonpb.Empty
+	56,  // 328: rpcpb.SliverRPC.CrackFileChunkDownload:output_type -> clientpb.CrackFileChunk
+	0,   // 329: rpcpb.SliverRPC.CrackFileComplete:output_type -> commonpb.Empty
+	0,   // 330: rpcpb.SliverRPC.CrackFileDelete:output_type -> commonpb.Empty
+	182, // 331: rpcpb.SliverRPC.Regenerate:output_type -> clientpb.Generate
+	194, // 332: rpcpb.SliverRPC.ImplantBuilds:output_type -> clientpb.ImplantBuilds
+	0,   // 333: rpcpb.SliverRPC.DeleteImplantBuild:output_type -> commonpb.Empty
+	195, // 334: rpcpb.SliverRPC.Canaries:output_type -> clientpb.Canaries
+	196, // 335: rpcpb.SliverRPC.GenerateWGClientConfig:output_type -> clientpb.WGClientConfig
+	197, // 336: rpcpb.SliverRPC.GenerateUniqueIP:output_type -> clientpb.UniqueWGIP
+	198, // 337: rpcpb.SliverRPC.ImplantProfiles:output_type -> clientpb.ImplantProfiles
+	0,   // 338: rpcpb.SliverRPC.DeleteImplantProfile:output_type -> commonpb.Empty
+	59,  // 339: rpcpb.SliverRPC.SaveImplantProfile:output_type -> clientpb.ImplantProfile
+	199, // 340: rpcpb.SliverRPC.ShellcodeRDI:output_type -> clientpb.ShellcodeRDI
+	200, // 341: rpcpb.SliverRPC.GetCompiler:output_type -> clientpb.Compiler
+	201, // 342: rpcpb.SliverRPC.ShellcodeEncoder:output_type -> clientpb.ShellcodeEncode
+	202, // 343: rpcpb.SliverRPC.ShellcodeEncoderMap:output_type -> clientpb.ShellcodeEncoderMap
+	203, // 344: rpcpb.SliverRPC.TrafficEncoderMap:output_type -> clientpb.TrafficEncoderMap
+	204, // 345: rpcpb.SliverRPC.TrafficEncoderAdd:output_type -> clientpb.TrafficEncoderTests
+	0,   // 346: rpcpb.SliverRPC.TrafficEncoderRm:output_type -> commonpb.Empty
+	205, // 347: rpcpb.SliverRPC.Websites:output_type -> clientpb.Websites
+	63,  // 348: rpcpb.SliverRPC.Website:output_type -> clientpb.Website
+	0,   // 349: rpcpb.SliverRPC.WebsiteRemove:output_type -> commonpb.Empty
+	63,  // 350: rpcpb.SliverRPC.WebsiteAddContent:output_type -> clientpb.Website
+	63,  // 351: rpcpb.SliverRPC.WebsiteUpdateContent:output_type -> clientpb.Website
+	63,  // 352: rpcpb.SliverRPC.WebsiteRemoveContent:output_type -> clientpb.Website
+	66,  // 353: rpcpb.SliverRPC.Ping:output_type -> sliverpb.Ping
+	206, // 354: rpcpb.SliverRPC.Ps:output_type -> sliverpb.Ps
+	207, // 355: rpcpb.SliverRPC.Terminate:output_type -> sliverpb.Terminate
+	208, // 356: rpcpb.SliverRPC.Ifconfig:output_type -> sliverpb.Ifconfig
+	209, // 357: rpcpb.SliverRPC.Netstat:output_type -> sliverpb.Netstat
+	210, // 358: rpcpb.SliverRPC.Ls:output_type -> sliverpb.Ls
+	211, // 359: rpcpb.SliverRPC.Cd:output_type -> sliverpb.Pwd
+	211, // 360: rpcpb.SliverRPC.Pwd:output_type -> sliverpb.Pwd
+	212, // 361: rpcpb.SliverRPC.Mv:output_type -> sliverpb.Mv
+	213, // 362: rpcpb.SliverRPC.Cp:output_type -> sliverpb.Cp
+	214, // 363: rpcpb.SliverRPC.Rm:output_type -> sliverpb.Rm
+	215, // 364: rpcpb.SliverRPC.Mkdir:output_type -> sliverpb.Mkdir
+	216, // 365: rpcpb.SliverRPC.Download:output_type -> sliverpb.Download
+	217, // 366: rpcpb.SliverRPC.Upload:output_type -> sliverpb.Upload
+	218, // 367: rpcpb.SliverRPC.Grep:output_type -> sliverpb.Grep
+	219, // 368: rpcpb.SliverRPC.Chmod:output_type -> sliverpb.Chmod
+	220, // 369: rpcpb.SliverRPC.Chown:output_type -> sliverpb.Chown
+	221, // 370: rpcpb.SliverRPC.Chtimes:output_type -> sliverpb.Chtimes
+	210, // 371: rpcpb.SliverRPC.MemfilesList:output_type -> sliverpb.Ls
+	222, // 372: rpcpb.SliverRPC.MemfilesAdd:output_type -> sliverpb.MemfilesAdd
+	223, // 373: rpcpb.SliverRPC.MemfilesRm:output_type -> sliverpb.MemfilesRm
+	224, // 374: rpcpb.SliverRPC.Mount:output_type -> sliverpb.Mount
+	225, // 375: rpcpb.SliverRPC.ProcessDump:output_type -> sliverpb.ProcessDump
+	226, // 376: rpcpb.SliverRPC.RunAs:output_type -> sliverpb.RunAs
+	227, // 377: rpcpb.SliverRPC.Impersonate:output_type -> sliverpb.Impersonate
+	228, // 378: rpcpb.SliverRPC.RevToSelf:output_type -> sliverpb.RevToSelf
+	229, // 379: rpcpb.SliverRPC.GetSystem:output_type -> sliverpb.GetSystem
+	230, // 380: rpcpb.SliverRPC.Task:output_type -> sliverpb.Task
+	230, // 381: rpcpb.SliverRPC.Msf:output_type -> sliverpb.Task
+	230, // 382: rpcpb.SliverRPC.MsfRemote:output_type -> sliverpb.Task
+	231, // 383: rpcpb.SliverRPC.ExecuteAssembly:output_type -> sliverpb.ExecuteAssembly
+	232, // 384: rpcpb.SliverRPC.Migrate:output_type -> sliverpb.Migrate
+	233, // 385: rpcpb.SliverRPC.Execute:output_type -> sliverpb.Execute
+	233, // 386: rpcpb.SliverRPC.ExecuteWindows:output_type -> sliverpb.Execute
+	234, // 387: rpcpb.SliverRPC.ExecuteChildren:output_type -> sliverpb.ExecuteChildren
+	235, // 388: rpcpb.SliverRPC.Sideload:output_type -> sliverpb.Sideload
+	236, // 389: rpcpb.SliverRPC.SpawnDll:output_type -> sliverpb.SpawnDll
+	237, // 390: rpcpb.SliverRPC.Screenshot:output_type -> sliverpb.Screenshot
+	238, // 391: rpcpb.SliverRPC.CurrentTokenOwner:output_type -> sliverpb.CurrentTokenOwner
+	239, // 392: rpcpb.SliverRPC.Services:output_type -> sliverpb.Services
+	240, // 393: rpcpb.SliverRPC.ServiceDetail:output_type -> sliverpb.ServiceDetail
+	241, // 394: rpcpb.SliverRPC.StartServiceByName:output_type -> sliverpb.ServiceInfo
+	242, // 395: rpcpb.SliverRPC.PivotStartListener:output_type -> sliverpb.PivotListener
+	0,   // 396: rpcpb.SliverRPC.PivotStopListener:output_type -> commonpb.Empty
+	243, // 397: rpcpb.SliverRPC.PivotSessionListeners:output_type -> sliverpb.PivotListeners
+	244, // 398: rpcpb.SliverRPC.PivotGraph:output_type -> clientpb.PivotGraph
+	241, // 399: rpcpb.SliverRPC.StartService:output_type -> sliverpb.ServiceInfo
+	241, // 400: rpcpb.SliverRPC.StopService:output_type -> sliverpb.ServiceInfo
+	241, // 401: rpcpb.SliverRPC.RemoveService:output_type -> sliverpb.ServiceInfo
+	245, // 402: rpcpb.SliverRPC.MakeToken:output_type -> sliverpb.MakeToken
+	246, // 403: rpcpb.SliverRPC.GetEnv:output_type -> sliverpb.EnvInfo
+	247, // 404: rpcpb.SliverRPC.SetEnv:output_type -> sliverpb.SetEnv
+	248, // 405: rpcpb.SliverRPC.UnsetEnv:output_type -> sliverpb.UnsetEnv
+	249, // 406: rpcpb.SliverRPC.Backdoor:output_type -> clientpb.Backdoor
+	250, // 407: rpcpb.SliverRPC.RegistryRead:output_type -> sliverpb.RegistryRead
+	251, // 408: rpcpb.SliverRPC.RegistryWrite:output_type -> sliverpb.RegistryWrite
+	252, // 409: rpcpb.SliverRPC.RegistryCreateKey:output_type -> sliverpb.RegistryCreateKey
+	253, // 410: rpcpb.SliverRPC.RegistryDeleteKey:output_type -> sliverpb.RegistryDeleteKey
+	254, // 411: rpcpb.SliverRPC.RegistryListSubKeys:output_type -> sliverpb.RegistrySubKeyList
+	255, // 412: rpcpb.SliverRPC.RegistryListValues:output_type -> sliverpb.RegistryValuesList
+	256, // 413: rpcpb.SliverRPC.RegistryReadHive:output_type -> sliverpb.RegistryReadHive
+	257, // 414: rpcpb.SliverRPC.RunSSHCommand:output_type -> sliverpb.SSHCommand
+	258, // 415: rpcpb.SliverRPC.HijackDLL:output_type -> clientpb.DllHijack
+	259, // 416: rpcpb.SliverRPC.GetPrivs:output_type -> sliverpb.GetPrivs
+	260, // 417: rpcpb.SliverRPC.StartRportFwdListener:output_type -> sliverpb.RportFwdListener
+	261, // 418: rpcpb.SliverRPC.GetRportFwdListeners:output_type -> sliverpb.RportFwdListeners
+	260, // 419: rpcpb.SliverRPC.StopRportFwdListener:output_type -> sliverpb.RportFwdListener
+	132, // 420: rpcpb.SliverRPC.OpenSession:output_type -> sliverpb.OpenSession
+	0,   // 421: rpcpb.SliverRPC.CloseSession:output_type -> commonpb.Empty
+	262, // 422: rpcpb.SliverRPC.RegisterExtension:output_type -> sliverpb.RegisterExtension
+	263, // 423: rpcpb.SliverRPC.CallExtension:output_type -> sliverpb.CallExtension
+	264, // 424: rpcpb.SliverRPC.ListExtensions:output_type -> sliverpb.ListExtensions
+	265, // 425: rpcpb.SliverRPC.RegisterWasmExtension:output_type -> sliverpb.RegisterWasmExtension
+	266, // 426: rpcpb.SliverRPC.ListWasmExtensions:output_type -> sliverpb.ListWasmExtensions
+	267, // 427: rpcpb.SliverRPC.ExecWasmExtension:output_type -> sliverpb.ExecWasmExtension
+	268, // 428: rpcpb.SliverRPC.WGStartPortForward:output_type -> sliverpb.WGPortForward
+	268, // 429: rpcpb.SliverRPC.WGStopPortForward:output_type -> sliverpb.WGPortForward
+	269, // 430: rpcpb.SliverRPC.WGStartSocks:output_type -> sliverpb.WGSocks
+	269, // 431: rpcpb.SliverRPC.WGStopSocks:output_type -> sliverpb.WGSocks
+	270, // 432: rpcpb.SliverRPC.WGListForwarders:output_type -> sliverpb.WGTCPForwarders
+	271, // 433: rpcpb.SliverRPC.WGListSocksServers:output_type -> sliverpb.WGSocksServers
+	272, // 434: rpcpb.SliverRPC.Shell:output_type -> sliverpb.Shell
+	0,   // 435: rpcpb.SliverRPC.ShellResize:output_type -> commonpb.Empty
+	273, // 436: rpcpb.SliverRPC.Portfwd:output_type -> sliverpb.Portfwd
+	149, // 437: rpcpb.SliverRPC.CreateSocks:output_type -> sliverpb.Socks
+	0,   // 438: rpcpb.SliverRPC.CloseSocks:output_type -> commonpb.Empty
+	150, // 439: rpcpb.SliverRPC.SocksProxy:output_type -> sliverpb.SocksData
+	151, // 440: rpcpb.SliverRPC.CreateTunnel:output_type -> sliverpb.Tunnel
+	0,   // 441: rpcpb.SliverRPC.CloseTunnel:output_type -> commonpb.Empty
+	152, // 442: rpcpb.SliverRPC.TunnelData:output_type -> sliverpb.TunnelData
+	48,  // 443: rpcpb.SliverRPC.Events:output_type -> clientpb.Event
+	274, // 444: rpcpb.SliverRPC.CrackstationBenchmarks:output_type -> clientpb.CrackBenchmarkSnapshots
+	0,   // 445: rpcpb.SliverRPC.ReportHostMetrics:output_type -> commonpb.Empty
+	275, // 446: rpcpb.SliverRPC.GetHostMetrics:output_type -> clientpb.HostMetricsUpdate
+	275, // 447: rpcpb.SliverRPC.WatchHostMetrics:output_type -> clientpb.HostMetricsUpdate
+	224, // [224:448] is the sub-list for method output_type
+	0,   // [0:224] is the sub-list for method input_type
 	0,   // [0:0] is the sub-list for extension type_name
 	0,   // [0:0] is the sub-list for extension extendee
 	0,   // [0:0] is the sub-list for field type_name

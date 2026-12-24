@@ -39,6 +39,7 @@ service SliverRPC {
   rpc ChatGetPresence(clientpb.ChatPresenceReq) returns (clientpb.ChatPresence);
   rpc ChatMarkRead(clientpb.ChatMarkReadReq) returns (clientpb.ChatReadState);
   rpc ChatSearch(clientpb.ChatSearchReq) returns (clientpb.ChatSearchResults);
+  rpc ChatOpen(commonpb.Empty) returns (clientpb.ChatOpenState);
 
   // *** Generic ***
   rpc Kill(sliverpb.KillReq) returns (commonpb.Empty);
