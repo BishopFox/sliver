@@ -256,7 +256,7 @@ func packageToolDefinitions() []serverai.AgenticToolDefinition {
 		},
 		{
 			Name:        "execute_extension",
-			Description: "Execute a server-side AI extension from ~/.sliver/ai/extensions on the selected session or beacon. BOFs are supported and dependencies such as coff-loader are registered automatically when present in the server-side store.",
+			Description: "Execute a server-side AI extension from ~/.sliver/ai/extensions on the selected session or beacon. BOFs are supported and dependencies such as coff-loader are registered automatically when present in the server-side store. BOF file arguments must be slash-separated paths within the selected extension package, relative to its root_path.",
 			Parameters: map[string]any{
 				"type": "object",
 				"properties": mergeSchemaProperties(map[string]any{

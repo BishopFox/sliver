@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -56,7 +57,7 @@ func parseBOFArguments(command *aiExtensionCommand, args []string) ([]byte, erro
 		case "short":
 			provided, err = processBOFShortArg(fs, argDef, shortValues, argsBuffer)
 		case "file":
-			provided, err = processBOFFileArg(fs, argDef, fileValues, argsBuffer)
+			provided, err = processBOFFileArg(command, fs, argDef, fileValues, argsBuffer)
 		default:
 			return nil, fmt.Errorf("unsupported BOF argument type %q", argDef.Type)
 		}
@@ -68,7 +69,7 @@ func parseBOFArguments(command *aiExtensionCommand, args []string) ([]byte, erro
 			continue
 		}
 		if argDef.Optional {
-			if err := applyBOFDefaultValue(argDef, argsBuffer); err != nil {
+			if err := applyBOFDefaultValue(command, argDef, argsBuffer); err != nil {
 				return nil, err
 			}
 			continue
@@ -170,12 +171,12 @@ func processBOFShortArg(fs *flag.FlagSet, argDef *aiExtensionArgument, values ma
 	return true, nil
 }
 
-func processBOFFileArg(fs *flag.FlagSet, argDef *aiExtensionArgument, values map[string]*string, argsBuffer core.BOFArgsBuffer) (bool, error) {
+func processBOFFileArg(command *aiExtensionCommand, fs *flag.FlagSet, argDef *aiExtensionArgument, values map[string]*string, argsBuffer core.BOFArgsBuffer) (bool, error) {
 	ptr := values[argDef.Name]
 	if ptr == nil || !bofFlagWasProvided(fs, argDef.Name) {
 		return false, nil
 	}
-	data, err := os.ReadFile(*ptr)
+	data, err := readBOFFile(command, *ptr)
 	if err != nil {
 		return false, fmt.Errorf("failed to read file argument %s: %w", argDef.Name, err)
 	}
@@ -185,7 +186,7 @@ func processBOFFileArg(fs *flag.FlagSet, argDef *aiExtensionArgument, values map
 	return true, nil
 }
 
-func applyBOFDefaultValue(argDef *aiExtensionArgument, argsBuffer core.BOFArgsBuffer) error {
+func applyBOFDefaultValue(command *aiExtensionCommand, argDef *aiExtensionArgument, argsBuffer core.BOFArgsBuffer) error {
 	if argDef == nil {
 		return nil
 	}
@@ -215,7 +216,7 @@ func applyBOFDefaultValue(argDef *aiExtensionArgument, argsBuffer core.BOFArgsBu
 		if path == "" {
 			return addBOFZeroValue(argDef.Type, argsBuffer)
 		}
-		data, err := os.ReadFile(path)
+		data, err := readBOFFile(command, path)
 		if err != nil {
 			return fmt.Errorf("failed to read default file for %s: %w", argDef.Name, err)
 		}
@@ -223,6 +224,25 @@ func applyBOFDefaultValue(argDef *aiExtensionArgument, argsBuffer core.BOFArgsBu
 	default:
 		return fmt.Errorf("unsupported BOF argument type %q", argDef.Type)
 	}
+}
+
+// readBOFFile confines AI file arguments and defaults to the selected extension
+// package. These paths must never resolve against the teamserver's working
+// directory or escape the package through symlinks.
+func readBOFFile(command *aiExtensionCommand, path string) ([]byte, error) {
+	if command == nil || command.Manifest == nil || command.Manifest.RootPath == "" {
+		return nil, fmt.Errorf("BOF file arguments require an extension package root")
+	}
+	localPath, err := filepath.Localize(path)
+	if err != nil {
+		return nil, fmt.Errorf("BOF file path must be slash-separated and relative to the extension package: %w", err)
+	}
+	root, err := os.OpenRoot(command.Manifest.RootPath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to open BOF extension package root: %w", err)
+	}
+	defer func() { _ = root.Close() }()
+	return root.ReadFile(localPath)
 }
 
 func addBOFZeroValue(argType string, argsBuffer core.BOFArgsBuffer) error {
