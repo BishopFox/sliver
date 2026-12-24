@@ -67,6 +67,7 @@ func chatEventVisible(ctx context.Context, event core.Event) bool {
 	return false
 }
 
+// ChatCreateChannel creates a channel owned by the authenticated chat actor.
 func (rpc *Server) ChatCreateChannel(ctx context.Context, req *clientpb.ChatCreateChannelReq) (*clientpb.ChatChannel, error) {
 	actor, err := chatActor(ctx)
 	if err != nil {
@@ -75,6 +76,7 @@ func (rpc *Server) ChatCreateChannel(ctx context.Context, req *clientpb.ChatCrea
 	return operatorChat.CreateChannel(ctx, actor, req)
 }
 
+// ChatListChannels lists channels visible to the authenticated chat actor.
 func (rpc *Server) ChatListChannels(ctx context.Context, req *clientpb.ChatListChannelsReq) (*clientpb.ChatChannels, error) {
 	actor, err := chatActor(ctx)
 	if err != nil {
@@ -83,6 +85,7 @@ func (rpc *Server) ChatListChannels(ctx context.Context, req *clientpb.ChatListC
 	return operatorChat.ListChannels(ctx, actor, req)
 }
 
+// ChatGetChannel returns channel metadata permitted by current membership.
 func (rpc *Server) ChatGetChannel(ctx context.Context, req *clientpb.ChatChannelReq) (*clientpb.ChatChannel, error) {
 	actor, err := chatActor(ctx)
 	if err != nil {
@@ -91,6 +94,7 @@ func (rpc *Server) ChatGetChannel(ctx context.Context, req *clientpb.ChatChannel
 	return operatorChat.GetChannel(ctx, actor, req)
 }
 
+// ChatUpdateChannel updates channel settings within the actor's privileges.
 func (rpc *Server) ChatUpdateChannel(ctx context.Context, req *clientpb.ChatUpdateChannelReq) (*clientpb.ChatChannel, error) {
 	actor, err := chatActor(ctx)
 	if err != nil {
@@ -99,6 +103,7 @@ func (rpc *Server) ChatUpdateChannel(ctx context.Context, req *clientpb.ChatUpda
 	return operatorChat.UpdateChannel(ctx, actor, req)
 }
 
+// ChatJoinChannel joins the actor to a channel under its admission rules.
 func (rpc *Server) ChatJoinChannel(ctx context.Context, req *clientpb.ChatJoinChannelReq) (*clientpb.ChatChannel, error) {
 	actor, err := chatActor(ctx)
 	if err != nil {
@@ -107,6 +112,7 @@ func (rpc *Server) ChatJoinChannel(ctx context.Context, req *clientpb.ChatJoinCh
 	return operatorChat.JoinChannel(ctx, actor, req)
 }
 
+// ChatPartChannel removes the actor's durable channel membership.
 func (rpc *Server) ChatPartChannel(ctx context.Context, req *clientpb.ChatPartChannelReq) (*commonpb.Empty, error) {
 	actor, err := chatActor(ctx)
 	if err != nil {
@@ -118,6 +124,7 @@ func (rpc *Server) ChatPartChannel(ctx context.Context, req *clientpb.ChatPartCh
 	return &commonpb.Empty{}, nil
 }
 
+// ChatSetMemberRole changes channel roles under the actor's moderation privileges.
 func (rpc *Server) ChatSetMemberRole(ctx context.Context, req *clientpb.ChatMemberActionReq) (*commonpb.Empty, error) {
 	actor, err := chatActor(ctx)
 	if err != nil {
@@ -129,6 +136,7 @@ func (rpc *Server) ChatSetMemberRole(ctx context.Context, req *clientpb.ChatMemb
 	return &commonpb.Empty{}, nil
 }
 
+// ChatInvite invites an eligible operator to a channel.
 func (rpc *Server) ChatInvite(ctx context.Context, req *clientpb.ChatMemberActionReq) (*commonpb.Empty, error) {
 	actor, err := chatActor(ctx)
 	if err != nil {
@@ -140,6 +148,7 @@ func (rpc *Server) ChatInvite(ctx context.Context, req *clientpb.ChatMemberActio
 	return &commonpb.Empty{}, nil
 }
 
+// ChatKick removes a subordinate member from a channel.
 func (rpc *Server) ChatKick(ctx context.Context, req *clientpb.ChatMemberActionReq) (*commonpb.Empty, error) {
 	actor, err := chatActor(ctx)
 	if err != nil {
@@ -151,6 +160,7 @@ func (rpc *Server) ChatKick(ctx context.Context, req *clientpb.ChatMemberActionR
 	return &commonpb.Empty{}, nil
 }
 
+// ChatBan bans an operator and removes their membership and invitation.
 func (rpc *Server) ChatBan(ctx context.Context, req *clientpb.ChatMemberActionReq) (*commonpb.Empty, error) {
 	actor, err := chatActor(ctx)
 	if err != nil {
@@ -162,6 +172,7 @@ func (rpc *Server) ChatBan(ctx context.Context, req *clientpb.ChatMemberActionRe
 	return &commonpb.Empty{}, nil
 }
 
+// ChatUnban removes a channel ban.
 func (rpc *Server) ChatUnban(ctx context.Context, req *clientpb.ChatMemberActionReq) (*commonpb.Empty, error) {
 	actor, err := chatActor(ctx)
 	if err != nil {
@@ -173,6 +184,7 @@ func (rpc *Server) ChatUnban(ctx context.Context, req *clientpb.ChatMemberAction
 	return &commonpb.Empty{}, nil
 }
 
+// ChatListBans lists bans for an authorized channel moderator.
 func (rpc *Server) ChatListBans(ctx context.Context, req *clientpb.ChatChannelReq) (*clientpb.ChatBans, error) {
 	actor, err := chatActor(ctx)
 	if err != nil {
@@ -181,6 +193,7 @@ func (rpc *Server) ChatListBans(ctx context.Context, req *clientpb.ChatChannelRe
 	return operatorChat.ListBans(ctx, actor, req)
 }
 
+// ChatSendMessage stores a message using the authenticated sender identity.
 func (rpc *Server) ChatSendMessage(ctx context.Context, req *clientpb.ChatSendMessageReq) (*clientpb.ChatEvent, error) {
 	actor, err := chatActor(ctx)
 	if err != nil {
@@ -189,6 +202,7 @@ func (rpc *Server) ChatSendMessage(ctx context.Context, req *clientpb.ChatSendMe
 	return operatorChat.SendMessage(ctx, actor, req)
 }
 
+// ChatGetHistory returns history authorized by the actor's current access.
 func (rpc *Server) ChatGetHistory(ctx context.Context, req *clientpb.ChatHistoryReq) (*clientpb.ChatHistory, error) {
 	actor, err := chatActor(ctx)
 	if err != nil {
@@ -197,6 +211,7 @@ func (rpc *Server) ChatGetHistory(ctx context.Context, req *clientpb.ChatHistory
 	return operatorChat.GetHistory(ctx, actor, req)
 }
 
+// ChatListDMs lists the actor's direct conversations.
 func (rpc *Server) ChatListDMs(ctx context.Context, req *clientpb.ChatListDMsReq) (*clientpb.ChatDMs, error) {
 	actor, err := chatActor(ctx)
 	if err != nil {
@@ -205,6 +220,7 @@ func (rpc *Server) ChatListDMs(ctx context.Context, req *clientpb.ChatListDMsReq
 	return operatorChat.ListDMs(ctx, actor, req)
 }
 
+// ChatSetAway persists away state and includes current operator connectivity.
 func (rpc *Server) ChatSetAway(ctx context.Context, req *clientpb.ChatSetAwayReq) (*clientpb.ChatPresence, error) {
 	actor, err := chatActor(ctx)
 	if err != nil {
@@ -217,6 +233,7 @@ func (rpc *Server) ChatSetAway(ctx context.Context, req *clientpb.ChatSetAwayReq
 	return presence, err
 }
 
+// ChatGetPresence returns away state and current operator connectivity.
 func (rpc *Server) ChatGetPresence(ctx context.Context, req *clientpb.ChatPresenceReq) (*clientpb.ChatPresence, error) {
 	actor, err := chatActor(ctx)
 	if err != nil {

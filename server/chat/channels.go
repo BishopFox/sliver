@@ -14,6 +14,7 @@ import (
 	"gorm.io/gorm"
 )
 
+// CreateChannel creates a channel with the authenticated actor as its owner.
 func (s *Service) CreateChannel(ctx context.Context, actor string, req *clientpb.ChatCreateChannelReq) (*clientpb.ChatChannel, error) {
 	if req == nil {
 		return nil, invalid("request is required")
@@ -81,6 +82,7 @@ func channelVisible(tx *gorm.DB, channel *models.ChatChannel, actor string) (boo
 	return invited, false, err
 }
 
+// ListChannels lists channels visible to the actor without disclosing membership.
 func (s *Service) ListChannels(ctx context.Context, actor string, req *clientpb.ChatListChannelsReq) (*clientpb.ChatChannels, error) {
 	if req == nil {
 		return nil, invalid("request is required")
@@ -128,6 +130,7 @@ func (s *Service) ListChannels(ctx context.Context, actor string, req *clientpb.
 	}
 }
 
+// GetChannel returns visible channel metadata and, for members, its membership.
 func (s *Service) GetChannel(ctx context.Context, actor string, req *clientpb.ChatChannelReq) (*clientpb.ChatChannel, error) {
 	if req == nil {
 		return nil, invalid("request is required")
@@ -159,17 +162,10 @@ func (s *Service) GetChannel(ctx context.Context, actor string, req *clientpb.Ch
 	return channelProto(channel, members), nil
 }
 
+// UpdateChannel updates authorized channel settings and records their events atomically.
 func (s *Service) UpdateChannel(ctx context.Context, actor string, req *clientpb.ChatUpdateChannelReq) (*clientpb.ChatChannel, error) {
-	if req == nil {
-		return nil, invalid("request is required")
-	}
-	if req.Topic != nil {
-		if err := validateText(*req.Topic, MaxMetadataBytes, false); err != nil {
-			return nil, err
-		}
-	}
-	if req.MemberLimit != nil && *req.MemberLimit > MaxMembers {
-		return nil, invalid("member limit exceeds 1000")
+	if err := validateChannelUpdate(req); err != nil {
+		return nil, err
 	}
 	var result *clientpb.ChatChannel
 	err := s.mutate(ctx, actor, func(tx *gorm.DB) ([]Delivery, error) {
@@ -181,7 +177,7 @@ func (s *Service) UpdateChannel(ctx context.Context, actor string, req *clientpb
 		if err != nil {
 			return nil, err
 		}
-		modes := req.Private != nil || req.InviteOnly != nil || req.Moderated != nil || req.TopicRestricted != nil || req.MemberLimit != nil
+		modes := updatesChannelModes(req)
 		if (modes || (req.Topic != nil && channel.TopicRestricted)) && who.Role < int32(clientpb.ChatRole_CHAT_ROLE_OPERATOR) {
 			return nil, denied()
 		}
@@ -192,43 +188,13 @@ func (s *Service) UpdateChannel(ctx context.Context, actor string, req *clientpb
 		if req.MemberLimit != nil && *req.MemberLimit != 0 && int(*req.MemberLimit) < len(members) {
 			return nil, status.Error(codes.FailedPrecondition, "member limit is below current membership")
 		}
-		if req.Topic != nil {
-			channel.Topic = *req.Topic
-		}
-		if req.Private != nil {
-			channel.Private = *req.Private
-		}
-		if req.InviteOnly != nil {
-			channel.InviteOnly = *req.InviteOnly
-		}
-		if req.Moderated != nil {
-			channel.Moderated = *req.Moderated
-		}
-		if req.TopicRestricted != nil {
-			channel.TopicRestricted = *req.TopicRestricted
-		}
-		if req.MemberLimit != nil {
-			channel.MemberLimit = *req.MemberLimit
-		}
+		applyChannelUpdate(channel, req)
 		if err := tx.Save(channel).Error; err != nil {
 			return nil, err
 		}
-		var deliveries []Delivery
-		if req.Topic != nil {
-			delivery, err := record(tx, &models.ChatEvent{Type: int32(clientpb.ChatEventType_CHAT_EVENT_TYPE_TOPIC), ChannelID: channel.ID, ActorName: models.ChatName(actor), Body: channel.Topic})
-			if err != nil {
-				return nil, err
-			}
-			deliveries = append(deliveries, delivery)
-			channel.LastEventID = delivery.Event.ID
-		}
-		if modes {
-			delivery, err := record(tx, &models.ChatEvent{Type: int32(clientpb.ChatEventType_CHAT_EVENT_TYPE_MODE), ChannelID: channel.ID, ActorName: models.ChatName(actor)})
-			if err != nil {
-				return nil, err
-			}
-			deliveries = append(deliveries, delivery)
-			channel.LastEventID = delivery.Event.ID
+		deliveries, err := recordChannelUpdate(tx, actor, channel, req.Topic != nil, modes)
+		if err != nil {
+			return nil, err
 		}
 		result = channelProto(channel, members)
 		return deliveries, nil
@@ -236,6 +202,7 @@ func (s *Service) UpdateChannel(ctx context.Context, actor string, req *clientpb
 	return result, err
 }
 
+// JoinChannel joins an eligible actor and consumes any invitation atomically.
 func (s *Service) JoinChannel(ctx context.Context, actor string, req *clientpb.ChatJoinChannelReq) (*clientpb.ChatChannel, error) {
 	if req == nil {
 		return nil, invalid("request is required")
@@ -263,23 +230,9 @@ func (s *Service) JoinChannel(ctx context.Context, actor string, req *clientpb.C
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, err
 		}
-		invited, err := invitation(tx, channel.ID, actor)
+		members, err := membersForJoin(tx, channel, actor)
 		if err != nil {
 			return nil, err
-		}
-		if channel.InviteOnly && !invited {
-			return nil, denied()
-		}
-		members, err := channelMembers(tx, channel.ID)
-		if err != nil {
-			return nil, err
-		}
-		limit := channel.MemberLimit
-		if limit == 0 {
-			limit = MaxMembers
-		}
-		if len(members) >= int(limit) {
-			return nil, status.Error(codes.ResourceExhausted, "channel is full")
 		}
 		value := models.ChatMember{ChannelID: channel.ID, OperatorName: models.ChatName(actor), Role: int32(clientpb.ChatRole_CHAT_ROLE_MEMBER), JoinedAt: time.Now().UTC()}
 		if err := tx.Create(&value).Error; err != nil {
@@ -301,6 +254,7 @@ func (s *Service) JoinChannel(ctx context.Context, actor string, req *clientpb.C
 	return result, err
 }
 
+// PartChannel removes the actor from a channel after ownership has been transferred.
 func (s *Service) PartChannel(ctx context.Context, actor string, req *clientpb.ChatPartChannelReq) error {
 	if req == nil {
 		return invalid("request is required")
@@ -327,6 +281,7 @@ func (s *Service) PartChannel(ctx context.Context, actor string, req *clientpb.C
 	})
 }
 
+// SetMemberRole changes a member role, enforcing ownership and moderation privileges.
 func (s *Service) SetMemberRole(ctx context.Context, actor string, req *clientpb.ChatMemberActionReq) error {
 	if req == nil {
 		return invalid("request is required")
@@ -352,31 +307,12 @@ func (s *Service) SetMemberRole(ctx context.Context, actor string, req *clientpb
 		if target.Role == int32(req.Role) {
 			return nil, nil
 		}
-		if target.Role == int32(clientpb.ChatRole_CHAT_ROLE_OWNER) {
-			return nil, status.Error(codes.FailedPrecondition, "transfer channel ownership instead of demoting the owner")
+		if err := authorizeRoleChange(who, target, req.Role); err != nil {
+			return nil, err
 		}
-		// Only the owner can appoint/demote operators, or transfer ownership.
-		if who.Role != int32(clientpb.ChatRole_CHAT_ROLE_OWNER) && (target.Role >= int32(clientpb.ChatRole_CHAT_ROLE_OPERATOR) || req.Role >= clientpb.ChatRole_CHAT_ROLE_OPERATOR) {
-			return nil, denied()
-		}
-		var deliveries []Delivery
-		if req.Role == clientpb.ChatRole_CHAT_ROLE_OWNER {
-			// Durable membership survives account revocation. Never transfer the
-			// sole ownership role to an account that can no longer use chat.
-			if err := eligible(tx, req.OperatorName); err != nil {
-				return nil, err
-			}
-			if who.Role != int32(clientpb.ChatRole_CHAT_ROLE_OWNER) {
-				return nil, denied()
-			}
-			if err := exact(tx.Model(&models.ChatMember{}).Where("channel_id = ?", req.ChannelID), "operator_name", actor).Update("role", int32(clientpb.ChatRole_CHAT_ROLE_OPERATOR)).Error; err != nil {
-				return nil, err
-			}
-			delivery, err := record(tx, &models.ChatEvent{Type: int32(clientpb.ChatEventType_CHAT_EVENT_TYPE_ROLE), ChannelID: req.ChannelID, ActorName: models.ChatName(actor), TargetName: models.ChatName(actor), Role: int32(clientpb.ChatRole_CHAT_ROLE_OPERATOR)})
-			if err != nil {
-				return nil, err
-			}
-			deliveries = append(deliveries, delivery)
+		deliveries, err := transferChannelOwnership(tx, actor, who, req)
+		if err != nil {
+			return nil, err
 		}
 		if err := exact(tx.Model(&models.ChatMember{}).Where("channel_id = ?", req.ChannelID), "operator_name", req.OperatorName).Update("role", int32(req.Role)).Error; err != nil {
 			return nil, err
@@ -389,6 +325,7 @@ func (s *Service) SetMemberRole(ctx context.Context, actor string, req *clientpb
 	})
 }
 
+// Invite creates an invitation for an eligible operator.
 func (s *Service) Invite(ctx context.Context, actor string, req *clientpb.ChatMemberActionReq) error {
 	if req == nil {
 		return invalid("request is required")
@@ -430,10 +367,12 @@ func (s *Service) Invite(ctx context.Context, actor string, req *clientpb.ChatMe
 	})
 }
 
+// Kick removes a subordinate member from a channel.
 func (s *Service) Kick(ctx context.Context, actor string, req *clientpb.ChatMemberActionReq) error {
 	return s.remove(ctx, actor, req, false)
 }
 
+// Ban bans an eligible operator and removes their membership and invitation.
 func (s *Service) Ban(ctx context.Context, actor string, req *clientpb.ChatMemberActionReq) error {
 	return s.remove(ctx, actor, req, true)
 }
@@ -453,31 +392,12 @@ func (s *Service) remove(ctx context.Context, actor string, req *clientpb.ChatMe
 		if err != nil {
 			return nil, err
 		}
-		if req.OperatorName == actor {
-			return nil, invalid("use part to leave a channel")
-		}
-		target, err := member(tx, req.ChannelID, req.OperatorName)
-		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		if err := authorizeRemoval(tx, actor, who, req, ban); err != nil {
 			return nil, err
 		}
-		if err == nil {
-			if target.Role == int32(clientpb.ChatRole_CHAT_ROLE_OWNER) || (target.Role >= int32(clientpb.ChatRole_CHAT_ROLE_OPERATOR) && who.Role != int32(clientpb.ChatRole_CHAT_ROLE_OWNER)) {
-				return nil, denied()
-			}
-		} else if !ban {
-			return nil, status.Error(codes.NotFound, "channel member not found")
-		}
 		if ban {
-			if err := eligible(tx, req.OperatorName); err != nil {
-				return nil, err
-			}
-			if yes, err := banned(tx, req.ChannelID, req.OperatorName); err != nil {
-				return nil, err
-			} else if yes {
-				return nil, nil
-			}
-			value := models.ChatBan{ChannelID: req.ChannelID, OperatorName: models.ChatName(req.OperatorName), ActorName: models.ChatName(actor), Reason: req.Reason, CreatedAt: time.Now().UTC()}
-			if err := tx.Create(&value).Error; err != nil {
+			created, err := createChannelBan(tx, actor, req)
+			if err != nil || !created {
 				return nil, err
 			}
 		}
@@ -496,6 +416,7 @@ func (s *Service) remove(ctx context.Context, actor string, req *clientpb.ChatMe
 	})
 }
 
+// Unban removes a channel ban without restoring membership or an invitation.
 func (s *Service) Unban(ctx context.Context, actor string, req *clientpb.ChatMemberActionReq) error {
 	if req == nil {
 		return invalid("request is required")
@@ -523,6 +444,7 @@ func (s *Service) Unban(ctx context.Context, actor string, req *clientpb.ChatMem
 	})
 }
 
+// ListBans returns the ban list to a channel moderator.
 func (s *Service) ListBans(ctx context.Context, actor string, req *clientpb.ChatChannelReq) (*clientpb.ChatBans, error) {
 	if req == nil {
 		return nil, invalid("request is required")

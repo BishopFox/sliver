@@ -72,9 +72,9 @@ func (s *backendRPCStub) ChatGetChannel(_ context.Context, req *clientpb.ChatCha
 	if s.channelError != nil {
 		return nil, s.channelError
 	}
-	copy := proto.Clone(s.channel).(*clientpb.ChatChannel)
-	copy.ID = req.ChannelID
-	return copy, nil
+	channel := proto.Clone(s.channel).(*clientpb.ChatChannel)
+	channel.ID = req.ChannelID
+	return channel, nil
 }
 func (s *backendRPCStub) ChatListChannels(_ context.Context, req *clientpb.ChatListChannelsReq, _ ...grpc.CallOption) (*clientpb.ChatChannels, error) {
 	s.calls = append(s.calls, "channels")
@@ -173,7 +173,7 @@ func TestChatBackendSendKindsAndExactIdentity(t *testing.T) {
 	}
 }
 
-func TestChatBackendJoinsCreatesPartsAndTopics(t *testing.T) {
+func TestChatBackendJoinsAndCreatesChannels(t *testing.T) {
 	rpc := backendStub()
 	b := &backend{rpc: rpc}
 	ctx := context.Background()
@@ -191,7 +191,15 @@ func TestChatBackendJoinsCreatesPartsAndTopics(t *testing.T) {
 	if err != nil || rpc.lastCreate.Name != "#new" {
 		t.Fatalf("implicit creation: %v", err)
 	}
-	_, err = b.Execute(ctx, "/topic :", room, channels)
+}
+
+func TestChatBackendPartsAndTopics(t *testing.T) {
+	rpc := backendStub()
+	b := &backend{rpc: rpc}
+	ctx := context.Background()
+	room := target{ChannelID: "room-id", Name: "#ops"}
+	channels := []*clientpb.ChatChannel{rpc.channel}
+	_, err := b.Execute(ctx, "/topic :", room, channels)
 	if err != nil || rpc.lastUpdate.Topic == nil || *rpc.lastUpdate.Topic != "" {
 		t.Fatalf("clear topic: %+v %v", rpc.lastUpdate, err)
 	}
@@ -205,7 +213,7 @@ func TestChatBackendJoinsCreatesPartsAndTopics(t *testing.T) {
 	}
 }
 
-func TestChatBackendMemberCommandsAndAtomicModes(t *testing.T) {
+func TestChatBackendMemberCommands(t *testing.T) {
 	for _, tc := range []struct {
 		line, call, name, reason string
 		role                     clientpb.ChatRole
@@ -240,6 +248,9 @@ func TestChatBackendMemberCommandsAndAtomicModes(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestChatBackendAtomicModes(t *testing.T) {
 	rpc := backendStub()
 	b := &backend{rpc: rpc}
 	room := target{ChannelID: "room-id", Name: "#ops"}
@@ -312,6 +323,9 @@ func TestChatBackendRoleTogglesPreserveOtherPrivileges(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestChatBackendRoleTransitions(t *testing.T) {
 	for _, line := range []string{"/voice Bob", "/mode +v Bob", "/deop Bob", "/mode -o Bob"} {
 		rpc := backendStub()
 		want := clientpb.ChatRole_CHAT_ROLE_VOICE
@@ -325,6 +339,9 @@ func TestChatBackendRoleTogglesPreserveOtherPrivileges(t *testing.T) {
 			t.Fatalf("valid role transition failed: %q %v %+v %v", line, rpc.calls, rpc.lastMember, err)
 		}
 	}
+}
+
+func TestChatBackendRolePreflightFailure(t *testing.T) {
 	rpc := backendStub()
 	rpc.channelError = status.Error(codes.PermissionDenied, "membership unavailable")
 	_, err := (&backend{rpc: rpc}).Execute(context.Background(), "/voice Bob", target{ChannelID: "room-id", Name: "#ops"}, nil)
@@ -333,7 +350,7 @@ func TestChatBackendRoleTogglesPreserveOtherPrivileges(t *testing.T) {
 	}
 }
 
-func TestChatBackendSnapshotPaginationAndHistoryTargets(t *testing.T) {
+func TestChatBackendSnapshotPagination(t *testing.T) {
 	rpc := backendStub()
 	rpc.channelPage = func(req *clientpb.ChatListChannelsReq) (*clientpb.ChatChannels, error) {
 		if req.Limit != 200 {
@@ -358,7 +375,12 @@ func TestChatBackendSnapshotPaginationAndHistoryTargets(t *testing.T) {
 	if err != nil || state.Self.OperatorName != "alice" || len(state.Channels) != 2 || len(state.Channels[0].Members) != 2 || len(state.DMs) != 2 || len(state.Operators) != 2 {
 		t.Fatalf("snapshot: %+v %v", state, err)
 	}
-	_, err = b.History(context.Background(), target{Name: "Bob"}, 12, 0)
+}
+
+func TestChatBackendHistoryTargets(t *testing.T) {
+	rpc := backendStub()
+	b := &backend{rpc: rpc}
+	_, err := b.History(context.Background(), target{Name: "Bob"}, 12, 0)
 	if err != nil || rpc.lastHistory.OperatorName != "Bob" || rpc.lastHistory.ChannelID != "" || rpc.lastHistory.AfterID != 12 || rpc.lastHistory.Limit != 200 {
 		t.Fatalf("DM history: %+v %v", rpc.lastHistory, err)
 	}

@@ -88,29 +88,45 @@ func TestPrivateChannelInvitesHistoryAndRemoval(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	assertPrivateChannelHidden(ctx, t, f, channel.ID)
+	inviteAndJoinPrivateChannel(ctx, t, f, channel.ID)
+	assertEarlierChannelHistory(ctx, t, f, channel.ID, message)
+	assertRemovedChannelAccess(ctx, t, f, channel.ID, message)
+}
+
+func assertPrivateChannelHidden(ctx context.Context, t *testing.T, f *chatFixture, channelID string) {
+	t.Helper()
 	list, err := f.service.ListChannels(ctx, "bob", &clientpb.ChatListChannelsReq{})
 	if err != nil || len(list.Channels) != 0 {
 		t.Fatalf("private channel disclosed: %+v %v", list, err)
 	}
-	_, err = f.service.GetChannel(ctx, "bob", &clientpb.ChatChannelReq{ChannelID: channel.ID})
+	_, err = f.service.GetChannel(ctx, "bob", &clientpb.ChatChannelReq{ChannelID: channelID})
 	requireCode(t, err, codes.NotFound)
-	_, err = f.service.GetHistory(ctx, "bob", &clientpb.ChatHistoryReq{ChannelID: channel.ID})
+	_, err = f.service.GetHistory(ctx, "bob", &clientpb.ChatHistoryReq{ChannelID: channelID})
 	requireCode(t, err, codes.PermissionDenied)
-	_, err = f.service.JoinChannel(ctx, "bob", &clientpb.ChatJoinChannelReq{ChannelID: channel.ID})
+	_, err = f.service.JoinChannel(ctx, "bob", &clientpb.ChatJoinChannelReq{ChannelID: channelID})
 	requireCode(t, err, codes.PermissionDenied)
-	if err := f.service.Invite(ctx, "alice", &clientpb.ChatMemberActionReq{ChannelID: channel.ID, OperatorName: "bob"}); err != nil {
+}
+
+func inviteAndJoinPrivateChannel(ctx context.Context, t *testing.T, f *chatFixture, channelID string) {
+	t.Helper()
+	if err := f.service.Invite(ctx, "alice", &clientpb.ChatMemberActionReq{ChannelID: channelID, OperatorName: "bob"}); err != nil {
 		t.Fatal(err)
 	}
-	list, err = f.service.ListChannels(ctx, "bob", &clientpb.ChatListChannelsReq{})
+	list, err := f.service.ListChannels(ctx, "bob", &clientpb.ChatListChannelsReq{})
 	if err != nil || len(list.Channels) != 1 || len(list.Channels[0].Members) != 0 {
 		t.Fatalf("invite not discoverable safely: %+v %v", list, err)
 	}
-	metadata, err := f.service.GetChannel(ctx, "bob", &clientpb.ChatChannelReq{ChannelID: channel.ID})
+	metadata, err := f.service.GetChannel(ctx, "bob", &clientpb.ChatChannelReq{ChannelID: channelID})
 	if err != nil || len(metadata.Members) != 0 {
 		t.Fatalf("invite disclosed membership: %+v %v", metadata, err)
 	}
-	f.join(t, "bob", channel.ID)
-	history, err := f.service.GetHistory(ctx, "bob", &clientpb.ChatHistoryReq{ChannelID: channel.ID})
+	f.join(t, "bob", channelID)
+}
+
+func assertEarlierChannelHistory(ctx context.Context, t *testing.T, f *chatFixture, channelID string, message *clientpb.ChatEvent) {
+	t.Helper()
+	history, err := f.service.GetHistory(ctx, "bob", &clientpb.ChatHistoryReq{ChannelID: channelID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +142,11 @@ func TestPrivateChannelInvitesHistoryAndRemoval(t *testing.T) {
 	if !f.service.CanReceive(ctx, "bob", message) {
 		t.Fatal("member cannot receive message")
 	}
-	if err := f.service.Kick(ctx, "alice", &clientpb.ChatMemberActionReq{ChannelID: channel.ID, OperatorName: "bob", Reason: "removed"}); err != nil {
+}
+
+func assertRemovedChannelAccess(ctx context.Context, t *testing.T, f *chatFixture, channelID string, message *clientpb.ChatEvent) {
+	t.Helper()
+	if err := f.service.Kick(ctx, "alice", &clientpb.ChatMemberActionReq{ChannelID: channelID, OperatorName: "bob", Reason: "removed"}); err != nil {
 		t.Fatal(err)
 	}
 	if f.service.CanReceive(ctx, "bob", message) {
@@ -136,24 +156,24 @@ func TestPrivateChannelInvitesHistoryAndRemoval(t *testing.T) {
 	if !f.service.CanReceive(ctx, "bob", removal.Event) || !reflect.DeepEqual(removal.Recipients, []string{"alice", "bob"}) {
 		t.Fatalf("removal notification lost: %+v", removal)
 	}
-	_, err = f.service.GetHistory(ctx, "bob", &clientpb.ChatHistoryReq{ChannelID: channel.ID})
+	_, err := f.service.GetHistory(ctx, "bob", &clientpb.ChatHistoryReq{ChannelID: channelID})
 	requireCode(t, err, codes.PermissionDenied)
-	if err := f.service.Invite(ctx, "alice", &clientpb.ChatMemberActionReq{ChannelID: channel.ID, OperatorName: "bob"}); err != nil {
+	if err := f.service.Invite(ctx, "alice", &clientpb.ChatMemberActionReq{ChannelID: channelID, OperatorName: "bob"}); err != nil {
 		t.Fatal(err)
 	}
 	queuedInvite := f.deliveries[len(f.deliveries)-1].Event
-	if err := f.service.Ban(ctx, "alice", &clientpb.ChatMemberActionReq{ChannelID: channel.ID, OperatorName: "bob"}); err != nil {
+	if err := f.service.Ban(ctx, "alice", &clientpb.ChatMemberActionReq{ChannelID: channelID, OperatorName: "bob"}); err != nil {
 		t.Fatal(err)
 	}
 	if f.service.CanReceive(ctx, "bob", queuedInvite) {
 		t.Fatal("banned operator received a canceled queued invitation")
 	}
-	_, err = f.service.JoinChannel(ctx, "bob", &clientpb.ChatJoinChannelReq{ChannelID: channel.ID})
+	_, err = f.service.JoinChannel(ctx, "bob", &clientpb.ChatJoinChannelReq{ChannelID: channelID})
 	requireCode(t, err, codes.PermissionDenied)
-	if err := f.service.Unban(ctx, "alice", &clientpb.ChatMemberActionReq{ChannelID: channel.ID, OperatorName: "bob"}); err != nil {
+	if err := f.service.Unban(ctx, "alice", &clientpb.ChatMemberActionReq{ChannelID: channelID, OperatorName: "bob"}); err != nil {
 		t.Fatal(err)
 	}
-	_, err = f.service.JoinChannel(ctx, "bob", &clientpb.ChatJoinChannelReq{ChannelID: channel.ID})
+	_, err = f.service.JoinChannel(ctx, "bob", &clientpb.ChatJoinChannelReq{ChannelID: channelID})
 	requireCode(t, err, codes.PermissionDenied)
 }
 
@@ -211,6 +231,14 @@ func TestModerationOwnershipAndMemberLimit(t *testing.T) {
 func TestDMIsolationPaginationAndRevokedPeerHistory(t *testing.T) {
 	f := newChatFixture(t)
 	ctx := context.Background()
+	messages := createDMHistory(ctx, t, f)
+	assertDMHistoryPagination(ctx, t, f, messages)
+	assertDMIsolationAndDiscovery(ctx, t, f, messages[0])
+	assertRevokedPeerHistory(ctx, t, f)
+}
+
+func createDMHistory(ctx context.Context, t *testing.T, f *chatFixture) []*clientpb.ChatEvent {
+	t.Helper()
 	var messages []*clientpb.ChatEvent
 	for _, body := range []string{"one", "two", "three", "four"} {
 		event, err := f.service.SendMessage(ctx, "alice", &clientpb.ChatSendMessageReq{OperatorName: "bob", Body: body, Kind: clientpb.ChatMessageKind_CHAT_MESSAGE_KIND_NOTICE})
@@ -228,6 +256,11 @@ func TestDMIsolationPaginationAndRevokedPeerHistory(t *testing.T) {
 	if _, err := f.service.SendMessage(ctx, "alice", &clientpb.ChatSendMessageReq{OperatorName: "Bob", Body: "case sensitive identity"}); err != nil {
 		t.Fatal(err)
 	}
+	return messages
+}
+
+func assertDMHistoryPagination(ctx context.Context, t *testing.T, f *chatFixture, messages []*clientpb.ChatEvent) {
+	t.Helper()
 	latest, err := f.service.GetHistory(ctx, "bob", &clientpb.ChatHistoryReq{OperatorName: "alice", Limit: 2})
 	if err != nil || !latest.HasMore || len(latest.Events) != 2 || latest.Events[0].ID != messages[2].ID || latest.Events[1].ID != messages[3].ID {
 		t.Fatalf("latest page: %+v %v", latest, err)
@@ -240,11 +273,15 @@ func TestDMIsolationPaginationAndRevokedPeerHistory(t *testing.T) {
 	if err != nil || !after.HasMore || len(after.Events) != 2 || after.Events[0].ID != messages[1].ID {
 		t.Fatalf("after page: %+v %v", after, err)
 	}
+}
+
+func assertDMIsolationAndDiscovery(ctx context.Context, t *testing.T, f *chatFixture, message *clientpb.ChatEvent) {
+	t.Helper()
 	unrelated, err := f.service.GetHistory(ctx, "carol", &clientpb.ChatHistoryReq{OperatorName: "alice"})
 	if err != nil || len(unrelated.Events) != 0 {
 		t.Fatalf("DM history isolation failed: %+v %v", unrelated, err)
 	}
-	if f.service.CanReceive(ctx, "carol", messages[0]) || f.service.CanReceive(ctx, "Bob", messages[0]) {
+	if f.service.CanReceive(ctx, "carol", message) || f.service.CanReceive(ctx, "Bob", message) {
 		t.Fatal("DM live event isolation failed")
 	}
 	conversations, err := f.service.ListDMs(ctx, "alice", &clientpb.ChatListDMsReq{Limit: 1})
@@ -255,6 +292,10 @@ func TestDMIsolationPaginationAndRevokedPeerHistory(t *testing.T) {
 	if err != nil || len(next.Conversations) != 1 || next.Conversations[0].OperatorName != "bob" || next.NextName != "" {
 		t.Fatalf("DM next page: %+v %v", next, err)
 	}
+}
+
+func assertRevokedPeerHistory(ctx context.Context, t *testing.T, f *chatFixture) {
+	t.Helper()
 	if err := f.db.Where("name = ?", "bob").Delete(&models.Operator{}).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -273,12 +314,16 @@ func TestTransactionFailureDoesNotPublishOrChangeChannel(t *testing.T) {
 	before := len(f.deliveries)
 	if err := f.db.Callback().Create().Before("gorm:create").Register("chat_test_fail_event", func(tx *gorm.DB) {
 		if tx.Statement.Table == "chat_events" {
-			tx.AddError(errors.New("sensitive DB failure"))
+			_ = tx.AddError(errors.New("sensitive DB failure"))
 		}
 	}); err != nil {
 		t.Fatal(err)
 	}
-	defer f.db.Callback().Create().Remove("chat_test_fail_event")
+	t.Cleanup(func() {
+		if err := f.db.Callback().Create().Remove("chat_test_fail_event"); err != nil {
+			t.Errorf("remove injected event failure: %v", err)
+		}
+	})
 	topic := "secret new topic"
 	_, err := f.service.UpdateChannel(ctx, "alice", &clientpb.ChatUpdateChannelReq{ChannelID: channel.ID, Topic: &topic})
 	requireCode(t, err, codes.Internal)
@@ -468,6 +513,12 @@ func TestVirtualServerSupportsOwnershipMessagesAndPresence(t *testing.T) {
 	if err := f.service.SetMemberRole(ctx, "alice", &clientpb.ChatMemberActionReq{ChannelID: channel.ID, OperatorName: LocalServerName, Role: clientpb.ChatRole_CHAT_ROLE_OWNER}); err != nil {
 		t.Fatalf("could not transfer ownership to virtual server: %v", err)
 	}
+	assertVirtualServerMessages(ctx, t, f)
+	assertVirtualServerPresence(ctx, t, f)
+}
+
+func assertVirtualServerMessages(ctx context.Context, t *testing.T, f *chatFixture) {
+	t.Helper()
 	if _, err := f.service.SendMessage(ctx, "alice", &clientpb.ChatSendMessageReq{OperatorName: LocalServerName, Body: "hello server"}); err != nil {
 		t.Fatal(err)
 	}
@@ -478,6 +529,10 @@ func TestVirtualServerSupportsOwnershipMessagesAndPresence(t *testing.T) {
 	if err != nil || len(history.GetEvents()) != 2 || history.Events[0].TargetName != LocalServerName || history.Events[1].ActorName != LocalServerName {
 		t.Fatalf("server DM history: %+v, %v", history, err)
 	}
+}
+
+func assertVirtualServerPresence(ctx context.Context, t *testing.T, f *chatFixture) {
+	t.Helper()
 	if _, err := f.service.SetAway(ctx, LocalServerName, &clientpb.ChatSetAwayReq{Message: "back soon"}); err != nil {
 		t.Fatal(err)
 	}

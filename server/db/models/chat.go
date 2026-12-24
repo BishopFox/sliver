@@ -11,10 +11,12 @@ import (
 // database's default text collation is case-insensitive (as on MySQL).
 type ChatName string
 
+// GormDataType identifies certificate names as strings to GORM.
 func (ChatName) GormDataType() string { return "string" }
 
+// GormDBDataType selects storage that preserves certificate-name case.
 func (ChatName) GormDBDataType(db *gorm.DB, _ *schema.Field) string {
-	if db.Dialector.Name() == "mysql" {
+	if db.Name() == "mysql" {
 		return "VARBINARY(128)"
 	}
 	return "varchar(128)"
@@ -44,6 +46,7 @@ type ChatMember struct {
 	JoinedAt     time.Time
 }
 
+// ChatInvitation persists a pending invitation until it is consumed or revoked.
 type ChatInvitation struct {
 	ChannelID    string   `gorm:"primaryKey;size:36"`
 	OperatorName ChatName `gorm:"primaryKey;size:128;index"`
@@ -52,6 +55,7 @@ type ChatInvitation struct {
 	CreatedAt    time.Time
 }
 
+// ChatBan prevents an operator from joining a channel until a moderator removes it.
 type ChatBan struct {
 	ChannelID    string   `gorm:"primaryKey;size:36"`
 	OperatorName ChatName `gorm:"primaryKey;size:128"`

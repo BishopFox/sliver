@@ -58,7 +58,7 @@ func TestDirectChatConnectionLifecycle(t *testing.T) {
 				if got != con || run {
 					t.Fatal("chat attempted to start the interactive console")
 				}
-				return func(cmd *cobra.Command, args []string) error {
+				return func(_ *cobra.Command, args []string) error {
 						calls = append(calls, "connect")
 						if con.Settings.ConsoleLogs || !settings.ConsoleLogs {
 							t.Fatal("standalone chat changed saved logging settings or enabled console logging")
@@ -84,14 +84,7 @@ func TestDirectChatConnectionLifecycle(t *testing.T) {
 			if !reflect.DeepEqual(calls, tc.wantCalls) {
 				t.Fatalf("lifecycle: %v, want %v", calls, tc.wantCalls)
 			}
-			for _, want := range []error{tc.connect, tc.run, tc.end} {
-				if want != nil && !errors.Is(err, want) {
-					t.Fatalf("lost error %v: %v", want, err)
-				}
-			}
-			if tc.connect == nil && tc.run == nil && tc.end == nil && err != nil {
-				t.Fatalf("normal chat exit failed: %v", err)
-			}
+			assertDirectChatErrors(t, err, tc.connect, tc.run, tc.end)
 			if con.Settings != settings || !con.Settings.ConsoleLogs {
 				t.Fatal("saved console settings were not restored")
 			}
@@ -127,5 +120,22 @@ func TestDirectChatRejectsInputBeforeConnecting(t *testing.T) {
 				t.Fatalf("input error: %v; want %q", err, tc.want)
 			}
 		})
+	}
+}
+
+func assertDirectChatErrors(t *testing.T, got error, expected ...error) {
+	t.Helper()
+	hasError := false
+	for _, want := range expected {
+		if want == nil {
+			continue
+		}
+		hasError = true
+		if !errors.Is(got, want) {
+			t.Fatalf("lost error %v: %v", want, got)
+		}
+	}
+	if !hasError && got != nil {
+		t.Fatalf("normal chat exit failed: %v", got)
 	}
 }

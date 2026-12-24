@@ -47,7 +47,7 @@ func TestClassicChatFrameFitsTerminal(t *testing.T) {
 					t.Fatalf("row %d width %d, want %d: %q", i, ansi.StringWidth(row), size[0], row)
 				}
 			}
-			if view.Cursor != nil && (view.Cursor.Position.X >= size[0] || view.Cursor.Position.Y >= size[1]) {
+			if view.Cursor != nil && (view.Cursor.X >= size[0] || view.Cursor.Y >= size[1]) {
 				t.Fatal("cursor outside viewport")
 			}
 		})

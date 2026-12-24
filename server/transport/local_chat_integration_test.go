@@ -30,14 +30,10 @@ func localChatTestClient(t *testing.T) (rpcpb.SliverRPCClient, context.Context) 
 	t.Cleanup(func() { server.Stop(); _ = listener.Close() })
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	t.Cleanup(cancel)
-	conn, err := grpc.DialContext(ctx, "bufnet",
-		grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return listener.Dial() }),
-		grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock(),
+	conn := chatTestConnect(ctx, t,
+		grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) { return listener.DialContext(ctx) }),
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
 	)
-	if err != nil {
-		t.Fatalf("connect local server console: %v", err)
-	}
-	t.Cleanup(func() { _ = conn.Close() })
 	return rpcpb.NewSliverRPCClient(conn), ctx
 }
 
@@ -61,17 +57,7 @@ func TestLocalServerChatSharesChannelsAndDirectMessagesWithOperators(t *testing.
 	local, localCtx := localChatTestClient(t)
 	// Even metadata naming another operator cannot select the local actor.
 	localCtx = metadata.AppendToOutgoingContext(localCtx, "operator", account.name)
-	self, err := local.ChatGetPresence(localCtx, &clientpb.ChatPresenceReq{})
-	if err != nil || self.GetOperatorName() != "server" {
-		t.Fatalf("local identity: %v, %v", self, err)
-	}
-	var serverAccounts int64
-	if err := db.Session().Model(&models.Operator{}).Where("name = ?", "server").Count(&serverAccounts).Error; err != nil {
-		t.Fatal(err)
-	}
-	if serverAccounts != 0 {
-		t.Fatal("local chat required or created a server operator account")
-	}
+	chatTestAssertServerIdentity(localCtx, t, local)
 	channel, err := local.ChatCreateChannel(localCtx, &clientpb.ChatCreateChannelReq{
 		Name: "#local-" + models.NewUUID().String(), Private: true, InviteOnly: true,
 	})
@@ -84,27 +70,11 @@ func TestLocalServerChatSharesChannelsAndDirectMessagesWithOperators(t *testing.
 	if _, err := operator.ChatJoinChannel(operatorCtx, &clientpb.ChatJoinChannelReq{ChannelID: channel.ID}); err != nil {
 		t.Fatal(err)
 	}
-	localEvents := chatTestEvents(t, local, localCtx)
-	operatorEvents := chatTestEvents(t, operator, operatorCtx)
-	otherEvents := chatTestEvents(t, other, otherCtx)
+	localEvents := chatTestEvents(localCtx, t, local)
+	operatorEvents := chatTestEvents(operatorCtx, t, operator)
+	otherEvents := chatTestEvents(otherCtx, t, other)
 	chatTestWaitReady(t, localEvents, operatorEvents, otherEvents)
-	presence, err := operator.ChatGetPresence(operatorCtx, &clientpb.ChatPresenceReq{OperatorName: "server"})
-	if err != nil || !presence.GetOnline() {
-		t.Fatalf("local event stream did not make server online: %v, %v", presence, err)
-	}
-	operators, err := operator.GetOperators(operatorCtx, &commonpb.Empty{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	serverEntries := 0
-	for _, entry := range operators.Operators {
-		if entry.Name == "server" && entry.Online {
-			serverEntries++
-		}
-	}
-	if serverEntries != 1 {
-		t.Fatalf("operator discovery returned %d online server entries", serverEntries)
-	}
+	chatTestAssertServerPresence(operatorCtx, t, operator)
 	var sent []*clientpb.ChatEvent
 	for _, request := range []struct {
 		client rpcpb.SliverRPCClient
@@ -125,39 +95,15 @@ func TestLocalServerChatSharesChannelsAndDirectMessagesWithOperators(t *testing.
 	}
 	marker := "local-chat-delivered-" + models.NewUUID().String()
 	core.EventBroker.Publish(core.Event{EventType: marker})
-	for label, stream := range map[string]*chatTestEventStream{"local": localEvents, "operator": operatorEvents, "outsider": otherEvents} {
-		events := chatTestCollectUntil(t, stream, marker)
-		if label == "outsider" {
-			if len(events) != 0 {
-				t.Fatalf("server chat leaked private events to outsider: %v", events)
-			}
-			continue
-		}
-		if len(events) != len(sent) {
-			t.Fatalf("%s received %d chat events, want %d", label, len(events), len(sent))
-		}
-		for i, event := range events {
-			if event.ID != sent[i].ID || event.ActorName != sent[i].ActorName {
-				t.Fatalf("%s event %d lost authoritative identity or order", label, i)
-			}
-		}
-	}
-	for _, request := range []struct {
-		client rpcpb.SliverRPCClient
-		ctx    context.Context
-		input  *clientpb.ChatHistoryReq
-		first  int
-	}{
+	chatTestAssertDelivery(t, marker,
+		map[string]*chatTestEventStream{"local": localEvents, "operator": operatorEvents, "outsider": otherEvents}, sent,
+	)
+	chatTestAssertHistory(t, sent, []chatTestHistoryRequest{
 		{local, localCtx, &clientpb.ChatHistoryReq{ChannelID: channel.ID, AfterID: sent[0].ID - 1}, 0},
 		{operator, operatorCtx, &clientpb.ChatHistoryReq{ChannelID: channel.ID, AfterID: sent[0].ID - 1}, 0},
 		{local, localCtx, &clientpb.ChatHistoryReq{OperatorName: account.name}, 2},
 		{operator, operatorCtx, &clientpb.ChatHistoryReq{OperatorName: "server"}, 2},
-	} {
-		history, err := request.client.ChatGetHistory(request.ctx, request.input)
-		if err != nil || len(history.GetEvents()) != 2 || history.Events[0].ID != sent[request.first].ID || history.Events[1].ID != sent[request.first+1].ID {
-			t.Fatalf("server/operator persisted history mismatch: %v, %v", history, err)
-		}
-	}
+	})
 }
 
 func TestLocalServerChatObeysChannelMembershipAndModeration(t *testing.T) {
@@ -165,7 +111,7 @@ func TestLocalServerChatObeysChannelMembershipAndModeration(t *testing.T) {
 	account := newChatTestAccount(t, true)
 	operator, operatorCtx := chatTestClient(t, listener, account)
 	local, localCtx := localChatTestClient(t)
-	localEvents := chatTestEvents(t, local, localCtx)
+	localEvents := chatTestEvents(localCtx, t, local)
 	chatTestWaitReady(t, localEvents)
 	channel, err := operator.ChatCreateChannel(operatorCtx, &clientpb.ChatCreateChannelReq{
 		Name: "#restricted-" + models.NewUUID().String(), Private: true, InviteOnly: true, Moderated: true, TopicRestricted: true,
@@ -176,17 +122,7 @@ func TestLocalServerChatObeysChannelMembershipAndModeration(t *testing.T) {
 	if _, err := operator.ChatSendMessage(operatorCtx, &clientpb.ChatSendMessageReq{ChannelID: channel.ID, Body: "members only"}); err != nil {
 		t.Fatal(err)
 	}
-	marker := "local-chat-hidden-" + models.NewUUID().String()
-	core.EventBroker.Publish(core.Event{EventType: marker})
-	if events := chatTestCollectUntil(t, localEvents, marker); len(events) != 0 {
-		t.Fatalf("unjoined server received private channel events: %v", events)
-	}
-	if _, err := local.ChatGetHistory(localCtx, &clientpb.ChatHistoryReq{ChannelID: channel.ID}); status.Code(err) != codes.PermissionDenied && status.Code(err) != codes.NotFound {
-		t.Fatalf("unjoined server read private history: %v", err)
-	}
-	if _, err := local.ChatJoinChannel(localCtx, &clientpb.ChatJoinChannelReq{ChannelID: channel.ID}); status.Code(err) != codes.PermissionDenied {
-		t.Fatalf("server bypassed invitation requirement: %v", err)
-	}
+	chatTestAssertUnjoinedServer(localCtx, t, local, localEvents, channel.ID)
 	if _, err := operator.ChatInvite(operatorCtx, &clientpb.ChatMemberActionReq{ChannelID: channel.ID, OperatorName: "server"}); err != nil {
 		t.Fatalf("invite virtual server identity: %v", err)
 	}
@@ -224,7 +160,7 @@ func TestRemoteOperatorCannotClaimReservedServerChatIdentity(t *testing.T) {
 	if _, err := remote.ChatCreateChannel(remoteCtx, &clientpb.ChatCreateChannelReq{Name: "#forged-" + models.NewUUID().String()}); status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("remote server certificate mutated chat: %v", err)
 	}
-	remoteEvents := chatTestEvents(t, remote, remoteCtx)
+	remoteEvents := chatTestEvents(remoteCtx, t, remote)
 	chatTestWaitReady(t, remoteEvents)
 	account := newChatTestAccount(t, true)
 	operator, operatorCtx := chatTestClient(t, listener, account)
@@ -264,5 +200,73 @@ func TestRemoteOperatorCannotClaimReservedServerChatIdentity(t *testing.T) {
 	}
 	if _, err := remote.ChatGetHistory(remoteCtx, &clientpb.ChatHistoryReq{OperatorName: account.name, AfterID: secret.ID - 1}); status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("reserved remote account read local server history: %v", err)
+	}
+}
+
+func chatTestAssertServerIdentity(localCtx context.Context, t *testing.T, local rpcpb.SliverRPCClient) {
+	t.Helper()
+	self, err := local.ChatGetPresence(localCtx, &clientpb.ChatPresenceReq{})
+	if err != nil || self.GetOperatorName() != "server" {
+		t.Fatalf("local identity: %v, %v", self, err)
+	}
+	var serverAccounts int64
+	if err := db.Session().Model(&models.Operator{}).Where("name = ?", "server").Count(&serverAccounts).Error; err != nil {
+		t.Fatal(err)
+	}
+	if serverAccounts != 0 {
+		t.Fatal("local chat required or created a server operator account")
+	}
+}
+
+func chatTestAssertServerPresence(operatorCtx context.Context, t *testing.T, operator rpcpb.SliverRPCClient) {
+	t.Helper()
+	presence, err := operator.ChatGetPresence(operatorCtx, &clientpb.ChatPresenceReq{OperatorName: "server"})
+	if err != nil || !presence.GetOnline() {
+		t.Fatalf("local event stream did not make server online: %v, %v", presence, err)
+	}
+	operators, err := operator.GetOperators(operatorCtx, &commonpb.Empty{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	serverEntries := 0
+	for _, entry := range operators.Operators {
+		if entry.Name == "server" && entry.Online {
+			serverEntries++
+		}
+	}
+	if serverEntries != 1 {
+		t.Fatalf("operator discovery returned %d online server entries", serverEntries)
+	}
+}
+
+type chatTestHistoryRequest struct {
+	client rpcpb.SliverRPCClient
+	ctx    context.Context
+	input  *clientpb.ChatHistoryReq
+	first  int
+}
+
+func chatTestAssertHistory(t *testing.T, sent []*clientpb.ChatEvent, requests []chatTestHistoryRequest) {
+	t.Helper()
+	for _, request := range requests {
+		history, err := request.client.ChatGetHistory(request.ctx, request.input)
+		if err != nil || len(history.GetEvents()) != 2 || history.Events[0].ID != sent[request.first].ID || history.Events[1].ID != sent[request.first+1].ID {
+			t.Fatalf("server/operator persisted history mismatch: %v, %v", history, err)
+		}
+	}
+}
+
+func chatTestAssertUnjoinedServer(localCtx context.Context, t *testing.T, local rpcpb.SliverRPCClient, localEvents *chatTestEventStream, channelID string) {
+	t.Helper()
+	marker := "local-chat-hidden-" + models.NewUUID().String()
+	core.EventBroker.Publish(core.Event{EventType: marker})
+	if events := chatTestCollectUntil(t, localEvents, marker); len(events) != 0 {
+		t.Fatalf("unjoined server received private channel events: %v", events)
+	}
+	if _, err := local.ChatGetHistory(localCtx, &clientpb.ChatHistoryReq{ChannelID: channelID}); status.Code(err) != codes.PermissionDenied && status.Code(err) != codes.NotFound {
+		t.Fatalf("unjoined server read private history: %v", err)
+	}
+	if _, err := local.ChatJoinChannel(localCtx, &clientpb.ChatJoinChannelReq{ChannelID: channelID}); status.Code(err) != codes.PermissionDenied {
+		t.Fatalf("server bypassed invitation requirement: %v", err)
 	}
 }

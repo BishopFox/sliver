@@ -45,6 +45,13 @@ func (m *Model) handleKey(key tea.KeyPressMsg) tea.Cmd {
 	case "down":
 		m.inputRecall(1)
 		return nil
+	}
+	return m.handleWindowKey(key)
+}
+
+func (m *Model) handleWindowKey(key tea.KeyPressMsg) tea.Cmd {
+	name := key.String()
+	switch name {
 	case "ctrl+n", "alt+right":
 		m.selectWindow((m.active + 1) % len(m.windows))
 		return m.syncWindows()
@@ -75,8 +82,8 @@ func (m *Model) handleKey(key tea.KeyPressMsg) tea.Cmd {
 		m.refreshViewport()
 		return tea.ClearScreen
 	}
-	if strings.HasPrefix(name, "alt+") && len(name) == 5 && name[4] >= '0' && name[4] <= '9' {
-		m.selectWindow(int(name[4] - '0'))
+	if index, ok := numberedWindowKey(name); ok {
+		m.selectWindow(index)
 		return m.syncWindows()
 	}
 	var cmd tea.Cmd
@@ -84,6 +91,13 @@ func (m *Model) handleKey(key tea.KeyPressMsg) tea.Cmd {
 	m.saveDraft()
 	m.historyPosition = len(m.inputHistory)
 	return cmd
+}
+
+func numberedWindowKey(name string) (int, bool) {
+	if strings.HasPrefix(name, "alt+") && len(name) == 5 && name[4] >= '0' && name[4] <= '9' {
+		return int(name[4] - '0'), true
+	}
+	return 0, false
 }
 
 func (m *Model) submit() tea.Cmd {
@@ -97,81 +111,14 @@ func (m *Model) submit() tea.Cmd {
 		m.refreshViewport()
 		return nil
 	}
-	if len(m.inputHistory) == 0 || m.inputHistory[len(m.inputHistory)-1] != input {
-		m.inputHistory = append(m.inputHistory, input)
-		if len(m.inputHistory) > maxInputHistory {
-			m.inputHistory = m.inputHistory[len(m.inputHistory)-maxInputHistory:]
-		}
-	}
-	m.historyPosition = len(m.inputHistory)
-	m.historyDraft = ""
-	verb, args, hasArgs := strings.Cut(strings.TrimSpace(input), " ")
-	args = strings.TrimSpace(args)
-	if !hasArgs {
-		args = ""
-	}
-	local := true
-	var cmd tea.Cmd
-	switch strings.ToLower(verb) {
-	case "/quit", "/exit":
+	m.recordInput(input)
+	verb, args, _ := strings.Cut(strings.TrimSpace(input), " ")
+	verb, args = strings.ToLower(verb), strings.TrimSpace(args)
+	if verb == "/quit" || verb == "/exit" {
 		return tea.Quit
-	case "/help":
-		m.showHelp(args)
-	case "/clear":
-		w := m.currentWindow()
-		w.lines = nil
-		w.unread = 0
-		w.highlighted = false
-		w.follow = true
-		w.scroll = 0
-		// Retain the confirmed cursor; polling must not refill cleared lines.
-		m.appendLocal(w, "Local scrollback cleared. Server history is unchanged; /history loads earlier messages.")
-		w.oldest = w.cursor + 1
-		w.clearedBefore = w.cursor + 1
-		w.hasOlder = w.cursor > 0
-		w.tailMissing = false
-	case "/query":
-		if args == "" || strings.ContainsAny(args, " \t\r\n") || strings.HasPrefix(args, "#") {
-			m.appendLocal(m.currentWindow(), "Usage: /query operator")
-		} else {
-			t := target{Name: args}
-			delete(m.closedDMs, t.key())
-			m.openWindow(t, nil)
-			m.selectTarget(t)
-			cmd = m.syncWindows()
-		}
-	case "/window", "/win":
-		cmd = m.windowCommand(args)
-	case "/close":
-		m.closeCurrent()
-	case "/history":
-		if m.currentWindow().target.key() == "status" {
-			m.appendLocal(m.currentWindow(), "Select a channel or private window first.")
-		} else {
-			w := m.currentWindow()
-			if w.loading {
-				m.appendLocal(w, "History is already loading.")
-			} else if !w.hasOlder {
-				m.appendLocal(w, "Beginning of stored history reached.")
-			} else {
-				w.follow = false
-				cmd = m.olderHistory()
-			}
-		}
-	default:
-		local = false
 	}
-	if local {
-		// A window switch already saved the old input; remove the command from
-		// that window's draft, without clearing another window's saved draft.
-		if origin.draft == input {
-			origin.draft = ""
-		}
-		if m.currentWindow() == origin && m.input.Value() == input {
-			m.input.SetValue("")
-		}
-		m.saveDraft()
-		m.refreshViewport()
+	if cmd, local := m.localCommand(verb, args); local {
+		m.finishLocalInput(origin, input)
 		return cmd
 	}
 	if !m.initialized {
@@ -181,6 +128,93 @@ func (m *Model) submit() tea.Cmd {
 	}
 	m.saveDraft()
 	return m.execute(input)
+}
+
+func (m *Model) recordInput(input string) {
+	if len(m.inputHistory) == 0 || m.inputHistory[len(m.inputHistory)-1] != input {
+		m.inputHistory = append(m.inputHistory, input)
+		if len(m.inputHistory) > maxInputHistory {
+			m.inputHistory = m.inputHistory[len(m.inputHistory)-maxInputHistory:]
+		}
+	}
+	m.historyPosition = len(m.inputHistory)
+	m.historyDraft = ""
+}
+
+func (m *Model) localCommand(verb, args string) (tea.Cmd, bool) {
+	switch verb {
+	case "/help":
+		m.showHelp(args)
+	case "/clear":
+		m.clearCurrent()
+	case "/query":
+		return m.queryWindow(args), true
+	case "/window", "/win":
+		return m.windowCommand(args), true
+	case "/close":
+		m.closeCurrent()
+	case "/history":
+		return m.historyCommand(), true
+	default:
+		return nil, false
+	}
+	return nil, true
+}
+
+func (m *Model) finishLocalInput(origin *window, input string) {
+	// A window switch already saved the old input; remove the command from
+	// that window's draft, without clearing another window's saved draft.
+	if origin.draft == input {
+		origin.draft = ""
+	}
+	if m.currentWindow() == origin && m.input.Value() == input {
+		m.input.SetValue("")
+	}
+	m.saveDraft()
+	m.refreshViewport()
+}
+
+func (m *Model) clearCurrent() {
+	w := m.currentWindow()
+	w.lines = nil
+	w.unread = 0
+	w.highlighted = false
+	w.follow = true
+	w.scroll = 0
+	// Retain the confirmed cursor; polling must not refill cleared lines.
+	m.appendLocal(w, "Local scrollback cleared. Server history is unchanged; /history loads earlier messages.")
+	w.oldest = w.cursor + 1
+	w.clearedBefore = w.cursor + 1
+	w.hasOlder = w.cursor > 0
+	w.tailMissing = false
+}
+
+func (m *Model) queryWindow(name string) tea.Cmd {
+	if name == "" || strings.ContainsAny(name, " \t\r\n") || strings.HasPrefix(name, "#") {
+		m.appendLocal(m.currentWindow(), "Usage: /query operator")
+		return nil
+	}
+	t := target{Name: name}
+	delete(m.closedDMs, t.key())
+	m.openWindow(t, nil)
+	m.selectTarget(t)
+	return m.syncWindows()
+}
+
+func (m *Model) historyCommand() tea.Cmd {
+	w := m.currentWindow()
+	switch {
+	case w.target.key() == "status":
+		m.appendLocal(w, "Select a channel or private window first.")
+	case w.loading:
+		m.appendLocal(w, "History is already loading.")
+	case !w.hasOlder:
+		m.appendLocal(w, "Beginning of stored history reached.")
+	default:
+		w.follow = false
+		return m.olderHistory()
+	}
+	return nil
 }
 
 func (m *Model) closeCurrent() {
@@ -269,52 +303,7 @@ func (m *Model) complete(direction int) {
 	if len(m.completionChoices) > 0 {
 		m.completionIndex = (m.completionIndex + direction + len(m.completionChoices)) % len(m.completionChoices)
 	} else {
-		runes := []rune(m.input.Value())
-		position := min(m.input.Position(), len(runes))
-		start := position
-		for start > 0 && !unicode.IsSpace(runes[start-1]) {
-			start--
-		}
-		fragment := string(runes[start:position])
-		m.completionPrefix, m.completionSuffix = string(runes[:start]), string(runes[position:])
-		candidates := []string{}
-		if start == 0 && strings.HasPrefix(fragment, "/") {
-			for _, name := range commandNames {
-				if strings.HasPrefix(name, strings.ToLower(fragment)) {
-					candidates = append(candidates, name+" ")
-				}
-			}
-		} else {
-			for _, channel := range m.channels {
-				if channel != nil && strings.HasPrefix(channel.Name, strings.ToLower(fragment)) {
-					candidates = append(candidates, channel.Name+" ")
-				}
-			}
-			for _, operator := range m.operators {
-				if operator != nil && strings.HasPrefix(operator.Name, fragment) {
-					ending := " "
-					if start == 0 {
-						ending = ": "
-					}
-					candidates = append(candidates, operator.Name+ending)
-				}
-			}
-			for _, member := range m.currentWindow().channel.GetMembers() {
-				if member != nil && strings.HasPrefix(member.OperatorName, fragment) {
-					ending := " "
-					if start == 0 {
-						ending = ": "
-					}
-					candidates = append(candidates, member.OperatorName+ending)
-				}
-			}
-		}
-		sort.Strings(candidates)
-		for _, candidate := range candidates {
-			if len(m.completionChoices) == 0 || candidate != m.completionChoices[len(m.completionChoices)-1] {
-				m.completionChoices = append(m.completionChoices, candidate)
-			}
-		}
+		m.startCompletion()
 		if len(m.completionChoices) == 0 {
 			return
 		}
@@ -326,6 +315,61 @@ func (m *Model) complete(direction int) {
 	m.input.SetValue(m.completionPrefix + choice + m.completionSuffix)
 	m.input.SetCursor(len([]rune(m.completionPrefix + choice)))
 	m.saveDraft()
+}
+
+func (m *Model) startCompletion() {
+	runes := []rune(m.input.Value())
+	position := min(m.input.Position(), len(runes))
+	start := position
+	for start > 0 && !unicode.IsSpace(runes[start-1]) {
+		start--
+	}
+	fragment := string(runes[start:position])
+	m.completionPrefix, m.completionSuffix = string(runes[:start]), string(runes[position:])
+	candidates := m.completionCandidates(fragment, start == 0)
+	sort.Strings(candidates)
+	for _, candidate := range candidates {
+		if len(m.completionChoices) == 0 || candidate != m.completionChoices[len(m.completionChoices)-1] {
+			m.completionChoices = append(m.completionChoices, candidate)
+		}
+	}
+}
+
+func (m *Model) completionCandidates(fragment string, firstWord bool) []string {
+	candidates := []string{}
+	if firstWord && strings.HasPrefix(fragment, "/") {
+		for _, name := range commandNames {
+			if strings.HasPrefix(name, strings.ToLower(fragment)) {
+				candidates = append(candidates, name+" ")
+			}
+		}
+		return candidates
+	}
+	for _, channel := range m.channels {
+		if channel != nil && strings.HasPrefix(channel.Name, strings.ToLower(fragment)) {
+			candidates = append(candidates, channel.Name+" ")
+		}
+	}
+	return append(candidates, m.nameCompletions(fragment, firstWord)...)
+}
+
+func (m *Model) nameCompletions(fragment string, firstWord bool) []string {
+	ending := " "
+	if firstWord {
+		ending = ": "
+	}
+	candidates := []string{}
+	for _, operator := range m.operators {
+		if operator != nil && strings.HasPrefix(operator.Name, fragment) {
+			candidates = append(candidates, operator.Name+ending)
+		}
+	}
+	for _, member := range m.currentWindow().channel.GetMembers() {
+		if member != nil && strings.HasPrefix(member.OperatorName, fragment) {
+			candidates = append(candidates, member.OperatorName+ending)
+		}
+	}
+	return candidates
 }
 
 func (m *Model) showHelp(filter string) {

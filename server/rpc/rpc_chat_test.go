@@ -86,14 +86,19 @@ func TestChatRPCIdentityAndQueuedEventPrivacy(t *testing.T) {
 	if _, err := server.ChatSendMessage(mismatch, &clientpb.ChatSendMessageReq{ChannelID: channel.ID, Body: "spoof"}); status.Code(err) != codes.Unauthenticated {
 		t.Fatalf("mismatched identity: %v", err)
 	}
+	assertRevokedChatAccount(aliceCtx, t, server, alice, channel.ID, event)
+}
+
+func assertRevokedChatAccount(ctx context.Context, t *testing.T, server *Server, actor *models.Operator, channelID string, event core.Event) {
+	t.Helper()
 	// Removing the token record invalidates an already-created context too.
-	if err := db.Session().Delete(alice).Error; err != nil {
+	if err := db.Session().Delete(actor).Error; err != nil {
 		t.Fatal(err)
 	}
-	if chatEventVisible(aliceCtx, event) {
+	if chatEventVisible(ctx, event) {
 		t.Fatal("deleted account received a queued message")
 	}
-	if _, err := server.ChatGetChannel(aliceCtx, &clientpb.ChatChannelReq{ChannelID: channel.ID}); status.Code(err) != codes.Unauthenticated {
+	if _, err := server.ChatGetChannel(ctx, &clientpb.ChatChannelReq{ChannelID: channelID}); status.Code(err) != codes.Unauthenticated {
 		t.Fatalf("deleted account access: %v", err)
 	}
 }

@@ -1,3 +1,4 @@
+// Package transport provides authenticated operator RPC listeners.
 package transport
 
 import (
@@ -20,6 +21,7 @@ import (
 	"github.com/bishopfox/sliver/server/db/models"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/connectivity"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
@@ -75,18 +77,13 @@ func chatTestClient(t *testing.T, listener *bufconn.Listener, account chatTestAc
 	pool.AddCert(ca)
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	t.Cleanup(cancel)
-	conn, err := grpc.DialContext(ctx, "bufnet",
-		grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return listener.Dial() }),
+	conn := chatTestConnect(ctx, t,
+		grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) { return listener.DialContext(ctx) }),
 		grpc.WithTransportCredentials(credentials.NewTLS(&tls.Config{
 			Certificates: []tls.Certificate{account.cert}, RootCAs: pool,
 			ServerName: "multiplayer", MinVersion: tls.VersionTLS13,
 		})),
-		grpc.WithBlock(),
 	)
-	if err != nil {
-		t.Fatalf("connect operator over mTLS: %v", err)
-	}
-	t.Cleanup(func() { _ = conn.Close() })
 	return rpcpb.NewSliverRPCClient(conn), metadata.NewOutgoingContext(ctx, metadata.Pairs("authorization", "Bearer "+account.token))
 }
 
@@ -95,7 +92,7 @@ type chatTestEventStream struct {
 	errors chan error
 }
 
-func chatTestEvents(t *testing.T, client rpcpb.SliverRPCClient, ctx context.Context) *chatTestEventStream {
+func chatTestEvents(ctx context.Context, t *testing.T, client rpcpb.SliverRPCClient) *chatTestEventStream {
 	t.Helper()
 	stream, err := client.Events(ctx, &commonpb.Empty{})
 	if err != nil {
@@ -195,7 +192,7 @@ func TestChatMTLSIdentityHistoryAndPrivateEventIsolation(t *testing.T) {
 	if _, err := bobClient.ChatJoinChannel(bobCtx, &clientpb.ChatJoinChannelReq{ChannelID: channel.ID}); err != nil {
 		t.Fatalf("join invited channel: %v", err)
 	}
-	aliceEvents, bobEvents, outsiderEvents := chatTestEvents(t, aliceClient, aliceCtx), chatTestEvents(t, bobClient, bobCtx), chatTestEvents(t, outsiderClient, outsiderCtx)
+	aliceEvents, bobEvents, outsiderEvents := chatTestEvents(aliceCtx, t, aliceClient), chatTestEvents(bobCtx, t, bobClient), chatTestEvents(outsiderCtx, t, outsiderClient)
 	chatTestWaitReady(t, aliceEvents, bobEvents, outsiderEvents)
 	message, err := aliceClient.ChatSendMessage(aliceCtx, &clientpb.ChatSendMessageReq{ChannelID: channel.ID, Body: "private channel message"})
 	if err != nil {
@@ -203,16 +200,10 @@ func TestChatMTLSIdentityHistoryAndPrivateEventIsolation(t *testing.T) {
 	}
 	marker := "chat-delivered-" + models.NewUUID().String()
 	core.EventBroker.Publish(core.Event{EventType: marker})
-	for label, stream := range map[string]*chatTestEventStream{"sender": aliceEvents, "member": bobEvents, "outsider": outsiderEvents} {
-		events := chatTestCollectUntil(t, stream, marker)
-		if label == "outsider" {
-			if len(events) != 0 {
-				t.Fatalf("private channel events leaked to outsider: %v", events)
-			}
-		} else if len(events) != 1 || events[0].ID != message.ID || events[0].ActorName != alice.name || events[0].Body != "private channel message" {
-			t.Fatalf("unexpected %s events: %v", label, events)
-		}
-	}
+	chatTestAssertDelivery(t, marker,
+		map[string]*chatTestEventStream{"sender": aliceEvents, "member": bobEvents, "outsider": outsiderEvents},
+		[]*clientpb.ChatEvent{{ID: message.ID, ActorName: alice.name, Body: "private channel message"}},
+	)
 	history, err := bobClient.ChatGetHistory(bobCtx, &clientpb.ChatHistoryReq{ChannelID: channel.ID, AfterID: message.ID - 1, Limit: 10})
 	if err != nil || len(history.GetEvents()) != 1 || history.Events[0].ID != message.ID {
 		t.Fatalf("member cannot recover persisted message: %v, %v", history, err)
@@ -226,30 +217,67 @@ func TestChatMTLSIdentityHistoryAndPrivateEventIsolation(t *testing.T) {
 	}
 	marker = "chat-direct-" + models.NewUUID().String()
 	core.EventBroker.Publish(core.Event{EventType: marker})
-	for label, stream := range map[string]*chatTestEventStream{"sender": aliceEvents, "recipient": bobEvents, "outsider": outsiderEvents} {
+	chatTestAssertDelivery(t, marker,
+		map[string]*chatTestEventStream{"sender": aliceEvents, "recipient": bobEvents, "outsider": outsiderEvents},
+		[]*clientpb.ChatEvent{{ID: direct.ID, ActorName: alice.name, TargetName: bob.name, Body: "private direct message"}},
+	)
+	chatTestRejectMismatchedIdentity(t, listener, alice, outsider, channel.ID)
+}
+
+func chatTestConnect(ctx context.Context, t *testing.T, options ...grpc.DialOption) *grpc.ClientConn {
+	t.Helper()
+	conn, err := grpc.NewClient("passthrough:///bufnet", options...)
+	if err != nil {
+		t.Fatalf("create chat connection: %v", err)
+	}
+	t.Cleanup(func() { _ = conn.Close() })
+	conn.Connect()
+	for state := conn.GetState(); state != connectivity.Ready; state = conn.GetState() {
+		if !conn.WaitForStateChange(ctx, state) {
+			t.Fatalf("connect chat client: %v (last state %s)", ctx.Err(), state)
+		}
+	}
+	return conn
+}
+
+func chatTestAssertDelivery(t *testing.T, marker string, streams map[string]*chatTestEventStream, expected []*clientpb.ChatEvent) {
+	t.Helper()
+	for label, stream := range streams {
 		events := chatTestCollectUntil(t, stream, marker)
 		if label == "outsider" {
 			if len(events) != 0 {
-				t.Fatalf("direct message leaked to outsider: %v", events)
+				t.Fatalf("private chat events leaked to outsider: %v", events)
 			}
-		} else if len(events) != 1 || events[0].ID != direct.ID || events[0].ActorName != alice.name || events[0].TargetName != bob.name {
-			t.Fatalf("unexpected %s direct events: %v", label, events)
+			continue
+		}
+		if len(events) != len(expected) {
+			t.Fatalf("%s received %d chat events, want %d", label, len(events), len(expected))
+		}
+		for i, event := range events {
+			want := expected[i]
+			if event.ID != want.ID || event.ActorName != want.ActorName || event.Body != want.Body || event.TargetName != want.TargetName {
+				t.Fatalf("unexpected %s event %d: %v, want %v", label, i, event, want)
+			}
 		}
 	}
+}
+
+func chatTestRejectMismatchedIdentity(t *testing.T, listener *bufconn.Listener, alice, outsider chatTestAccount, channelID string) {
+	t.Helper()
 	// Reusing an already-cached valid token with a different valid certificate
 	// must not permit either chat mutation or private history access.
 	mismatch := outsider
 	mismatch.token = alice.token
 	mismatchClient, mismatchCtx := chatTestClient(t, listener, mismatch)
-	if _, err := mismatchClient.ChatSendMessage(mismatchCtx, &clientpb.ChatSendMessageReq{ChannelID: channel.ID, Body: "forged"}); status.Code(err) != codes.Unauthenticated {
+	if _, err := mismatchClient.ChatSendMessage(mismatchCtx, &clientpb.ChatSendMessageReq{ChannelID: channelID, Body: "forged"}); status.Code(err) != codes.Unauthenticated {
 		t.Fatalf("mismatched token and certificate accepted for chat: %v", err)
 	}
-	if _, err := mismatchClient.ChatGetHistory(mismatchCtx, &clientpb.ChatHistoryReq{ChannelID: channel.ID}); status.Code(err) != codes.Unauthenticated {
+	if _, err := mismatchClient.ChatGetHistory(mismatchCtx, &clientpb.ChatHistoryReq{ChannelID: channelID}); status.Code(err) != codes.Unauthenticated {
 		t.Fatalf("mismatched identity read private history: %v", err)
 	}
 	builder := newChatTestAccount(t, false)
 	builderClient, builderCtx := chatTestClient(t, listener, builder)
-	if _, err := builderClient.ChatGetHistory(builderCtx, &clientpb.ChatHistoryReq{ChannelID: channel.ID}); status.Code(err) != codes.PermissionDenied {
+	if _, err := builderClient.ChatGetHistory(builderCtx, &clientpb.ChatHistoryReq{ChannelID: channelID}); status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("builder account accepted for chat: %v", err)
 	}
 }

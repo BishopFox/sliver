@@ -20,6 +20,7 @@ import (
 	"gorm.io/gorm/logger"
 )
 
+// Chat limits bound membership, message metadata, and query page sizes.
 const (
 	MaxMembers       = 1000
 	MaxMessageBytes  = 4096
@@ -47,6 +48,7 @@ type Service struct {
 	publish func(Delivery)
 }
 
+// New connects the chat service to the server database and event publisher.
 func New(session func() *gorm.DB, publish func(Delivery)) *Service {
 	return &Service{session: func() *gorm.DB {
 		// SQL interpolation must never copy chat contents into server logs.
@@ -74,12 +76,12 @@ func invalid(message string) error { return status.Error(codes.InvalidArgument, 
 func denied() error                { return status.Error(codes.PermissionDenied, "channel permission denied") }
 func hidden() error                { return status.Error(codes.NotFound, "channel not found") }
 
-func validateText(value string, max int, multiline bool) error {
-	if len(value) > max || !utf8.ValidString(value) {
+func validateText(value string, limit int, multiline bool) error {
+	if len(value) > limit || !utf8.ValidString(value) {
 		return invalid("invalid text length or UTF-8")
 	}
 	for _, r := range value {
-		if unicode.IsControl(r) && !(multiline && (r == '\n' || r == '\t')) {
+		if unicode.IsControl(r) && (!multiline || (r != '\n' && r != '\t')) {
 			return invalid("text contains control characters")
 		}
 	}
@@ -107,7 +109,7 @@ func channelID(value string) error {
 // exact keeps certificate-name comparisons case sensitive even with a MySQL
 // database using a case-insensitive default collation. column is never user input.
 func exact(tx *gorm.DB, column, value string) *gorm.DB {
-	if tx.Dialector.Name() == "mysql" {
+	if tx.Name() == "mysql" {
 		return tx.Where("BINARY "+column+" = ?", value)
 	}
 	return tx.Where(column+" = ?", value)

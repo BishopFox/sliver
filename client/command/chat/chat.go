@@ -70,12 +70,7 @@ func runChat(cmd *cobra.Command, con *console.SliverClient, args []string) error
 	restoreNotifications := suppressChatNotifications(con)
 	defer restoreNotifications()
 
-	server := "current server"
-	if con.IsServer {
-		server = "local server"
-	} else if details, _, _ := con.CurrentConnection(); details != nil && details.Config != nil && details.Config.LHost != "" {
-		server = net.JoinHostPort(details.Config.LHost, strconv.Itoa(details.Config.LPort))
-	}
+	server := chatServerName(con)
 	model := newChatProgramModel(ctx, con.Rpc, events, server, initial, time.Duration(seconds)*time.Second)
 	_, err = runChatProgram(model,
 		tea.WithContext(ctx),
@@ -112,7 +107,7 @@ func validInitialChannel(name string) bool {
 		return false
 	}
 	for _, char := range name[1:] {
-		if !((char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z') || (char >= '0' && char <= '9') || char == '_' || char == '-') {
+		if !validChannelCharacter(char) {
 			return false
 		}
 	}
@@ -151,4 +146,19 @@ func configureChatTerminal() (chatTerminal, error) {
 		terminal.width, terminal.height = width, height
 	}
 	return terminal, nil
+}
+
+func chatServerName(con *console.SliverClient) string {
+	if con.IsServer {
+		return "local server"
+	}
+	if details, _, _ := con.CurrentConnection(); details != nil && details.Config != nil && details.Config.LHost != "" {
+		return net.JoinHostPort(details.Config.LHost, strconv.Itoa(details.Config.LPort))
+	}
+	return "current server"
+}
+
+func validChannelCharacter(char rune) bool {
+	return (char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z') ||
+		(char >= '0' && char <= '9') || char == '_' || char == '-'
 }

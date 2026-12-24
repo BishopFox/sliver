@@ -131,6 +131,7 @@ func inputPrompt(m *Model) string {
 
 func inputPromptWidth(m *Model) int { return ansi.StringWidth(inputPrompt(m)) }
 
+// View renders the transcript, status bars, and active input line.
 func (m *Model) View() tea.View {
 	width, height := max(1, m.width), max(1, m.height)
 	if width < 26 || height < 6 {
@@ -169,8 +170,8 @@ func (m *Model) View() tea.View {
 	view.MouseMode = tea.MouseModeNone
 	view.Cursor = input.Cursor()
 	if view.Cursor != nil {
-		view.Cursor.Position.X = min(width-1, view.Cursor.Position.X+inputPromptWidth(m))
-		view.Cursor.Position.Y = height - 1
+		view.Cursor.X = min(width-1, view.Cursor.X+inputPromptWidth(m))
+		view.Cursor.Y = height - 1
 	}
 	return view
 }
@@ -282,17 +283,7 @@ func renderEvent(event *clientpb.ChatEvent) string {
 	target := safeText(event.TargetName, false)
 	body := safeText(event.Body, true)
 	if event.Type == clientpb.ChatEventType_CHAT_EVENT_TYPE_MESSAGE {
-		switch event.MessageKind {
-		case clientpb.ChatMessageKind_CHAT_MESSAGE_KIND_ACTION:
-			return ircAction.Render("* "+nick+" ") + body
-		case clientpb.ChatMessageKind_CHAT_MESSAGE_KIND_NOTICE:
-			return ircNotice.Render("-"+nick+"- ") + body
-		default:
-			if event.ChannelID == "" {
-				return ircSystem.Render("*"+nick+"* ") + body
-			}
-			return ircNick.Render("<"+nick+"> ") + body
-		}
+		return renderMessage(event, nick, body)
 	}
 	note := ""
 	switch event.Type {
@@ -318,12 +309,7 @@ func renderEvent(event *clientpb.ChatEvent) string {
 	case clientpb.ChatEventType_CHAT_EVENT_TYPE_UNBAN:
 		note = nick + " removed the ban on " + target
 	case clientpb.ChatEventType_CHAT_EVENT_TYPE_AWAY:
-		if body == "" {
-			note = nick + " is back"
-		} else {
-			note = nick + " is away: " + body
-			body = ""
-		}
+		return ircSystem.Render("*** ") + renderAway(nick, body)
 	default:
 		note = "Channel state changed"
 	}
@@ -331,6 +317,27 @@ func renderEvent(event *clientpb.ChatEvent) string {
 		note += " (" + body + ")"
 	}
 	return ircSystem.Render("*** ") + note
+}
+
+func renderAway(nick, body string) string {
+	if body == "" {
+		return nick + " is back"
+	}
+	return nick + " is away: " + body
+}
+
+func renderMessage(event *clientpb.ChatEvent, nick, body string) string {
+	switch event.MessageKind {
+	case clientpb.ChatMessageKind_CHAT_MESSAGE_KIND_ACTION:
+		return ircAction.Render("* "+nick+" ") + body
+	case clientpb.ChatMessageKind_CHAT_MESSAGE_KIND_NOTICE:
+		return ircNotice.Render("-"+nick+"- ") + body
+	default:
+		if event.ChannelID == "" {
+			return ircSystem.Render("*"+nick+"* ") + body
+		}
+		return ircNick.Render("<"+nick+"> ") + body
+	}
 }
 
 func roleName(role clientpb.ChatRole) string {

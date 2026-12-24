@@ -160,6 +160,7 @@ func NewModel(ctx context.Context, rpc rpcpb.SliverRPCClient, listener <-chan *c
 	return m
 }
 
+// Init starts history reconciliation and the existing event subscription.
 func (m *Model) Init() tea.Cmd {
 	cmds := []tea.Cmd{m.requestSnapshot(), clockTick(m.ctx)}
 	if m.listener != nil {
@@ -171,6 +172,7 @@ func (m *Model) Init() tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
+// Update applies terminal input and asynchronous chat results to the model.
 func (m *Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := message.(type) {
 	case tea.WindowSizeMsg:
@@ -181,18 +183,9 @@ func (m *Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.refreshViewport()
 		return m, nil
 	case terminalSizeMsg:
-		if msg.width > 0 && msg.height > 0 && (msg.width != m.width || msg.height != m.height) {
-			m.width, m.height = msg.width, msg.height
-			m.resize()
-		}
-		return m, pollTerminalSize(m.ctx)
+		return m, m.updateTerminalSize(msg)
 	case tickMsg:
-		m.now = time.Time(msg)
-		cmds := []tea.Cmd{clockTick(m.ctx)}
-		if m.now.Sub(m.lastRefresh) >= refreshInterval {
-			cmds = append(cmds, m.requestSnapshot())
-		}
-		return m, tea.Batch(cmds...)
+		return m, m.updateClock(msg)
 	case snapshotMsg:
 		return m, m.applySnapshot(msg)
 	case historyMsg:
@@ -200,55 +193,84 @@ func (m *Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	case actionMsg:
 		return m, m.applyAction(msg)
 	case eventMsg:
-		if msg.closed {
-			m.appendStatus("Live events ended; history reconciliation remains active.")
-			m.refreshViewport()
-			return m, nil
-		}
-		cmds := []tea.Cmd{waitEvent(m.ctx, m.listener)}
-		if msg.event != nil {
-			switch msg.event.EventType {
-			case consts.ChatEvent:
-				cmds = append(cmds, m.receiveEvent(msg.event.Chat))
-			case consts.ClientToastEvent:
-				m.appendStatus(string(msg.event.Data))
-			case consts.JoinedEvent, consts.LeftEvent:
-				cmds = append(cmds, m.requestSnapshot())
-			}
-		}
-		m.refreshViewport()
-		return m, tea.Batch(cmds...)
+		return m, m.updateEvent(msg)
 	case tea.KeyPressMsg:
 		return m, m.handleKey(msg)
 	case tea.PasteMsg:
-		// Pasting newlines must not become a sequence of executable slash
-		// commands. Insert a single inert input line and require Enter.
-		text := strings.Map(func(r rune) rune {
-			if r == '\n' || r == '\r' || r == '\t' {
-				return ' '
-			}
-			if unicode.IsControl(r) {
-				return -1
-			}
-			return r
-		}, msg.Content)
-		var cmd tea.Cmd
-		m.input, cmd = m.input.Update(tea.PasteMsg{Content: text})
-		m.saveDraft()
-		m.resetCompletion()
-		return m, cmd
+		return m, m.pasteInput(msg.Content)
 	case tea.MouseWheelMsg:
-		var cmd tea.Cmd
-		m.viewport, cmd = m.viewport.Update(msg)
-		m.saveScroll()
-		if m.viewport.AtTop() {
-			return m, tea.Batch(cmd, m.olderHistory())
-		}
-		return m, cmd
+		return m, m.scrollMouse(msg)
 	}
 	var cmd tea.Cmd
 	m.input, cmd = m.input.Update(message)
 	return m, cmd
+}
+
+func (m *Model) updateTerminalSize(msg terminalSizeMsg) tea.Cmd {
+	if msg.width > 0 && msg.height > 0 && (msg.width != m.width || msg.height != m.height) {
+		m.width, m.height = msg.width, msg.height
+		m.resize()
+	}
+	return pollTerminalSize(m.ctx)
+}
+
+func (m *Model) updateClock(msg tickMsg) tea.Cmd {
+	m.now = time.Time(msg)
+	cmds := []tea.Cmd{clockTick(m.ctx)}
+	if m.now.Sub(m.lastRefresh) >= refreshInterval {
+		cmds = append(cmds, m.requestSnapshot())
+	}
+	return tea.Batch(cmds...)
+}
+
+func (m *Model) updateEvent(msg eventMsg) tea.Cmd {
+	if msg.closed {
+		m.appendStatus("Live events ended; history reconciliation remains active.")
+		m.refreshViewport()
+		return nil
+	}
+	cmds := []tea.Cmd{waitEvent(m.ctx, m.listener)}
+	if msg.event != nil {
+		switch msg.event.EventType {
+		case consts.ChatEvent:
+			cmds = append(cmds, m.receiveEvent(msg.event.Chat))
+		case consts.ClientToastEvent:
+			m.appendStatus(string(msg.event.Data))
+		case consts.JoinedEvent, consts.LeftEvent:
+			cmds = append(cmds, m.requestSnapshot())
+		}
+	}
+	m.refreshViewport()
+	return tea.Batch(cmds...)
+}
+
+func (m *Model) pasteInput(content string) tea.Cmd {
+	// Pasting newlines must not become a sequence of executable slash
+	// commands. Insert a single inert input line and require Enter.
+	text := strings.Map(func(r rune) rune {
+		if r == '\n' || r == '\r' || r == '\t' {
+			return ' '
+		}
+		if unicode.IsControl(r) {
+			return -1
+		}
+		return r
+	}, content)
+	var cmd tea.Cmd
+	m.input, cmd = m.input.Update(tea.PasteMsg{Content: text})
+	m.saveDraft()
+	m.resetCompletion()
+	return cmd
+}
+
+func (m *Model) scrollMouse(msg tea.MouseWheelMsg) tea.Cmd {
+	var cmd tea.Cmd
+	m.viewport, cmd = m.viewport.Update(msg)
+	m.saveScroll()
+	if m.viewport.AtTop() {
+		return tea.Batch(cmd, m.olderHistory())
+	}
+	return cmd
 }
 
 func (m *Model) currentWindow() *window {
@@ -418,11 +440,8 @@ func (m *Model) mergeEvents(w *window, events []*clientpb.ChatEvent, older, noti
 		}
 		seen[event.ID] = true
 		w.lines = append(w.lines, line{event: event, at: time.UnixMilli(event.CreatedAt)})
-		if notify && event.Type == clientpb.ChatEventType_CHAT_EVENT_TYPE_MESSAGE && event.ActorName != m.self && (w != m.currentWindow() || !w.follow) {
-			w.unread++
-			if event.ChannelID == "" || mentions(event.Body, m.self) {
-				w.highlighted = true
-			}
+		if notify {
+			m.markUnread(w, event)
 		}
 	}
 	sort.SliceStable(w.lines, func(i, j int) bool {
@@ -434,6 +453,16 @@ func (m *Model) mergeEvents(w *window, events []*clientpb.ChatEvent, older, noti
 	})
 	m.trimLines(w, older)
 	restoreAnchor(w, anchor, m.width)
+}
+
+func (m *Model) markUnread(w *window, event *clientpb.ChatEvent) {
+	if event.Type != clientpb.ChatEventType_CHAT_EVENT_TYPE_MESSAGE || event.ActorName == m.self || (w == m.currentWindow() && w.follow) {
+		return
+	}
+	w.unread++
+	if event.ChannelID == "" || mentions(event.Body, m.self) {
+		w.highlighted = true
+	}
 }
 
 type transcriptAnchor struct {

@@ -72,6 +72,11 @@ func TestLocalServerIdentityRequiresTrustedContext(t *testing.T) {
 	if err != nil || id != models.NilUUID() {
 		t.Fatalf("local server unexpectedly requires a token row: %s, %v", id, err)
 	}
+	assertRemoteIdentityCannotRetainLocalPrivileges(ctx, t)
+}
+
+func assertRemoteIdentityCannotRetainLocalPrivileges(ctx context.Context, t *testing.T) {
+	t.Helper()
 	// A certificate common name cannot create the private local marker.
 	untrusted := chatIdentityPeer(context.Background(), LocalServerName, true)
 	if name, err := OperatorName(untrusted); status.Code(err) != codes.Unauthenticated || name != "" || IsLocalServer(untrusted) {

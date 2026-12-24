@@ -73,19 +73,7 @@ func TestChatLaunchCleansUpAfterProgramFailure(t *testing.T) {
 	if !ran || !closedTerminal || !restoredNotifications || capturedCtx.Err() != context.Canceled {
 		t.Fatalf("cleanup state: ran=%v terminal=%v notifications=%v context=%v", ran, closedTerminal, restoredNotifications, capturedCtx.Err())
 	}
-	count := 0
-	con.EventListeners.Range(func(_, _ any) bool { count++; return true })
-	if count != 0 {
-		t.Fatal("chat event listener survived exit")
-	}
-	select {
-	case _, ok := <-capturedEvents:
-		if ok {
-			t.Fatal("listener remained open")
-		}
-	default:
-		t.Fatal("listener was not closed")
-	}
+	requireClosedChatListener(t, con, capturedEvents)
 }
 
 func TestChatLaunchLocalServerUsesExistingRPCAndEvents(t *testing.T) {
@@ -129,15 +117,7 @@ func TestChatLaunchLocalServerUsesExistingRPCAndEvents(t *testing.T) {
 	if launched == nil || !closedTerminal || !restoredNotifications || launched.ctx.Err() != context.Canceled {
 		t.Fatal("server chat did not clean up terminal, notifications, and context")
 	}
-	con.EventListeners.Range(func(_, _ any) bool { t.Error("server chat listener survived exit"); return false })
-	select {
-	case _, open := <-launched.listener:
-		if open {
-			t.Fatal("server chat event channel remained open")
-		}
-	default:
-		t.Fatal("server chat event channel was not closed")
-	}
+	requireClosedChatListener(t, con, launched.listener)
 }
 
 func TestChatLaunchRejectsInvalidContextsBeforeTakingTerminal(t *testing.T) {
@@ -214,10 +194,12 @@ func TestChatTerminalFallbackClosesOnlyOpenedHandles(t *testing.T) {
 		t.Fatalf("fallback: %+v %v", terminal, err)
 	}
 	terminal.close()
-	if _, err := openedIn.Stat(); !errors.Is(err, os.ErrClosed) {
+	// A second Close reports os.ErrClosed on all platforms; Stat returns a
+	// native invalid-handle error on Windows instead.
+	if err := openedIn.Close(); !errors.Is(err, os.ErrClosed) {
 		t.Fatalf("opened input not closed: %v", err)
 	}
-	if _, err := openedOut.Stat(); !errors.Is(err, os.ErrClosed) {
+	if err := openedOut.Close(); !errors.Is(err, os.ErrClosed) {
 		t.Fatalf("opened output not closed: %v", err)
 	}
 	if _, err := originalIn.Stat(); err != nil {
@@ -225,5 +207,21 @@ func TestChatTerminalFallbackClosesOnlyOpenedHandles(t *testing.T) {
 	}
 	if _, err := originalOut.Stat(); err != nil {
 		t.Fatalf("closed original output: %v", err)
+	}
+}
+
+func requireClosedChatListener(t *testing.T, con *console.SliverClient, events <-chan *clientpb.Event) {
+	t.Helper()
+	con.EventListeners.Range(func(_, _ any) bool {
+		t.Error("chat event listener survived exit")
+		return false
+	})
+	select {
+	case _, open := <-events:
+		if open {
+			t.Fatal("chat event channel remained open")
+		}
+	default:
+		t.Fatal("chat event channel was not closed")
 	}
 }

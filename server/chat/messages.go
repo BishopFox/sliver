@@ -27,6 +27,7 @@ func validateTarget(channel, operator string) error {
 	return nil
 }
 
+// SendMessage stores an authorized channel or direct message and publishes its committed event.
 func (s *Service) SendMessage(ctx context.Context, actor string, req *clientpb.ChatSendMessageReq) (*clientpb.ChatEvent, error) {
 	if req == nil {
 		return nil, invalid("request is required")
@@ -75,19 +76,7 @@ func (s *Service) SendMessage(ctx context.Context, actor string, req *clientpb.C
 // cursor returns the newest page before that ID. IDs are global, not contiguous
 // per conversation. Current membership authorizes all earlier channel history.
 func (s *Service) GetHistory(ctx context.Context, actor string, req *clientpb.ChatHistoryReq) (*clientpb.ChatHistory, error) {
-	if req == nil {
-		return nil, invalid("request is required")
-	}
-	if err := validateTarget(req.ChannelID, req.OperatorName); err != nil {
-		return nil, err
-	}
-	if req.AfterID != 0 && req.BeforeID != 0 {
-		return nil, invalid("after and before cursors are mutually exclusive")
-	}
-	if req.AfterID > math.MaxInt64 || req.BeforeID > math.MaxInt64 {
-		return nil, invalid("history cursor out of range")
-	}
-	limit, err := pageSize(req.Limit)
+	limit, err := validateHistoryRequest(req)
 	if err != nil {
 		return nil, err
 	}
@@ -97,20 +86,9 @@ func (s *Service) GetHistory(ctx context.Context, actor string, req *clientpb.Ch
 	if err := eligible(tx, actor); err != nil {
 		return nil, dbError(err)
 	}
-	query := tx.Model(&models.ChatEvent{})
-	if req.ChannelID != "" {
-		if _, err := loadChannel(tx, req.ChannelID); err != nil {
-			return nil, dbError(err)
-		}
-		if _, err := requireMember(tx, req.ChannelID, actor); err != nil {
-			return nil, dbError(err)
-		}
-		query = query.Where("channel_id = ?", req.ChannelID)
-	} else {
-		// Retained direct history remains readable after a peer is revoked. The
-		// peer need not currently have an operator record, unlike a send target.
-		query = query.Where("channel_id = ? AND type = ?", "", int32(clientpb.ChatEventType_CHAT_EVENT_TYPE_MESSAGE)).Where(
-			"(actor_name = ? AND target_name = ?) OR (actor_name = ? AND target_name = ?)", actor, req.OperatorName, req.OperatorName, actor)
+	query, err := historyQuery(tx, actor, req)
+	if err != nil {
+		return nil, dbError(err)
 	}
 	if req.AfterID != 0 {
 		query = query.Where("id > ?", req.AfterID).Order("id ASC")
@@ -139,6 +117,42 @@ func (s *Service) GetHistory(ctx context.Context, actor string, req *clientpb.Ch
 	return result, nil
 }
 
+func validateHistoryRequest(req *clientpb.ChatHistoryReq) (int, error) {
+	if req == nil {
+		return 0, invalid("request is required")
+	}
+	if err := validateTarget(req.ChannelID, req.OperatorName); err != nil {
+		return 0, err
+	}
+	if req.AfterID != 0 && req.BeforeID != 0 {
+		return 0, invalid("after and before cursors are mutually exclusive")
+	}
+	if req.AfterID > math.MaxInt64 || req.BeforeID > math.MaxInt64 {
+		return 0, invalid("history cursor out of range")
+	}
+	return pageSize(req.Limit)
+}
+
+func historyQuery(tx *gorm.DB, actor string, req *clientpb.ChatHistoryReq) (*gorm.DB, error) {
+	query := tx.Model(&models.ChatEvent{})
+	if req.ChannelID != "" {
+		if _, err := loadChannel(tx, req.ChannelID); err != nil {
+			return nil, err
+		}
+		if _, err := requireMember(tx, req.ChannelID, actor); err != nil {
+			return nil, err
+		}
+		query = query.Where("channel_id = ?", req.ChannelID)
+	} else {
+		// Retained direct history remains readable after a peer is revoked. The
+		// peer need not currently have an operator record, unlike a send target.
+		query = query.Where("channel_id = ? AND type = ?", "", int32(clientpb.ChatEventType_CHAT_EVENT_TYPE_MESSAGE)).Where(
+			"(actor_name = ? AND target_name = ?) OR (actor_name = ? AND target_name = ?)", actor, req.OperatorName, req.OperatorName, actor)
+	}
+	return query, nil
+}
+
+// ListDMs lists the actor's direct conversations in operator-name order.
 func (s *Service) ListDMs(ctx context.Context, actor string, req *clientpb.ChatListDMsReq) (*clientpb.ChatDMs, error) {
 	if req == nil {
 		return nil, invalid("request is required")
@@ -196,6 +210,7 @@ func (s *Service) ListDMs(ctx context.Context, actor string, req *clientpb.ChatL
 	return result, nil
 }
 
+// SetAway persists the actor's away text and publishes a presence update.
 func (s *Service) SetAway(ctx context.Context, actor string, req *clientpb.ChatSetAwayReq) (*clientpb.ChatPresence, error) {
 	if req == nil {
 		return nil, invalid("request is required")
@@ -228,6 +243,7 @@ func (s *Service) SetAway(ctx context.Context, actor string, req *clientpb.ChatS
 	return result, err
 }
 
+// GetPresence returns an eligible operator's persisted away state.
 func (s *Service) GetPresence(ctx context.Context, actor string, req *clientpb.ChatPresenceReq) (*clientpb.ChatPresence, error) {
 	if req == nil {
 		return nil, invalid("request is required")
