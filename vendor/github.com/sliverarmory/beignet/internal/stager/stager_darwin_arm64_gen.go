@@ -6,7 +6,7 @@ import _ "embed"
 //go:embed stager_darwin_arm64.bin
 var imageDarwinArm64 []byte
 
-const entryOffsetDarwinArm64 = 0x628
+const entryOffsetDarwinArm64 = 0x1628
 
 func loaderTextDarwinArm64() ([]byte, uint64) {
 	return imageDarwinArm64, entryOffsetDarwinArm64

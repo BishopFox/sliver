@@ -3,7 +3,6 @@ package aitools
 import (
 	"context"
 	"fmt"
-	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -256,7 +255,7 @@ func packageToolDefinitions() []serverai.AgenticToolDefinition {
 		},
 		{
 			Name:        "execute_extension",
-			Description: "Execute a server-side AI extension from ~/.sliver/ai/extensions on the selected session or beacon. BOFs are supported and dependencies such as coff-loader are registered automatically when present in the server-side store.",
+			Description: "Execute a server-side AI extension from ~/.sliver/ai/extensions on the selected session or beacon. BOFs are supported and dependencies such as coff-loader are registered automatically when present in the server-side store. BOF file arguments must be slash-separated paths within the selected extension package, relative to its root_path.",
 			Parameters: map[string]any{
 				"type": "object",
 				"properties": mergeSchemaProperties(map[string]any{
@@ -553,11 +552,11 @@ func (e *executor) callExecuteAlias(ctx context.Context, args executeAliasArgs) 
 		return "", err
 	}
 
-	artifactPath, _, err := manifest.artifactForTarget(targetInfo.OS, targetInfo.Arch)
+	artifactPath, artifact, err := manifest.artifactForTarget(targetInfo.OS, targetInfo.Arch)
 	if err != nil {
 		return "", err
 	}
-	binData, err := os.ReadFile(artifactPath)
+	binData, err := readPackageFile(manifest.RootPath, artifact.Path)
 	if err != nil {
 		return "", err
 	}
@@ -710,11 +709,11 @@ func (e *executor) callExecuteExtension(ctx context.Context, args executeExtensi
 		return "", err
 	}
 
-	artifactPath, _, err := command.artifactForTarget(targetInfo.OS, targetInfo.Arch)
+	artifactPath, artifact, err := command.artifactForTarget(targetInfo.OS, targetInfo.Arch)
 	if err != nil {
 		return "", err
 	}
-	artifactData, err := os.ReadFile(artifactPath)
+	artifactData, err := readPackageFile(command.Manifest.RootPath, artifact.Path)
 	if err != nil {
 		return "", err
 	}
@@ -785,11 +784,11 @@ func (e *executor) callExecuteExtension(ctx context.Context, args executeExtensi
 		if err != nil {
 			return "", err
 		}
-		dependencyArtifactPath, _, err := dependency.artifactForTarget(targetInfo.OS, targetInfo.Arch)
+		dependencyArtifactPath, dependencyArtifact, err := dependency.artifactForTarget(targetInfo.OS, targetInfo.Arch)
 		if err != nil {
 			return "", err
 		}
-		dependencyData, err := os.ReadFile(dependencyArtifactPath)
+		dependencyData, err := readPackageFile(dependency.Manifest.RootPath, dependencyArtifact.Path)
 		if err != nil {
 			return "", err
 		}
