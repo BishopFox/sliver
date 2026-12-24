@@ -1,0 +1,593 @@
+package chat
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"runtime"
+	"sort"
+	"strings"
+	"time"
+	"unicode"
+
+	"charm.land/bubbles/v2/textinput"
+	"charm.land/bubbles/v2/viewport"
+	tea "charm.land/bubbletea/v2"
+	consts "github.com/bishopfox/sliver/client/constants"
+	"github.com/bishopfox/sliver/client/termio"
+	"github.com/bishopfox/sliver/protobuf/clientpb"
+	"github.com/bishopfox/sliver/protobuf/rpcpb"
+	"golang.org/x/term"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
+
+const (
+	maxWindowLines     = 2000
+	maxInputHistory    = 100
+	maxHistoryRequests = 8
+	refreshInterval    = 5 * time.Second
+)
+
+type line struct {
+	event *clientpb.ChatEvent
+	text  string
+	at    time.Time
+}
+
+type window struct {
+	id            uint64
+	target        target
+	channel       *clientpb.ChatChannel
+	lines         []line
+	unread        int
+	highlighted   bool
+	cursor        uint64 // Only successful history pages advance this cursor.
+	oldest        uint64
+	hasOlder      bool
+	loading       bool
+	initialized   bool
+	needsSync     bool
+	serverLast    uint64
+	draft         string
+	scroll        int
+	follow        bool
+	tailMissing   bool
+	reloadLatest  bool
+	tailSeen      map[uint64]bool
+	clearedBefore uint64
+}
+
+// Model is the terminal chat state. All changes happen in Update; RPC commands
+// capture immutable request values and return messages to this event loop.
+type Model struct {
+	ctx               context.Context
+	backend           *backend
+	listener          <-chan *clientpb.Event
+	width             int
+	height            int
+	input             textinput.Model
+	viewport          viewport.Model
+	windows           []*window
+	active            int
+	self              string
+	server            string
+	online            bool
+	syncing           bool
+	lastError         string
+	now               time.Time
+	away              string
+	channels          []*clientpb.ChatChannel
+	operators         []*clientpb.Operator
+	initialTarget     string
+	initialized       bool
+	refreshQueued     bool
+	lastRefresh       time.Time
+	stateVersion      uint64
+	nextWindowID      uint64
+	inflightHistory   int
+	pendingEvents     []*clientpb.ChatEvent
+	closedDMs         map[string]bool
+	revoked           map[string]bool
+	membershipEvents  map[string]uint64
+	sending           bool
+	actionID          uint64
+	inputHistory      []string
+	historyPosition   int
+	historyDraft      string
+	completionPrefix  string
+	completionSuffix  string
+	completionChoices []string
+	completionIndex   int
+}
+
+type snapshotMsg struct {
+	snapshot *snapshot
+	err      error
+	version  uint64
+}
+
+type historyMsg struct {
+	key    string
+	id     uint64
+	after  uint64
+	before uint64
+	reload bool
+	page   *clientpb.ChatHistory
+	err    error
+}
+
+type actionMsg struct {
+	id       uint64
+	key      string
+	windowID uint64
+	version  uint64
+	input    string
+	result   *actionResult
+	err      error
+}
+
+type eventMsg struct {
+	event  *clientpb.Event
+	closed bool
+}
+type tickMsg time.Time
+type terminalSizeMsg struct{ width, height int }
+
+// NewModel creates an IRC-style interface on the already-authenticated console
+// connection. It reuses that console's event subscription rather than creating
+// another operator presence or event stream.
+func NewModel(ctx context.Context, rpc rpcpb.SliverRPCClient, listener <-chan *clientpb.Event, serverLabel, initialTarget string, timeout time.Duration) *Model {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	input := textinput.New()
+	input.Prompt = ""
+	input.Placeholder = ""
+	input.CharLimit = 4608
+	input.SetVirtualCursor(false)
+	input.Focus()
+	m := &Model{
+		ctx: ctx, backend: &backend{rpc: rpc, timeout: timeout}, listener: listener,
+		width: 100, height: 30, input: input, viewport: viewport.New(viewport.WithWidth(100), viewport.WithHeight(27)),
+		server: serverLabel, initialTarget: initialTarget, now: time.Now(),
+		closedDMs: map[string]bool{}, revoked: map[string]bool{}, membershipEvents: map[string]uint64{}, historyPosition: 0,
+	}
+	m.openWindow(target{}, nil)
+	m.appendLocal(m.windows[0], "Welcome to Sliver operator chat. Type /help for commands.")
+	m.appendLocal(m.windows[0], "/join #channel   /query operator   /window   /quit")
+	m.resize()
+	return m
+}
+
+func (m *Model) Init() tea.Cmd {
+	cmds := []tea.Cmd{m.requestSnapshot(), clockTick(m.ctx)}
+	if m.listener != nil {
+		cmds = append(cmds, waitEvent(m.ctx, m.listener))
+	}
+	if runtime.GOOS == "windows" {
+		cmds = append(cmds, pollTerminalSize(m.ctx))
+	}
+	return tea.Batch(cmds...)
+}
+
+func (m *Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := message.(type) {
+	case tea.WindowSizeMsg:
+		anchor := captureAnchor(m.currentWindow(), m.width)
+		m.width, m.height = max(1, msg.Width), max(1, msg.Height)
+		m.resize()
+		restoreAnchor(m.currentWindow(), anchor, m.width)
+		m.refreshViewport()
+		return m, nil
+	case terminalSizeMsg:
+		if msg.width > 0 && msg.height > 0 && (msg.width != m.width || msg.height != m.height) {
+			m.width, m.height = msg.width, msg.height
+			m.resize()
+		}
+		return m, pollTerminalSize(m.ctx)
+	case tickMsg:
+		m.now = time.Time(msg)
+		cmds := []tea.Cmd{clockTick(m.ctx)}
+		if m.now.Sub(m.lastRefresh) >= refreshInterval {
+			cmds = append(cmds, m.requestSnapshot())
+		}
+		return m, tea.Batch(cmds...)
+	case snapshotMsg:
+		return m, m.applySnapshot(msg)
+	case historyMsg:
+		return m, m.applyHistory(msg)
+	case actionMsg:
+		return m, m.applyAction(msg)
+	case eventMsg:
+		if msg.closed {
+			m.appendStatus("Live events ended; history reconciliation remains active.")
+			m.refreshViewport()
+			return m, nil
+		}
+		cmds := []tea.Cmd{waitEvent(m.ctx, m.listener)}
+		if msg.event != nil {
+			switch msg.event.EventType {
+			case consts.ChatEvent:
+				cmds = append(cmds, m.receiveEvent(msg.event.Chat))
+			case consts.ClientToastEvent:
+				m.appendStatus(string(msg.event.Data))
+			case consts.JoinedEvent, consts.LeftEvent:
+				cmds = append(cmds, m.requestSnapshot())
+			}
+		}
+		m.refreshViewport()
+		return m, tea.Batch(cmds...)
+	case tea.KeyPressMsg:
+		return m, m.handleKey(msg)
+	case tea.PasteMsg:
+		// Pasting newlines must not become a sequence of executable slash
+		// commands. Insert a single inert input line and require Enter.
+		text := strings.Map(func(r rune) rune {
+			if r == '\n' || r == '\r' || r == '\t' {
+				return ' '
+			}
+			if unicode.IsControl(r) {
+				return -1
+			}
+			return r
+		}, msg.Content)
+		var cmd tea.Cmd
+		m.input, cmd = m.input.Update(tea.PasteMsg{Content: text})
+		m.saveDraft()
+		m.resetCompletion()
+		return m, cmd
+	case tea.MouseWheelMsg:
+		var cmd tea.Cmd
+		m.viewport, cmd = m.viewport.Update(msg)
+		m.saveScroll()
+		if m.viewport.AtTop() {
+			return m, tea.Batch(cmd, m.olderHistory())
+		}
+		return m, cmd
+	}
+	var cmd tea.Cmd
+	m.input, cmd = m.input.Update(message)
+	return m, cmd
+}
+
+func (m *Model) currentWindow() *window {
+	if m.active < 0 || m.active >= len(m.windows) {
+		m.active = 0
+	}
+	return m.windows[m.active]
+}
+
+func (m *Model) findWindow(key string) *window {
+	for _, w := range m.windows {
+		if w.target.key() == key {
+			return w
+		}
+	}
+	return nil
+}
+
+func (m *Model) openWindow(t target, channel *clientpb.ChatChannel) *window {
+	if w := m.findWindow(t.key()); w != nil {
+		if channel != nil {
+			w.channel, w.target.Name = channel, channel.Name
+		}
+		return w
+	}
+	m.nextWindowID++
+	w := &window{id: m.nextWindowID, target: t, channel: channel, follow: true, needsSync: t.key() != "status", tailSeen: map[uint64]bool{}}
+	m.windows = append(m.windows, w)
+	return w
+}
+
+func (m *Model) closeWindow(key string) {
+	if key == "status" {
+		return
+	}
+	for i, w := range m.windows {
+		if w.target.key() != key {
+			continue
+		}
+		if i == m.active {
+			m.saveDraft()
+			m.saveScroll()
+		}
+		m.windows = append(m.windows[:i], m.windows[i+1:]...)
+		if m.active > i {
+			m.active--
+		} else if m.active == i {
+			m.active = 0
+		}
+		m.restoreWindow()
+		return
+	}
+}
+
+func (m *Model) selectWindow(index int) {
+	if index < 0 || index >= len(m.windows) {
+		return
+	}
+	m.saveDraft()
+	m.saveScroll()
+	m.active = index
+	m.restoreWindow()
+}
+
+func (m *Model) selectTarget(t target) {
+	for i, w := range m.windows {
+		if w.target.key() == t.key() {
+			m.selectWindow(i)
+			return
+		}
+	}
+}
+
+func (m *Model) restoreWindow() {
+	w := m.currentWindow()
+	m.input.SetValue(w.draft)
+	m.input.CursorEnd()
+	m.resetCompletion()
+	m.historyPosition = len(m.inputHistory)
+	m.historyDraft = w.draft
+	m.resize()
+	m.viewport.SetYOffset(w.scroll)
+	if w.follow {
+		m.viewport.GotoBottom()
+		w.unread = 0
+		w.highlighted = false
+	}
+}
+
+func (m *Model) saveDraft() { m.currentWindow().draft = m.input.Value() }
+
+func (m *Model) saveScroll() {
+	w := m.currentWindow()
+	w.scroll, w.follow = m.viewport.YOffset(), m.viewport.AtBottom()
+	if w.follow {
+		w.unread = 0
+		w.highlighted = false
+	}
+}
+
+func (m *Model) resize() {
+	m.viewport.SetWidth(max(1, m.width))
+	m.viewport.SetHeight(max(1, m.height-3))
+	m.input.SetWidth(max(1, m.width-inputPromptWidth(m)-1))
+	m.refreshViewport()
+}
+
+func (m *Model) refreshViewport() {
+	w := m.currentWindow()
+	m.viewport.SetContent(renderTranscript(w, max(1, m.width)))
+	if w.follow {
+		m.viewport.GotoBottom()
+	} else {
+		m.viewport.SetYOffset(w.scroll)
+	}
+	w.scroll = m.viewport.YOffset()
+}
+
+func (m *Model) appendLocal(w *window, text string) {
+	anchor := captureAnchor(w, m.width)
+	w.lines = append(w.lines, line{text: text, at: m.now})
+	m.trimLines(w, false)
+	restoreAnchor(w, anchor, m.width)
+}
+
+func (m *Model) appendStatus(text string) {
+	m.appendLocal(m.windows[0], text)
+	if m.active != 0 {
+		m.windows[0].unread++
+	}
+}
+
+func (m *Model) trimLines(w *window, older bool) {
+	if len(w.lines) > maxWindowLines {
+		if older {
+			w.lines = w.lines[:maxWindowLines]
+			w.tailMissing = true
+		} else {
+			for _, entry := range w.lines[:len(w.lines)-maxWindowLines] {
+				if entry.event != nil {
+					w.hasOlder = true
+					break
+				}
+			}
+			w.lines = w.lines[len(w.lines)-maxWindowLines:]
+		}
+	}
+	w.oldest = 0
+	for _, l := range w.lines {
+		if l.event != nil && l.event.ID > 0 && (w.oldest == 0 || l.event.ID < w.oldest) {
+			w.oldest = l.event.ID
+		}
+	}
+}
+
+func (m *Model) mergeEvents(w *window, events []*clientpb.ChatEvent, older, notify bool) {
+	anchor := captureAnchor(w, m.width)
+	seen := make(map[uint64]bool, len(w.lines))
+	for _, l := range w.lines {
+		if l.event != nil {
+			seen[l.event.ID] = true
+		}
+	}
+	for _, event := range events {
+		if event == nil || event.ID == 0 || seen[event.ID] {
+			continue
+		}
+		seen[event.ID] = true
+		w.lines = append(w.lines, line{event: event, at: time.UnixMilli(event.CreatedAt)})
+		if notify && event.Type == clientpb.ChatEventType_CHAT_EVENT_TYPE_MESSAGE && event.ActorName != m.self && (w != m.currentWindow() || !w.follow) {
+			w.unread++
+			if event.ChannelID == "" || mentions(event.Body, m.self) {
+				w.highlighted = true
+			}
+		}
+	}
+	sort.SliceStable(w.lines, func(i, j int) bool {
+		a, b := w.lines[i], w.lines[j]
+		if a.event != nil && b.event != nil {
+			return a.event.ID < b.event.ID
+		}
+		return a.at.Before(b.at)
+	})
+	m.trimLines(w, older)
+	restoreAnchor(w, anchor, m.width)
+}
+
+type transcriptAnchor struct {
+	valid   bool
+	eventID uint64
+	text    string
+	at      time.Time
+	offset  int
+}
+
+func captureAnchor(w *window, width int) transcriptAnchor {
+	if w.follow || len(w.lines) == 0 {
+		return transcriptAnchor{}
+	}
+	row := 0
+	for _, entry := range w.lines {
+		height := strings.Count(renderTranscript(&window{lines: []line{entry}}, width), "\n") + 1
+		if row+height > w.scroll {
+			anchor := transcriptAnchor{valid: true, text: entry.text, at: entry.at, offset: w.scroll - row}
+			if entry.event != nil {
+				anchor.eventID = entry.event.ID
+			}
+			return anchor
+		}
+		row += height
+	}
+	return transcriptAnchor{}
+}
+
+func restoreAnchor(w *window, anchor transcriptAnchor, width int) {
+	if !anchor.valid || w.follow {
+		return
+	}
+	row := 0
+	for _, entry := range w.lines {
+		height := strings.Count(renderTranscript(&window{lines: []line{entry}}, width), "\n") + 1
+		matches := (anchor.eventID != 0 && entry.event != nil && entry.event.ID == anchor.eventID) || (anchor.eventID == 0 && entry.event == nil && entry.text == anchor.text && entry.at.Equal(anchor.at))
+		if matches {
+			w.scroll = row + min(anchor.offset, height-1)
+			return
+		}
+		row += height
+	}
+	// The bounded buffer evicted the anchor. Keep the oldest remaining entry
+	// visible; /history can retrieve the preceding server history again.
+	w.scroll = 0
+}
+
+func mentions(text, name string) bool {
+	if name == "" {
+		return false
+	}
+	for _, word := range strings.FieldsFunc(text, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '_' && r != '-' }) {
+		if word == name {
+			return true
+		}
+	}
+	return false
+}
+
+func waitEvent(ctx context.Context, listener <-chan *clientpb.Event) tea.Cmd {
+	return func() tea.Msg {
+		select {
+		case <-ctx.Done():
+			return nil
+		case event, ok := <-listener:
+			return eventMsg{event: event, closed: !ok}
+		}
+	}
+}
+
+func clockTick(ctx context.Context) tea.Cmd {
+	return func() tea.Msg {
+		timer := time.NewTimer(time.Second)
+		defer timer.Stop()
+		select {
+		case <-ctx.Done():
+			return nil
+		case now := <-timer.C:
+			return tickMsg(now)
+		}
+	}
+}
+
+func pollTerminalSize(ctx context.Context) tea.Cmd {
+	return func() tea.Msg {
+		timer := time.NewTimer(250 * time.Millisecond)
+		defer timer.Stop()
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-timer.C:
+		}
+		for _, f := range []*os.File{termio.InteractiveInput(), termio.InteractiveOutput(), os.Stdin, os.Stdout} {
+			if f != nil && term.IsTerminal(int(f.Fd())) {
+				if w, h, err := term.GetSize(int(f.Fd())); err == nil {
+					return terminalSizeMsg{width: w, height: h}
+				}
+			}
+		}
+		return terminalSizeMsg{}
+	}
+}
+
+func connectionError(err error) bool {
+	switch status.Code(err) {
+	case codes.Unavailable, codes.Unauthenticated, codes.DeadlineExceeded:
+		return true
+	}
+	return false
+}
+
+func (m *Model) fail(err error) {
+	if err == nil {
+		return
+	}
+	message := err.Error()
+	if status.Code(err) == codes.Unimplemented {
+		message = "This server does not support operator chat. Update the server first."
+	}
+	if m.lastError != message {
+		m.appendStatus(message)
+	}
+	m.lastError = message
+	if connectionError(err) {
+		m.online = false
+	}
+	m.refreshViewport()
+}
+
+func (m *Model) channelName(id string) string {
+	for _, channel := range m.channels {
+		if channel.ID == id {
+			return channel.Name
+		}
+	}
+	return id
+}
+
+func (m *Model) joined(channel *clientpb.ChatChannel) bool {
+	for _, member := range channel.GetMembers() {
+		if member.GetOperatorName() == m.self {
+			return true
+		}
+	}
+	return false
+}
+
+func (m *Model) removeMembership(event *clientpb.ChatEvent) {
+	key := (target{ChannelID: event.ChannelID}).key()
+	name := m.channelName(event.ChannelID)
+	m.revoked[key] = true
+	m.membershipEvents[key] = max(m.membershipEvents[key], event.ID)
+	m.stateVersion++
+	m.closeWindow(key)
+	m.appendStatus(fmt.Sprintf("You are no longer a member of %s (%s).", name, event.Type.String()))
+}

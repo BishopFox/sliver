@@ -1,0 +1,260 @@
+# Operator chat
+
+Operator chat runs on the current server's existing authenticated `SliverRPC`
+connection. It provides IRC-style channels and direct messages, with durable
+membership and history. There is no separate listener, IRC wire protocol, or
+server federation. The client and local server consoles provide a BitchX-style
+terminal interface using the existing Bubble Tea, Bubbles, and Lip Gloss libraries.
+
+## Terminal interface
+
+Open chat directly from your shell:
+
+```sh
+sliver-client chat
+sliver-client chat '#operations' --config ./operator.cfg
+```
+
+The CLI uses the existing config selector when `--config` is omitted and supports
+the usual `--enable-wg` / `--disable-wg` connection flags. It opens chat without
+the Sliver console prompt. `/quit` or Ctrl+C closes the connection and returns to
+your shell. The optional channel and `--timeout` work the same as in the console.
+
+Start chat from either the client or local server console:
+
+```text
+chat
+chat '#operations'
+```
+
+`chat` restores your existing channel memberships and direct conversations.
+The optional channel argument joins that channel, creating a public channel if
+the name is available. Quote the channel in the Sliver console because its shell
+parser treats an unquoted `#` as a comment. Inside chat, `/join #operations`
+needs no quoting. The command works from the main console and while an
+implant is selected; the selected implant is unrelated to operator chat.
+The local server console appears as `server`. Remote clients retain their
+certificate-backed operator names. Both can join a shared channel or exchange
+direct messages, for example `/msg server hello` from a client.
+
+The interface follows the classic BitchX layout: a full-width text transcript,
+compact blue status bars, numbered conversation windows, and a single input
+line. Channel and operator lists are requested with commands rather than kept in
+side panels. It uses the
+[default BitchX interface](https://bitchx.sourceforge.net/screenshots.html) as its
+visual reference. The status window is window `0`; channels and private queries
+have their own numbered windows with unread activity indicators.
+
+| Input | Action |
+| --- | --- |
+| Enter | Send text to the current conversation or run a slash command |
+| Tab | Complete a command, channel, or operator name |
+| Up / Down | Recall input history |
+| Alt+1 through Alt+9 | Select a numbered conversation |
+| Alt+0 | Select the status window |
+| Ctrl+N / Ctrl+P, Alt+Right / Alt+Left | Next / previous conversation |
+| Page Up / Page Down | Scroll the transcript; load earlier history at the top |
+| Ctrl+Home / Ctrl+End | Scroll to the beginning / live end |
+| F1 | Show command help |
+| Ctrl+C or `/quit` | Return to the Sliver console |
+
+Text without a leading slash is a message. Use `//` to send a literal leading
+slash. Pasted input is edited in the input line and requires Enter to submit;
+chat does not execute local console commands or shell commands.
+
+| Commands | Purpose |
+| --- | --- |
+| `/join #channel`, `/create #channel private` | Join/create a public channel, or create an invite-only private channel; new channels restrict topic changes to moderators |
+| `/part [#channel] [reason]` | Leave a channel |
+| `/msg operator message`, `/query operator` | Send a direct message or open a private query window |
+| `/notice target message`, `/me action` | Send a notice or action |
+| `/topic [#channel] [text]` | Read/change the topic; `:` as text clears it |
+| `/mode [#channel] [modes]` | Show/change channel modes |
+| `/invite operator [#channel]`, `/kick [#channel] operator [reason]` | Invite or remove an operator |
+| `/ban [#channel] operator [reason]`, `/unban [#channel] operator`, `/bans [#channel]` | Manage channel bans |
+| `/op`, `/deop`, `/voice`, `/devoice`, `/owner` followed by `operator [#channel]` | Change roles or transfer ownership |
+| `/away [message]` | Set away text; no message clears it |
+| `/list`, `/names [#channel]`, `/who`, `/whois operator` | Discover channels, membership, and presence |
+| `/window [list\|next\|prev\|close\|number\|name]`, `/close` | Manage local conversation windows |
+| `/history`, `/clear` | Load earlier history or clear local scrollback |
+| `/help`, `/quit`, `/exit` | Help and return to the console |
+
+Channel modes are `+i` (invite only), `+p`/`+s` (private), `+m`
+(moderated), `+t` (restricted topic), and `+l number` (member limit).
+Use `-` to remove a mode. Role/ban mode forms are `+o`/`-o`, `+v`/`-v`,
+`+b`/`-b`, and `+q` followed by an operator name; `+q` transfers ownership.
+Boolean modes can be combined, such as `/mode +im-t`; member operations are
+submitted one at a time. `/mode +b` without a name lists bans.
+The authenticated operator name cannot be changed with `/nick`.
+
+Leaving the interface with `/quit` preserves channel membership. Use `/part` to
+leave a channel; an owner must transfer ownership first. `/clear` affects local
+scrollback only. Server history is retained indefinitely, while the client keeps
+a bounded in-memory transcript and retrieves earlier pages on demand. Incoming
+events are reconciled with database history so missed or reordered notifications
+do not advance the history cursor past unread messages.
+
+The interface requires an interactive terminal and either an authenticated
+operator connection or the server console's trusted in-process connection.
+It uses the existing event subscription and binds directly to the
+original terminal handles so the chat transcript is not copied into Sliver's console
+session log. It does not maintain a separate local chat archive.
+`chat --timeout 10` changes the per-RPC timeout in seconds.
+
+## Identity and authorization
+
+Remote senders use their exact, case-sensitive existing operator certificate
+names. The server requires a verified mTLS certificate, an authenticated
+bearer-token account with the same name, and current `PermissionAll` access.
+Builder/crackstation-only accounts cannot use chat. Requests cannot choose a
+sender name, timestamp, or event ID.
+
+The exact name `server` is reserved for the local server console. Its identity
+comes from trusted authentication on the server's in-memory RPC listener and
+does not require an operator config or certificate. A remote operator named
+`server` cannot use chat as that identity. The server participates under the same
+channel membership, role, invitation, ban, history, and direct-message access
+rules as other operators; the local identity does not grant chat moderation or
+access to other conversations automatically.
+
+Several token records can belong to one existing operator name, so chat uses
+names rather than token-row IDs. Rotating credentials under the same name retains
+membership, history, and away state. Reissuing a previously removed name likewise
+restores that identity's chat access; use a new name for a different person.
+Token-row existence and permissions are rechecked on each chat RPC and each chat
+event delivery. Existing operator revocation also closes its event streams.
+
+Channel roles are independent of general API permissions:
+
+| Role | Permissions |
+| --- | --- |
+| Member | Read channel history; send unless moderated; change unrestricted topics |
+| Voice | Member permissions plus speaking in moderated channels |
+| Operator | Manage invitations, bans, kicks, channel modes, and subordinate roles |
+| Owner | Operator permissions plus ownership transfer and management of channel operators |
+
+The creator becomes owner. An owner must transfer ownership before leaving;
+operators cannot remove or demote the owner. Ownership transfer demotes the
+previous owner to operator. Roles and membership persist when clients disconnect.
+Transfer ownership before revoking an owner account. If the owner is revoked,
+its name retains ownership; reissuing that identity restores control. There is
+no administrative ownership-recovery RPC in this version.
+
+## Channels and messages
+
+Channel names are canonical lowercase ASCII `#` names, up to 64 bytes including
+the prefix, using letters, digits, `_`, and `-`. UUIDs identify channels in RPCs.
+Channel settings include topic, private visibility, invite-only membership,
+moderated speaking, restricted topic changes, and a member limit. Private hides
+discovery; invite-only controls admission. Set both for a closed channel.
+
+Only members can read history. Current members can read all prior channel
+history, including material from before they joined. Public channel discovery
+does not grant access to history or member lists. Invited operators can discover
+the channel and join; an invitation does not grant history access. A successful
+join consumes the invitation. Bans remove membership and invitations atomically
+and prevent rejoining until removed. Ban entries use exact operator identities,
+not IRC host masks.
+
+Direct messages are accessible only to their sender and recipient, including
+when the recipient is offline. Text messages, notices, and actions share the same
+authorization and storage rules. Notice/action kinds are presentation hints;
+there are no automatic replies or client-side command execution.
+
+Messages allow up to 4,096 UTF-8 bytes; topics, moderation reasons, and away text
+allow up to 512. Invalid UTF-8 and unsupported control characters are rejected.
+Chat identity fields support operator names up to 128 bytes.
+Channel membership is bounded at 1,000; a zero member limit uses this server cap.
+History and discovery default to 50 records and accept at most 200 per page.
+Away state is persistent; online state is derived from active `Events` streams.
+
+## Persistence and events
+
+```mermaid
+flowchart LR
+    A[Authenticated operator] --> B[Chat RPC and identity check]
+    B --> C[Chat service and channel authorization]
+    C --> D[(Server database transaction)]
+    D --> E[Existing event broker]
+    E --> F[Recipient and current-access filter]
+    F --> G[Existing Events stream]
+    A --> H[History and state RPCs]
+    H --> C
+```
+
+Six automatically migrated tables store channels, members, invitations, bans,
+events, and away state. Chat name columns preserve case-sensitive identity even
+with MySQL's usual case-insensitive text collation. No separate database or new
+dependency is required.
+
+Every mutation and its durable event commit in one transaction. Events have
+server-wide, monotonically increasing `uint64` IDs and Unix-millisecond
+timestamps. Channel state includes `LastEventID`. Mutations are serialized across
+chat service instances within this server process so authorization checks,
+ownership transfers, and publication have a consistent order. Multiple Sliver
+server processes sharing one database are outside this design.
+
+After commit, the existing broker receives an `operator-chat` event with the
+typed `clientpb.Event.Chat` payload. It is not placed in the generic `Data`
+field. Each event carries a server-only recipient snapshot. The event RPC checks
+both that snapshot and current authorization before sending. A departed or
+kicked member cannot receive queued channel messages; its own removal event can
+still be delivered. Invites are delivered to the invited operator as well as
+the channel's authorized audience.
+
+The existing broker is best effort and drops events for slow consumers. The
+database is authoritative, including if the server exits after committing but
+before publishing. Clients should subscribe to `Events`, fetch state and history,
+merge overlapping results by event ID, and periodically reconcile with the
+history RPC. Use a separately maintained history cursor per channel or DM;
+global ID gaps can belong to unrelated conversations. Do not advance a history
+cursor solely from a live event: earlier events may have been dropped. A live
+mode/role/membership event should also trigger a channel-state refresh.
+
+`ChatGetHistory` has mutually exclusive `AfterID` and `BeforeID` cursors. With
+neither it returns the newest page; `AfterID` walks forward; `BeforeID` walks
+backward. All pages are returned in chronological ID order. When `HasMore` is
+true, continue with the last ID for forward traversal or the first ID for
+backward traversal. IDs are exclusive cursors. The protobuf marks them as
+`JS_STRING` for clients that cannot represent every 64-bit integer as a number.
+
+History is retained indefinitely. There are no message edits, deletion,
+attachments, nickname changes, IRC services, channel passwords, or cross-server
+features in this version. A send retried after an ambiguous transport failure
+can create a duplicate; the API does not claim exactly-once delivery.
+
+## RPC surface
+
+| RPCs | Purpose |
+| --- | --- |
+| `ChatCreateChannel`, `ChatListChannels`, `ChatGetChannel` | Creation, discovery, state |
+| `ChatUpdateChannel` | Patch topic and modes; optional fields distinguish unset from false/empty |
+| `ChatJoinChannel`, `ChatPartChannel` | Persistent membership |
+| `ChatSetMemberRole` | Voice/operator changes and ownership transfer |
+| `ChatInvite`, `ChatKick`, `ChatBan`, `ChatUnban`, `ChatListBans` | Moderation |
+| `ChatSendMessage` | Channel or direct text, notice, or action |
+| `ChatGetHistory`, `ChatListDMs` | Paginated replay and DM discovery |
+| `ChatSetAway`, `ChatGetPresence` | Away text and online state |
+
+`ChatSendMessage` and `ChatGetHistory` require exactly one of `ChannelID` or
+`OperatorName`; the latter identifies the DM peer. Discovery pagination uses
+`AfterName` and response `NextName`. The complete contract is
+[`chat.proto`](../protobuf/clientpb/chat.proto), with RPC declarations in
+[`services.proto`](../protobuf/rpcpb/services.proto).
+
+Chat content is excluded from unary audit request bodies, gRPC payload logging,
+SQL statement logging, and external notification providers. Event-stream payload
+logging is disabled because that stream can contain private chat. Server
+administrators still control the database and can read stored history; this is
+transport-encrypted operator communication, not end-to-end encryption between
+operators. It uses the existing [gRPC authentication mechanisms](https://grpc.io/docs/guides/auth/).
+
+## Validation
+
+Regenerate protobuf code with `make pb`. Run unit tests only through
+`./go-tests.sh`; the preferred Linux check is
+`docker build --target test --build-arg GO_TESTS_FLAGS=--skip-generate .`.
+Chat tests cover identity binding, channel and DM authorization, moderation,
+history pagination, persistence, transaction rollback, and event privacy. The
+transport integration test uses the production mTLS server over an in-memory
+listener with separate operator certificates and tokens.

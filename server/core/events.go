@@ -19,6 +19,7 @@ package core
 */
 
 import (
+	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/server/db/models"
 )
 
@@ -40,6 +41,11 @@ type Event struct {
 
 	Data []byte
 	Err  error
+
+	// Chat is delivered only to the committed audience, after an authorization
+	// recheck in the operator event stream. It is never copied into Data.
+	Chat           *clientpb.ChatEvent
+	ChatRecipients []string
 }
 
 type eventBroker struct {

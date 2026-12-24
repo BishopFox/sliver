@@ -20,6 +20,7 @@ package core
 
 import (
 	"sync"
+	"sync/atomic"
 
 	consts "github.com/bishopfox/sliver/client/constants"
 	"github.com/bishopfox/sliver/protobuf/clientpb"
@@ -32,7 +33,7 @@ var (
 		mutex:  &sync.Mutex{},
 	}
 
-	clientID = 0
+	clientID atomic.Uint32
 )
 
 // Client - Single client connection
@@ -91,9 +92,7 @@ func (cc *clients) Remove(clientID int) {
 
 // nextClientID - Get a client ID
 func nextClientID() int {
-	newID := clientID + 1
-	clientID++
-	return newID
+	return int(clientID.Add(1))
 }
 
 // NewClient - Create a new client object

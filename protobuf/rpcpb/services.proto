@@ -6,6 +6,7 @@ import "commonpb/common.proto";
 import "sliverpb/sliver.proto";
 import "clientpb/client.proto";
 import "clientpb/hostmetrics.proto";
+import "clientpb/chat.proto";
 
 service SliverRPC {
 
@@ -17,6 +18,25 @@ service SliverRPC {
 
   // *** Operator Commands ***
   rpc GetOperators(commonpb.Empty) returns (clientpb.Operators);
+
+  // *** Operator Chat ***
+  rpc ChatCreateChannel(clientpb.ChatCreateChannelReq) returns (clientpb.ChatChannel);
+  rpc ChatListChannels(clientpb.ChatListChannelsReq) returns (clientpb.ChatChannels);
+  rpc ChatGetChannel(clientpb.ChatChannelReq) returns (clientpb.ChatChannel);
+  rpc ChatUpdateChannel(clientpb.ChatUpdateChannelReq) returns (clientpb.ChatChannel);
+  rpc ChatJoinChannel(clientpb.ChatJoinChannelReq) returns (clientpb.ChatChannel);
+  rpc ChatPartChannel(clientpb.ChatPartChannelReq) returns (commonpb.Empty);
+  rpc ChatSetMemberRole(clientpb.ChatMemberActionReq) returns (commonpb.Empty);
+  rpc ChatInvite(clientpb.ChatMemberActionReq) returns (commonpb.Empty);
+  rpc ChatKick(clientpb.ChatMemberActionReq) returns (commonpb.Empty);
+  rpc ChatBan(clientpb.ChatMemberActionReq) returns (commonpb.Empty);
+  rpc ChatUnban(clientpb.ChatMemberActionReq) returns (commonpb.Empty);
+  rpc ChatListBans(clientpb.ChatChannelReq) returns (clientpb.ChatBans);
+  rpc ChatSendMessage(clientpb.ChatSendMessageReq) returns (clientpb.ChatEvent);
+  rpc ChatGetHistory(clientpb.ChatHistoryReq) returns (clientpb.ChatHistory);
+  rpc ChatListDMs(clientpb.ChatListDMsReq) returns (clientpb.ChatDMs);
+  rpc ChatSetAway(clientpb.ChatSetAwayReq) returns (clientpb.ChatPresence);
+  rpc ChatGetPresence(clientpb.ChatPresenceReq) returns (clientpb.ChatPresence);
 
   // *** Generic ***
   rpc Kill(sliverpb.KillReq) returns (commonpb.Empty);
