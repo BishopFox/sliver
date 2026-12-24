@@ -139,10 +139,10 @@ function Get-TestDirectories {
 }
 
 function Get-ServerBinaryPath {
-    $candidates = @(
-        (Join-Path $PWD.Path "sliver-server.exe"),
-        (Join-Path $PWD.Path "sliver-server")
-    )
+    # PowerShell launches extensionless files through ShellExecute on Windows,
+    # without waiting for completion or updating LASTEXITCODE.
+    $binaryName = if ($isWindowsPlatform) { "sliver-server.exe" } else { "sliver-server" }
+    $candidates = @(Join-Path $PWD.Path $binaryName)
 
     foreach ($candidate in $candidates) {
         if (Test-Path -LiteralPath $candidate) {
@@ -358,7 +358,16 @@ try {
     Write-Host "  SLIVER_ROOT_DIR=$env:SLIVER_ROOT_DIR"
     Write-Host "  SLIVER_CLIENT_DIR=$env:SLIVER_CLIENT_DIR"
 
-    Invoke-TestStep -Name "unpack server assets" -Action { Invoke-UnpackServerAssets }
+    Invoke-TestStep -Name "unpack server assets" -Action {
+        Invoke-UnpackServerAssets
+        foreach ($tool in @("go", "garble")) {
+            $toolName = if ($isWindowsPlatform) { "$tool.exe" } else { $tool }
+            $toolPath = Join-Path $sliverGoBin $toolName
+            if (-not (Test-Path -LiteralPath $toolPath -PathType Leaf)) {
+                throw "Server asset unpack did not create $toolPath"
+            }
+        }
+    }
 
     $testDirs = @(Get-TestDirectories)
     $clientTestPkgs = @()

@@ -54,6 +54,20 @@ func XorDynamicKeyGenForPayload(data []byte, badChars []byte) ([]byte, error) {
 		}
 	}
 
+	// Large payloads page-align the decoded payload within the encoder
+	// output: [47-byte dword stub][key][keyTerm][payload]. Rounding the key
+	// length up so the payload starts on a page boundary keeps the embedded
+	// loader's code on its own pages when a runner maps the blob
+	// page-aligned, so loaders that re-protect the blob never strip the
+	// executable bit from the page the decoder stub itself runs on. See
+	// xorDynamicPayloadAlignment in xor_dynamic.go.
+	if len(data) > xorDynamicPayloadAlignment {
+		prefix := xorDynamicStubSizeDword + keyLength + 1
+		if rem := prefix % xorDynamicPayloadAlignment; rem != 0 {
+			keyLength += xorDynamicPayloadAlignment - rem
+		}
+	}
+
 	randomStarts := make([]byte, keyLength)
 	if _, err := rand.Read(randomStarts); err != nil {
 		return nil, err

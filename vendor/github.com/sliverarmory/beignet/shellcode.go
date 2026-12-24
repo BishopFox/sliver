@@ -30,6 +30,33 @@ type Options struct {
 	// Compress enables aPLib "AP32" safe-packed compression for the staged dylib
 	// buffer. This reduces shellcode size and requires the embedded loader.
 	Compress bool
+
+	// SkipDyldRegistration loads and initializes the module without adding it
+	// to dyld's registered image list. _dyld_image_count and friends will not
+	// report the loaded module. Objective-C and Swift runtime behavior that
+	// depends on image notifications may be affected; only enable this when the
+	// module does not rely on them.
+	SkipDyldRegistration bool
+}
+
+const (
+	// Must match BEIGNET_FLAG_SKIP_DYLD_REGISTRATION in internal/loader/beignet_loader.c.
+	flagSkipDyldRegistration = 0x1
+)
+
+// fnv1a64 is the FNV-1a 64-bit hash used by the embedded loader to resolve
+// symbols by hash instead of embedded name strings.
+func fnv1a64(b []byte) uint64 {
+	const (
+		offsetBasis = 0xcbf29ce484222325
+		prime       = 0x100000001b3
+	)
+	h := uint64(offsetBasis)
+	for _, c := range b {
+		h ^= uint64(c)
+		h *= prime
+	}
+	return h
 }
 
 func DylibFileToShellcode(path string, opts Options) ([]byte, error) {
@@ -64,7 +91,13 @@ func DylibToShellcode(dylib []byte, opts Options) ([]byte, error) {
 		return nil, err
 	}
 
-	bootstrap, err := buildBootstrap(cpu, 0, 0, 0, 0)
+	flags := uint64(0)
+	if opts.SkipDyldRegistration {
+		flags |= flagSkipDyldRegistration
+	}
+	entryHash := fnv1a64(entrySymbol)
+
+	bootstrap, err := buildBootstrap(cpu, 0, 0, 0, 0, nil, 0)
 	if err != nil {
 		return nil, fmt.Errorf("beignet: build bootstrap (%s): %w", cpu, err)
 	}
@@ -80,14 +113,13 @@ func DylibToShellcode(dylib []byte, opts Options) ([]byte, error) {
 
 	payloadStart := alignUp(loaderStart+uint64(len(loaderText)), 16)
 	payloadSize := uint64(len(payload))
-	entrySymbolStart := payloadStart + payloadSize
 
-	bootstrap, err = buildBootstrap(cpu, payloadStart, payloadSize, entrySymbolStart, loaderEntryAbs)
+	bootstrap, err = buildBootstrap(cpu, payloadStart, payloadSize, entryHash, loaderEntryAbs, entrySymbol, flags)
 	if err != nil {
 		return nil, fmt.Errorf("beignet: build bootstrap (%s): %w", cpu, err)
 	}
 
-	out := make([]byte, 0, int(entrySymbolStart)+len(entrySymbol)+1)
+	out := make([]byte, 0, int(payloadStart)+len(payload))
 	out = append(out, bootstrap...)
 	if loaderPad > 0 {
 		out = append(out, make([]byte, loaderPad)...)
@@ -103,8 +135,6 @@ func DylibToShellcode(dylib []byte, opts Options) ([]byte, error) {
 	}
 
 	out = append(out, payload...)
-	out = append(out, entrySymbol...)
-	out = append(out, 0) // NUL-terminate symbol name
 
 	return out, nil
 }
@@ -171,12 +201,12 @@ func readMachOSupportedSlice(path string) ([]byte, error) {
 	return b, nil
 }
 
-func buildBootstrap(cpu macho.Cpu, payloadOffset, payloadSize, symbolOffset, loaderEntryOffsetAbs uint64) ([]byte, error) {
+func buildBootstrap(cpu macho.Cpu, payloadOffset, payloadSize, entryHash, loaderEntryOffsetAbs uint64, entrySymbol []byte, flags uint64) ([]byte, error) {
 	switch cpu {
 	case macho.CpuArm64:
-		return buildArm64Bootstrap(payloadOffset, payloadSize, symbolOffset, loaderEntryOffsetAbs)
+		return buildArm64Bootstrap(payloadOffset, payloadSize, entryHash, loaderEntryOffsetAbs, entrySymbol, flags)
 	case macho.CpuAmd64:
-		return buildAMD64Bootstrap(payloadOffset, payloadSize, symbolOffset, loaderEntryOffsetAbs)
+		return buildAMD64Bootstrap(payloadOffset, payloadSize, entryHash, loaderEntryOffsetAbs, entrySymbol, flags)
 	default:
 		return nil, fmt.Errorf("%w: %s", ErrUnsupportedArch, cpu)
 	}

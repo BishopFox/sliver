@@ -576,6 +576,10 @@ func buildDiscord(cfg *configs.DiscordConfig) (notify.Notifier, error) {
 		return nil, errors.New("missing discord channels")
 	}
 	service := notifydiscord.New()
+	// notifydiscord.New() starts from a zero-value discordgo.Session, which has
+	// no rate limiter or HTTP client, so sending panics. Use discordgo's
+	// defaults instead; the Authenticate* calls below only set the token.
+	service.SetClient(notifydiscord.DefaultSession())
 	tokenType := strings.ToLower(strings.TrimSpace(cfg.TokenType))
 	switch tokenType {
 	case "", "bot":

@@ -36,6 +36,20 @@ const (
 	xorDynamicPayloadPlaceholder = 0x42
 	xorDynamicStubSize           = 46
 	xorDynamicStubSizeDword      = xorDynamicStubSize + 1
+
+	// xorDynamicPayloadAlignment is the page size used to align the decoded
+	// payload within the output blob. Loaders such as malasada's stage0
+	// re-protect the resident blob starting at the page containing their
+	// embedded header; if stage0 begins mid-page, that page also holds
+	// executing decoder stub code, and stripping the executable bit (the
+	// wipe's first mprotect) faults the next instruction fetch. Aligning the
+	// decoded payload to a page boundary keeps the stub/key on separate
+	// pages from the loader's own code, so the wipe never de-protects live
+	// instructions. Alignment requires a deterministic stub length, so large
+	// payloads always use the 4-byte-terminator stub and a key whose length
+	// is chosen by XorDynamicKeyGenForPayload to land the payload on a page
+	// boundary (see xorDynamicAlignedKeyLength).
+	xorDynamicPayloadAlignment = 4096
 )
 
 var xorDynamicBadchars = map[byte]bool{
@@ -94,7 +108,11 @@ func xorDynamic(data []byte, key []byte, badChars []byte, allowExplicitTerms boo
 		if err != nil {
 			return nil, err
 		}
-		payloadTerm, err = selectPayloadTerm(encoded, badcharSet)
+		if xorDynamicShouldAlign(data) {
+			payloadTerm, err = selectDwordPayloadTerm(encoded, badcharSet)
+		} else {
+			payloadTerm, err = selectPayloadTerm(encoded, badcharSet)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -112,6 +130,10 @@ func xorDynamic(data []byte, key []byte, badChars []byte, allowExplicitTerms boo
 		return nil, err
 	}
 
+	if len(stub) != xorDynamicStubSize && len(stub) != xorDynamicStubSizeDword {
+		return nil, fmt.Errorf("xor_dynamic encoder: unexpected stub length %d", len(stub))
+	}
+
 	final := make([]byte, 0, len(stub)+len(coreKey)+1+len(encoded)+len(payloadTerm))
 	final = append(final, stub...)
 	final = append(final, coreKey...)
@@ -124,6 +146,32 @@ func xorDynamic(data []byte, key []byte, badChars []byte, allowExplicitTerms boo
 	}
 
 	return final, nil
+}
+
+func xorDynamicShouldAlign(data []byte) bool {
+	// Small payloads keep the compact msfvenom-compatible layout; the
+	// decoder stub and any embedded loader header share at most one page
+	// boundary pair, and short in-place decodes complete before a loader
+	// can re-protect the region.
+	return len(data) > xorDynamicPayloadAlignment
+}
+
+// selectDwordPayloadTerm returns a 4-byte payload terminator absent from the
+// encoded payload. Large payloads always use the dword stub so its length is
+// deterministic, letting the key length align the decoded payload to a page
+// boundary.
+func selectDwordPayloadTerm(encoded []byte, badchars map[byte]bool) ([]byte, error) {
+	allowed := allowedDynamicCharsFor(badchars)
+	for attempts := 0; attempts < 2048; attempts++ {
+		term, err := randomDistinctBytes(allowed, 4)
+		if err != nil {
+			return nil, err
+		}
+		if !bytes.Contains(encoded, term) {
+			return term, nil
+		}
+	}
+	return nil, fmt.Errorf("xor_dynamic encoder: payload terminator not found")
 }
 
 func xorDynamicEncode(data []byte, key []byte) []byte {
