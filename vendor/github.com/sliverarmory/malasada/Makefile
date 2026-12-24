@@ -9,10 +9,12 @@ EXE := .exe
 endif
 
 OUT ?= malasada$(EXE)
+E2E_ARCH ?= amd64
+E2E_IMAGE ?= malasada-e2e:$(E2E_ARCH)
 
 STAGE0_BINS := internal/stage0/stage0_linux_386.bin internal/stage0/stage0_linux_amd64.bin internal/stage0/stage0_linux_arm64.bin
 
-.PHONY: all build test clean stage0 check-stage0 docker-test-386
+.PHONY: all build test clean stage0 check-stage0 docker-test docker-test-386
 
 all: build
 
@@ -24,8 +26,12 @@ build: check-stage0
 test: check-stage0
 	 $(GO) test ./...
 
+docker-test:
+	docker buildx build --load --platform linux/$(E2E_ARCH) --target e2e -t $(E2E_IMAGE) -f testdata/Dockerfile .
+	docker run --rm --platform linux/$(E2E_ARCH) -e MALASADA_TEST_ARCH=$(E2E_ARCH) $(E2E_IMAGE)
+
 docker-test-386:
-	docker build --platform linux/386 --target test -f testdata/Dockerfile .
+	$(MAKE) docker-test E2E_ARCH=386
 
 clean:
 	rm -f $(OUT)
