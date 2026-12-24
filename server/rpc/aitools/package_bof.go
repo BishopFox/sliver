@@ -5,8 +5,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -233,16 +231,7 @@ func readBOFFile(command *aiExtensionCommand, path string) ([]byte, error) {
 	if command == nil || command.Manifest == nil || command.Manifest.RootPath == "" {
 		return nil, fmt.Errorf("BOF file arguments require an extension package root")
 	}
-	localPath, err := filepath.Localize(path)
-	if err != nil {
-		return nil, fmt.Errorf("BOF file path must be slash-separated and relative to the extension package: %w", err)
-	}
-	root, err := os.OpenRoot(command.Manifest.RootPath)
-	if err != nil {
-		return nil, fmt.Errorf("failed to open BOF extension package root: %w", err)
-	}
-	defer func() { _ = root.Close() }()
-	return root.ReadFile(localPath)
+	return readPackageFile(command.Manifest.RootPath, path)
 }
 
 func addBOFZeroValue(argType string, argsBuffer core.BOFArgsBuffer) error {
