@@ -177,6 +177,8 @@ func ComprehensiveRPCDispositions() []RPCDisposition {
 		"ChatListDMs",
 		"ChatSetAway",
 		"ChatGetPresence",
+		"ChatMarkRead",
+		"ChatSearch",
 	)
 
 	add(RPCCommandCovered, true, "exercised by ComprehensiveCatalog",

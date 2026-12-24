@@ -102,11 +102,19 @@ func (s *Service) GetHistory(ctx context.Context, actor string, req *clientpb.Ch
 	if err := query.Limit(limit + 1).Find(&events).Error; err != nil {
 		return nil, dbError(err)
 	}
-	result := &clientpb.ChatHistory{HasMore: len(events) > limit}
+	state, err := readState(tx, actor, req.ChannelID, req.OperatorName)
+	if err != nil {
+		return nil, dbError(err)
+	}
+	return historyResults(events, limit, req.AfterID == 0, state), nil
+}
+
+func historyResults(events []models.ChatEvent, limit int, reverse bool, state *clientpb.ChatReadState) *clientpb.ChatHistory {
+	result := &clientpb.ChatHistory{HasMore: len(events) > limit, ReadState: state}
 	if result.HasMore {
 		events = events[:limit]
 	}
-	if req.AfterID == 0 {
+	if reverse {
 		for i, j := 0, len(events)-1; i < j; i, j = i+1, j-1 {
 			events[i], events[j] = events[j], events[i]
 		}
@@ -114,7 +122,7 @@ func (s *Service) GetHistory(ctx context.Context, actor string, req *clientpb.Ch
 	for i := range events {
 		result.Events = append(result.Events, eventProto(&events[i]))
 	}
-	return result, nil
+	return result
 }
 
 func validateHistoryRequest(req *clientpb.ChatHistoryReq) (int, error) {
@@ -204,8 +212,16 @@ func (s *Service) ListDMs(ctx context.Context, actor string, req *clientpb.ChatL
 		names = names[:limit]
 		result.NextName = names[len(names)-1]
 	}
+	return directConversations(tx, actor, names, latest, result)
+}
+
+func directConversations(tx *gorm.DB, actor string, names []string, latest map[string]uint64, result *clientpb.ChatDMs) (*clientpb.ChatDMs, error) {
 	for _, name := range names {
-		result.Conversations = append(result.Conversations, &clientpb.ChatDM{OperatorName: name, LastEventID: latest[name]})
+		state, err := readState(tx, actor, "", name)
+		if err != nil {
+			return nil, dbError(err)
+		}
+		result.Conversations = append(result.Conversations, &clientpb.ChatDM{OperatorName: name, LastEventID: latest[name], ReadState: state})
 	}
 	return result, nil
 }

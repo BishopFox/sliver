@@ -36,5 +36,6 @@ type actionResult struct {
 	CloseKey string
 	Event    *clientpb.ChatEvent
 	Presence *clientpb.ChatPresence
+	Search   *searchResult
 	Refresh  bool
 }

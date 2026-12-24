@@ -30,32 +30,46 @@ const (
 )
 
 type line struct {
-	event *clientpb.ChatEvent
-	text  string
-	at    time.Time
+	event           *clientpb.ChatEvent
+	text            string
+	at              time.Time
+	searchChannelID string
 }
 
 type window struct {
-	id            uint64
-	target        target
-	channel       *clientpb.ChatChannel
-	lines         []line
-	unread        int
-	highlighted   bool
-	cursor        uint64 // Only successful history pages advance this cursor.
-	oldest        uint64
-	hasOlder      bool
-	loading       bool
-	initialized   bool
-	needsSync     bool
-	serverLast    uint64
-	draft         string
-	scroll        int
-	follow        bool
-	tailMissing   bool
-	reloadLatest  bool
-	tailSeen      map[uint64]bool
-	clearedBefore uint64
+	id              uint64
+	target          target
+	channel         *clientpb.ChatChannel
+	lines           []line
+	unread          int
+	highlighted     bool
+	cursor          uint64 // Only successful history pages advance this cursor.
+	oldest          uint64
+	hasOlder        bool
+	loading         bool
+	initialized     bool
+	needsSync       bool
+	serverLast      uint64
+	draft           string
+	scroll          int
+	follow          bool
+	tailMissing     bool
+	reloadLatest    bool
+	tailSeen        map[uint64]bool
+	clearedBefore   uint64
+	readKnown       bool
+	lastReadID      uint64
+	readWatermark   uint64
+	serverUnread    uint64
+	unreadLive      map[uint64]struct{}
+	lastHighlightID uint64
+	readBoundary    uint64
+	readDividerID   uint64
+	readDividerSet  bool
+	readInFlight    bool
+	readRetryAt     time.Time
+	search          *searchResult
+	searchViewing   bool
 }
 
 // Model is the terminal chat state. All changes happen in Update; RPC commands
@@ -70,6 +84,9 @@ type Model struct {
 	viewport          viewport.Model
 	windows           []*window
 	active            int
+	panes             []string
+	focusedPane       int
+	terminalFocused   bool
 	self              string
 	server            string
 	online            bool
@@ -150,7 +167,7 @@ func NewModel(ctx context.Context, rpc rpcpb.SliverRPCClient, listener <-chan *c
 	m := &Model{
 		ctx: ctx, backend: &backend{rpc: rpc, timeout: timeout}, listener: listener,
 		width: 100, height: 30, input: input, viewport: viewport.New(viewport.WithWidth(100), viewport.WithHeight(27)),
-		server: serverLabel, initialTarget: initialTarget, now: time.Now(),
+		terminalFocused: true, server: serverLabel, initialTarget: initialTarget, now: time.Now(),
 		closedDMs: map[string]bool{}, revoked: map[string]bool{}, membershipEvents: map[string]uint64{}, historyPosition: 0,
 	}
 	m.openWindow(target{}, nil)
@@ -172,15 +189,11 @@ func (m *Model) Init() tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
-// Update applies terminal input and asynchronous chat results to the model.
-func (m *Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
+// updateMessage applies ordinary terminal input and asynchronous chat results.
+func (m *Model) updateMessage(message tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := message.(type) {
 	case tea.WindowSizeMsg:
-		anchor := captureAnchor(m.currentWindow(), m.width)
-		m.width, m.height = max(1, msg.Width), max(1, msg.Height)
-		m.resize()
-		restoreAnchor(m.currentWindow(), anchor, m.width)
-		m.refreshViewport()
+		m.resizeTerminal(msg.Width, msg.Height)
 		return m, nil
 	case terminalSizeMsg:
 		return m, m.updateTerminalSize(msg)
@@ -208,15 +221,14 @@ func (m *Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m *Model) updateTerminalSize(msg terminalSizeMsg) tea.Cmd {
 	if msg.width > 0 && msg.height > 0 && (msg.width != m.width || msg.height != m.height) {
-		m.width, m.height = msg.width, msg.height
-		m.resize()
+		m.resizeTerminal(msg.width, msg.height)
 	}
 	return pollTerminalSize(m.ctx)
 }
 
 func (m *Model) updateClock(msg tickMsg) tea.Cmd {
 	m.now = time.Time(msg)
-	cmds := []tea.Cmd{clockTick(m.ctx)}
+	cmds := []tea.Cmd{clockTick(m.ctx), m.markCurrentRead()}
 	if m.now.Sub(m.lastRefresh) >= refreshInterval {
 		cmds = append(cmds, m.requestSnapshot())
 	}
@@ -293,12 +305,16 @@ func (m *Model) openWindow(t target, channel *clientpb.ChatChannel) *window {
 	if w := m.findWindow(t.key()); w != nil {
 		if channel != nil {
 			w.channel, w.target.Name = channel, channel.Name
+			m.applyReadState(w, channel.ReadState)
 		}
 		return w
 	}
 	m.nextWindowID++
-	w := &window{id: m.nextWindowID, target: t, channel: channel, follow: true, needsSync: t.key() != "status", tailSeen: map[uint64]bool{}}
+	w := &window{id: m.nextWindowID, target: t, channel: channel, follow: true, needsSync: t.key() != "status", tailSeen: map[uint64]bool{}, unreadLive: map[uint64]struct{}{}}
 	m.windows = append(m.windows, w)
+	if channel != nil {
+		m.applyReadState(w, channel.ReadState)
+	}
 	return w
 }
 
@@ -320,6 +336,7 @@ func (m *Model) closeWindow(key string) {
 		} else if m.active == i {
 			m.active = 0
 		}
+		m.repairPanes()
 		m.restoreWindow()
 		return
 	}
@@ -331,7 +348,9 @@ func (m *Model) selectWindow(index int) {
 	}
 	m.saveDraft()
 	m.saveScroll()
+	m.resetReadDivider(m.currentWindow())
 	m.active = index
+	m.syncSelectedPane()
 	m.restoreWindow()
 }
 
@@ -346,6 +365,7 @@ func (m *Model) selectTarget(t target) {
 
 func (m *Model) restoreWindow() {
 	w := m.currentWindow()
+	m.resetReadDivider(w)
 	m.input.SetValue(w.draft)
 	m.input.CursorEnd()
 	m.resetCompletion()
@@ -355,8 +375,10 @@ func (m *Model) restoreWindow() {
 	m.viewport.SetYOffset(w.scroll)
 	if w.follow {
 		m.viewport.GotoBottom()
-		w.unread = 0
-		w.highlighted = false
+		if !w.readKnown {
+			w.unread = 0
+			w.highlighted = false
+		}
 	}
 }
 
@@ -366,14 +388,16 @@ func (m *Model) saveScroll() {
 	w := m.currentWindow()
 	w.scroll, w.follow = m.viewport.YOffset(), m.viewport.AtBottom()
 	if w.follow {
-		w.unread = 0
-		w.highlighted = false
+		if !w.readKnown {
+			w.unread = 0
+			w.highlighted = false
+		}
 	}
 }
 
 func (m *Model) resize() {
 	m.viewport.SetWidth(max(1, m.width))
-	m.viewport.SetHeight(max(1, m.height-3))
+	m.viewport.SetHeight(m.activeTranscriptHeight())
 	m.input.SetWidth(max(1, m.width-inputPromptWidth(m)-1))
 	m.refreshViewport()
 }
@@ -440,7 +464,7 @@ func (m *Model) mergeEvents(w *window, events []*clientpb.ChatEvent, older, noti
 		}
 		seen[event.ID] = true
 		w.lines = append(w.lines, line{event: event, at: time.UnixMilli(event.CreatedAt)})
-		if notify {
+		if notify || w.readKnown {
 			m.markUnread(w, event)
 		}
 	}
@@ -452,10 +476,15 @@ func (m *Model) mergeEvents(w *window, events []*clientpb.ChatEvent, older, noti
 		return a.at.Before(b.at)
 	})
 	m.trimLines(w, older)
+	m.updateReadDivider(w)
 	restoreAnchor(w, anchor, m.width)
 }
 
 func (m *Model) markUnread(w *window, event *clientpb.ChatEvent) {
+	if w.readKnown {
+		m.trackUnread(w, event)
+		return
+	}
 	if event.Type != clientpb.ChatEventType_CHAT_EVENT_TYPE_MESSAGE || event.ActorName == m.self || (w == m.currentWindow() && w.follow) {
 		return
 	}
@@ -479,7 +508,7 @@ func captureAnchor(w *window, width int) transcriptAnchor {
 	}
 	row := 0
 	for _, entry := range w.lines {
-		height := strings.Count(renderTranscript(&window{lines: []line{entry}}, width), "\n") + 1
+		height := transcriptLineRows(w, entry, width)
 		if row+height > w.scroll {
 			anchor := transcriptAnchor{valid: true, text: entry.text, at: entry.at, offset: w.scroll - row}
 			if entry.event != nil {
@@ -498,7 +527,7 @@ func restoreAnchor(w *window, anchor transcriptAnchor, width int) {
 	}
 	row := 0
 	for _, entry := range w.lines {
-		height := strings.Count(renderTranscript(&window{lines: []line{entry}}, width), "\n") + 1
+		height := transcriptLineRows(w, entry, width)
 		matches := (anchor.eventID != 0 && entry.event != nil && entry.event.ID == anchor.eventID) || (anchor.eventID == 0 && entry.event == nil && entry.text == anchor.text && entry.at.Equal(anchor.at))
 		if matches {
 			w.scroll = row + min(anchor.offset, height-1)
@@ -515,6 +544,10 @@ func mentions(text, name string) bool {
 	if name == "" {
 		return false
 	}
+	if explicitMention(text, name) {
+		return true
+	}
+	text = withoutMentionTokens(text)
 	for _, word := range strings.FieldsFunc(text, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '_' && r != '-' }) {
 		if word == name {
 			return true
@@ -618,5 +651,6 @@ func (m *Model) removeMembership(event *clientpb.ChatEvent) {
 	m.membershipEvents[key] = max(m.membershipEvents[key], event.ID)
 	m.stateVersion++
 	m.closeWindow(key)
+	m.purgeSearchChannel(event.ChannelID)
 	m.appendStatus(fmt.Sprintf("You are no longer a member of %s (%s).", name, event.Type.String()))
 }

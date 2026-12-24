@@ -36,7 +36,7 @@ func newChatFixture(t *testing.T) *chatFixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := fixture.db.AutoMigrate(&models.Operator{}, &models.ChatChannel{}, &models.ChatMember{}, &models.ChatInvitation{}, &models.ChatBan{}, &models.ChatEvent{}, &models.ChatPresence{}); err != nil {
+	if err := fixture.db.AutoMigrate(&models.Operator{}, &models.ChatChannel{}, &models.ChatMember{}, &models.ChatInvitation{}, &models.ChatBan{}, &models.ChatEvent{}, &models.ChatPresence{}, &models.ChatReadState{}); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"alice", "bob", "carol", "Bob", "builder", "alice"} {

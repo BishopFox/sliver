@@ -38,6 +38,9 @@ func TestClassicChatFrameFitsTerminal(t *testing.T) {
 			if !view.AltScreen {
 				t.Fatal("chat must own an alternate screen")
 			}
+			if !view.ReportFocus {
+				t.Fatal("chat must track terminal focus for read acknowledgements")
+			}
 			rows := strings.Split(ansi.Strip(view.Content), "\n")
 			if len(rows) != size[1] {
 				t.Fatalf("frame height %d, want %d", len(rows), size[1])
@@ -51,6 +54,44 @@ func TestClassicChatFrameFitsTerminal(t *testing.T) {
 				t.Fatal("cursor outside viewport")
 			}
 		})
+	}
+}
+
+func TestClassicChatSplitLayoutKeepsStatusUnderEachTranscript(t *testing.T) {
+	m := classicViewModel()
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 24})
+	m.splitCommand("charlie")
+	dm := m.currentWindow()
+	dm.lines = []line{{text: "private pane transcript", at: m.now}}
+	m.refreshViewport()
+	rows := strings.Split(ansi.Strip(m.View().Content), "\n")
+	if !strings.Contains(strings.Join(rows[:10], "\n"), "<bob> Ready when you are.") || !strings.Contains(rows[10], "[#operations(+mt)]") {
+		t.Fatal("channel pane lost its transcript or lower status bar")
+	}
+	if !strings.Contains(strings.Join(rows[11:21], "\n"), "private pane transcript") || !strings.Contains(rows[21], "[*2:2]") || !strings.Contains(rows[21], "[charlie]") {
+		t.Fatal("focused private pane lost its transcript or lower status bar")
+	}
+	if !strings.Contains(rows[22], "[Win:2]") || !strings.HasPrefix(rows[23], "[alice(charlie)] ") {
+		t.Fatal("split layout must retain one shared activity bar and focused input")
+	}
+}
+
+func TestChatUnreadDividerPrecedesOnlyTheFirstUnreadMessage(t *testing.T) {
+	w := &window{readDividerSet: true, readDividerID: 2, lines: []line{
+		{event: modelEvent(1, "already read")},
+		{event: modelEvent(2, "first unread")},
+		{event: modelEvent(3, "second unread")},
+	}}
+	rows := strings.Split(ansi.Strip(renderTranscript(w, 80)), "\n")
+	if len(rows) != 4 || !strings.Contains(rows[0], "already read") || strings.TrimSpace(rows[1]) != "--- unread messages ---" || !strings.Contains(rows[2], "first unread") {
+		t.Fatalf("wrong unread boundary placement: %q", rows)
+	}
+	if got := transcriptLineRows(w, w.lines[1], 80); got != 2 {
+		t.Fatalf("scroll anchor did not account for unread divider: %d", got)
+	}
+	w.readDividerSet = false
+	if strings.Contains(renderTranscript(w, 80), "unread messages") {
+		t.Fatal("divider remained after its boundary was cleared")
 	}
 }
 

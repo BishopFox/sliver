@@ -322,9 +322,16 @@ func (s *Service) CanReceive(ctx context.Context, name string, event *clientpb.C
 	if err := eligible(tx, name); err != nil {
 		return false
 	}
+	if event.Type == clientpb.ChatEventType_CHAT_EVENT_TYPE_READ_STATE {
+		return readEventVisible(tx, name, event)
+	}
 	if event.ChannelID == "" {
 		return event.Type == clientpb.ChatEventType_CHAT_EVENT_TYPE_AWAY || event.ActorName == name || event.TargetName == name
 	}
+	return channelEventVisible(tx, name, event)
+}
+
+func channelEventVisible(tx *gorm.DB, name string, event *clientpb.ChatEvent) bool {
 	// Removed participants must receive their removal and invitees their invite,
 	// but neither is allowed to receive any earlier queued message content.
 	if event.TargetName == name {

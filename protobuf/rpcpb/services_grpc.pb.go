@@ -42,6 +42,8 @@ const (
 	SliverRPC_ChatListDMs_FullMethodName                      = "/rpcpb.SliverRPC/ChatListDMs"
 	SliverRPC_ChatSetAway_FullMethodName                      = "/rpcpb.SliverRPC/ChatSetAway"
 	SliverRPC_ChatGetPresence_FullMethodName                  = "/rpcpb.SliverRPC/ChatGetPresence"
+	SliverRPC_ChatMarkRead_FullMethodName                     = "/rpcpb.SliverRPC/ChatMarkRead"
+	SliverRPC_ChatSearch_FullMethodName                       = "/rpcpb.SliverRPC/ChatSearch"
 	SliverRPC_Kill_FullMethodName                             = "/rpcpb.SliverRPC/Kill"
 	SliverRPC_Reconfigure_FullMethodName                      = "/rpcpb.SliverRPC/Reconfigure"
 	SliverRPC_Rename_FullMethodName                           = "/rpcpb.SliverRPC/Rename"
@@ -273,6 +275,8 @@ type SliverRPCClient interface {
 	ChatListDMs(ctx context.Context, in *clientpb.ChatListDMsReq, opts ...grpc.CallOption) (*clientpb.ChatDMs, error)
 	ChatSetAway(ctx context.Context, in *clientpb.ChatSetAwayReq, opts ...grpc.CallOption) (*clientpb.ChatPresence, error)
 	ChatGetPresence(ctx context.Context, in *clientpb.ChatPresenceReq, opts ...grpc.CallOption) (*clientpb.ChatPresence, error)
+	ChatMarkRead(ctx context.Context, in *clientpb.ChatMarkReadReq, opts ...grpc.CallOption) (*clientpb.ChatReadState, error)
+	ChatSearch(ctx context.Context, in *clientpb.ChatSearchReq, opts ...grpc.CallOption) (*clientpb.ChatSearchResults, error)
 	// *** Generic ***
 	Kill(ctx context.Context, in *sliverpb.KillReq, opts ...grpc.CallOption) (*commonpb.Empty, error)
 	Reconfigure(ctx context.Context, in *sliverpb.ReconfigureReq, opts ...grpc.CallOption) (*sliverpb.Reconfigure, error)
@@ -711,6 +715,26 @@ func (c *sliverRPCClient) ChatGetPresence(ctx context.Context, in *clientpb.Chat
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(clientpb.ChatPresence)
 	err := c.cc.Invoke(ctx, SliverRPC_ChatGetPresence_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatMarkRead(ctx context.Context, in *clientpb.ChatMarkReadReq, opts ...grpc.CallOption) (*clientpb.ChatReadState, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(clientpb.ChatReadState)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatMarkRead_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatSearch(ctx context.Context, in *clientpb.ChatSearchReq, opts ...grpc.CallOption) (*clientpb.ChatSearchResults, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(clientpb.ChatSearchResults)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatSearch_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -2800,6 +2824,8 @@ type SliverRPCServer interface {
 	ChatListDMs(context.Context, *clientpb.ChatListDMsReq) (*clientpb.ChatDMs, error)
 	ChatSetAway(context.Context, *clientpb.ChatSetAwayReq) (*clientpb.ChatPresence, error)
 	ChatGetPresence(context.Context, *clientpb.ChatPresenceReq) (*clientpb.ChatPresence, error)
+	ChatMarkRead(context.Context, *clientpb.ChatMarkReadReq) (*clientpb.ChatReadState, error)
+	ChatSearch(context.Context, *clientpb.ChatSearchReq) (*clientpb.ChatSearchResults, error)
 	// *** Generic ***
 	Kill(context.Context, *sliverpb.KillReq) (*commonpb.Empty, error)
 	Reconfigure(context.Context, *sliverpb.ReconfigureReq) (*sliverpb.Reconfigure, error)
@@ -3100,6 +3126,12 @@ func (UnimplementedSliverRPCServer) ChatSetAway(context.Context, *clientpb.ChatS
 }
 func (UnimplementedSliverRPCServer) ChatGetPresence(context.Context, *clientpb.ChatPresenceReq) (*clientpb.ChatPresence, error) {
 	return nil, status.Error(codes.Unimplemented, "method ChatGetPresence not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatMarkRead(context.Context, *clientpb.ChatMarkReadReq) (*clientpb.ChatReadState, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatMarkRead not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatSearch(context.Context, *clientpb.ChatSearchReq) (*clientpb.ChatSearchResults, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatSearch not implemented")
 }
 func (UnimplementedSliverRPCServer) Kill(context.Context, *sliverpb.KillReq) (*commonpb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method Kill not implemented")
@@ -4070,6 +4102,42 @@ func _SliverRPC_ChatGetPresence_Handler(srv interface{}, ctx context.Context, de
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SliverRPCServer).ChatGetPresence(ctx, req.(*clientpb.ChatPresenceReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatMarkRead_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(clientpb.ChatMarkReadReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatMarkRead(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatMarkRead_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatMarkRead(ctx, req.(*clientpb.ChatMarkReadReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatSearch_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(clientpb.ChatSearchReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatSearch(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatSearch_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatSearch(ctx, req.(*clientpb.ChatSearchReq))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -7713,6 +7781,14 @@ var SliverRPC_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ChatGetPresence",
 			Handler:    _SliverRPC_ChatGetPresence_Handler,
+		},
+		{
+			MethodName: "ChatMarkRead",
+			Handler:    _SliverRPC_ChatMarkRead_Handler,
+		},
+		{
+			MethodName: "ChatSearch",
+			Handler:    _SliverRPC_ChatSearch_Handler,
 		},
 		{
 			MethodName: "Kill",

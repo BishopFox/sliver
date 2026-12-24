@@ -139,6 +139,7 @@ const (
 	ChatEventType_CHAT_EVENT_TYPE_UNBAN           ChatEventType = 9
 	ChatEventType_CHAT_EVENT_TYPE_AWAY            ChatEventType = 10
 	ChatEventType_CHAT_EVENT_TYPE_CHANNEL_CREATED ChatEventType = 11
+	ChatEventType_CHAT_EVENT_TYPE_READ_STATE      ChatEventType = 12 // Private, ephemeral read-position update.
 )
 
 // Enum value maps for ChatEventType.
@@ -156,6 +157,7 @@ var (
 		9:  "CHAT_EVENT_TYPE_UNBAN",
 		10: "CHAT_EVENT_TYPE_AWAY",
 		11: "CHAT_EVENT_TYPE_CHANNEL_CREATED",
+		12: "CHAT_EVENT_TYPE_READ_STATE",
 	}
 	ChatEventType_value = map[string]int32{
 		"CHAT_EVENT_TYPE_MESSAGE":         0,
@@ -170,6 +172,7 @@ var (
 		"CHAT_EVENT_TYPE_UNBAN":           9,
 		"CHAT_EVENT_TYPE_AWAY":            10,
 		"CHAT_EVENT_TYPE_CHANNEL_CREATED": 11,
+		"CHAT_EVENT_TYPE_READ_STATE":      12,
 	}
 )
 
@@ -273,6 +276,7 @@ type ChatChannel struct {
 	CreatedAt       int64                  `protobuf:"varint,9,opt,name=CreatedAt,proto3" json:"CreatedAt,omitempty"`
 	Members         []*ChatMember          `protobuf:"bytes,10,rep,name=Members,proto3" json:"Members,omitempty"`
 	LastEventID     uint64                 `protobuf:"varint,11,opt,name=LastEventID,proto3" json:"LastEventID,omitempty"`
+	ReadState       *ChatReadState         `protobuf:"bytes,12,opt,name=ReadState,proto3" json:"ReadState,omitempty"` // Present only for the authenticated member.
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -384,7 +388,15 @@ func (x *ChatChannel) GetLastEventID() uint64 {
 	return 0
 }
 
-// A durable event. The server assigns its identity, author, and timestamp.
+func (x *ChatChannel) GetReadState() *ChatReadState {
+	if x != nil {
+		return x.ReadState
+	}
+	return nil
+}
+
+// A server-authored event. READ_STATE updates are private and ephemeral; other
+// event types are durable. The server assigns event identities and timestamps.
 // IDs are monotonically increasing server-wide cursors, not per-channel counts.
 type ChatEvent struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -397,6 +409,7 @@ type ChatEvent struct {
 	MessageKind   ChatMessageKind        `protobuf:"varint,7,opt,name=MessageKind,proto3,enum=clientpb.ChatMessageKind" json:"MessageKind,omitempty"`
 	CreatedAt     int64                  `protobuf:"varint,8,opt,name=CreatedAt,proto3" json:"CreatedAt,omitempty"`
 	Role          ChatRole               `protobuf:"varint,9,opt,name=Role,proto3,enum=clientpb.ChatRole" json:"Role,omitempty"`
+	ReadState     *ChatReadState         `protobuf:"bytes,10,opt,name=ReadState,proto3" json:"ReadState,omitempty"` // Set only for READ_STATE; ID remains zero.
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -492,6 +505,13 @@ func (x *ChatEvent) GetRole() ChatRole {
 		return x.Role
 	}
 	return ChatRole_CHAT_ROLE_MEMBER
+}
+
+func (x *ChatEvent) GetReadState() *ChatReadState {
+	if x != nil {
+		return x.ReadState
+	}
+	return nil
 }
 
 type ChatCreateChannelReq struct {
@@ -1252,6 +1272,7 @@ type ChatHistory struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Events        []*ChatEvent           `protobuf:"bytes,1,rep,name=Events,proto3" json:"Events,omitempty"`
 	HasMore       bool                   `protobuf:"varint,2,opt,name=HasMore,proto3" json:"HasMore,omitempty"`
+	ReadState     *ChatReadState         `protobuf:"bytes,3,opt,name=ReadState,proto3" json:"ReadState,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1298,6 +1319,13 @@ func (x *ChatHistory) GetHasMore() bool {
 		return x.HasMore
 	}
 	return false
+}
+
+func (x *ChatHistory) GetReadState() *ChatReadState {
+	if x != nil {
+		return x.ReadState
+	}
+	return nil
 }
 
 type ChatListDMsReq struct {
@@ -1356,6 +1384,7 @@ type ChatDM struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	OperatorName  string                 `protobuf:"bytes,1,opt,name=OperatorName,proto3" json:"OperatorName,omitempty"`
 	LastEventID   uint64                 `protobuf:"varint,2,opt,name=LastEventID,proto3" json:"LastEventID,omitempty"`
+	ReadState     *ChatReadState         `protobuf:"bytes,3,opt,name=ReadState,proto3" json:"ReadState,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1402,6 +1431,13 @@ func (x *ChatDM) GetLastEventID() uint64 {
 		return x.LastEventID
 	}
 	return 0
+}
+
+func (x *ChatDM) GetReadState() *ChatReadState {
+	if x != nil {
+		return x.ReadState
+	}
+	return nil
 }
 
 type ChatDMs struct {
@@ -1648,6 +1684,307 @@ func (x *ChatPresenceList) GetOperators() []*ChatPresence {
 	return nil
 }
 
+// Read positions belong only to the authenticated actor, never to a peer.
+// Counts include incoming messages, notices, and actions after LastReadID.
+type ChatReadState struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ChannelID     string                 `protobuf:"bytes,1,opt,name=ChannelID,proto3" json:"ChannelID,omitempty"`
+	OperatorName  string                 `protobuf:"bytes,2,opt,name=OperatorName,proto3" json:"OperatorName,omitempty"` // DM peer; exactly one target field is populated.
+	LastReadID    uint64                 `protobuf:"varint,3,opt,name=LastReadID,proto3" json:"LastReadID,omitempty"`
+	UnreadCount   uint64                 `protobuf:"varint,4,opt,name=UnreadCount,proto3" json:"UnreadCount,omitempty"`
+	LastEventID   uint64                 `protobuf:"varint,5,opt,name=LastEventID,proto3" json:"LastEventID,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChatReadState) Reset() {
+	*x = ChatReadState{}
+	mi := &file_clientpb_chat_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChatReadState) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChatReadState) ProtoMessage() {}
+
+func (x *ChatReadState) ProtoReflect() protoreflect.Message {
+	mi := &file_clientpb_chat_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChatReadState.ProtoReflect.Descriptor instead.
+func (*ChatReadState) Descriptor() ([]byte, []int) {
+	return file_clientpb_chat_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *ChatReadState) GetChannelID() string {
+	if x != nil {
+		return x.ChannelID
+	}
+	return ""
+}
+
+func (x *ChatReadState) GetOperatorName() string {
+	if x != nil {
+		return x.OperatorName
+	}
+	return ""
+}
+
+func (x *ChatReadState) GetLastReadID() uint64 {
+	if x != nil {
+		return x.LastReadID
+	}
+	return 0
+}
+
+func (x *ChatReadState) GetUnreadCount() uint64 {
+	if x != nil {
+		return x.UnreadCount
+	}
+	return 0
+}
+
+func (x *ChatReadState) GetLastEventID() uint64 {
+	if x != nil {
+		return x.LastEventID
+	}
+	return 0
+}
+
+type ChatMarkReadReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ChannelID     string                 `protobuf:"bytes,1,opt,name=ChannelID,proto3" json:"ChannelID,omitempty"`
+	OperatorName  string                 `protobuf:"bytes,2,opt,name=OperatorName,proto3" json:"OperatorName,omitempty"`
+	ThroughID     uint64                 `protobuf:"varint,3,opt,name=ThroughID,proto3" json:"ThroughID,omitempty"` // Must belong to this conversation; never rewinds.
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChatMarkReadReq) Reset() {
+	*x = ChatMarkReadReq{}
+	mi := &file_clientpb_chat_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChatMarkReadReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChatMarkReadReq) ProtoMessage() {}
+
+func (x *ChatMarkReadReq) ProtoReflect() protoreflect.Message {
+	mi := &file_clientpb_chat_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChatMarkReadReq.ProtoReflect.Descriptor instead.
+func (*ChatMarkReadReq) Descriptor() ([]byte, []int) {
+	return file_clientpb_chat_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *ChatMarkReadReq) GetChannelID() string {
+	if x != nil {
+		return x.ChannelID
+	}
+	return ""
+}
+
+func (x *ChatMarkReadReq) GetOperatorName() string {
+	if x != nil {
+		return x.OperatorName
+	}
+	return ""
+}
+
+func (x *ChatMarkReadReq) GetThroughID() uint64 {
+	if x != nil {
+		return x.ThroughID
+	}
+	return 0
+}
+
+// With neither target field set, search current memberships and the actor's DMs.
+// Query is a literal substring; ActorName is an exact certificate identity.
+type ChatSearchReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ChannelID     string                 `protobuf:"bytes,1,opt,name=ChannelID,proto3" json:"ChannelID,omitempty"`
+	OperatorName  string                 `protobuf:"bytes,2,opt,name=OperatorName,proto3" json:"OperatorName,omitempty"`
+	Query         string                 `protobuf:"bytes,3,opt,name=Query,proto3" json:"Query,omitempty"`
+	ActorName     string                 `protobuf:"bytes,4,opt,name=ActorName,proto3" json:"ActorName,omitempty"`
+	AfterTime     int64                  `protobuf:"varint,5,opt,name=AfterTime,proto3" json:"AfterTime,omitempty"`   // Inclusive Unix milliseconds; zero is unbounded.
+	BeforeTime    int64                  `protobuf:"varint,6,opt,name=BeforeTime,proto3" json:"BeforeTime,omitempty"` // Exclusive Unix milliseconds; zero is unbounded.
+	BeforeID      uint64                 `protobuf:"varint,7,opt,name=BeforeID,proto3" json:"BeforeID,omitempty"`     // Exclusive backward pagination.
+	Limit         uint32                 `protobuf:"varint,8,opt,name=Limit,proto3" json:"Limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChatSearchReq) Reset() {
+	*x = ChatSearchReq{}
+	mi := &file_clientpb_chat_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChatSearchReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChatSearchReq) ProtoMessage() {}
+
+func (x *ChatSearchReq) ProtoReflect() protoreflect.Message {
+	mi := &file_clientpb_chat_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChatSearchReq.ProtoReflect.Descriptor instead.
+func (*ChatSearchReq) Descriptor() ([]byte, []int) {
+	return file_clientpb_chat_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *ChatSearchReq) GetChannelID() string {
+	if x != nil {
+		return x.ChannelID
+	}
+	return ""
+}
+
+func (x *ChatSearchReq) GetOperatorName() string {
+	if x != nil {
+		return x.OperatorName
+	}
+	return ""
+}
+
+func (x *ChatSearchReq) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *ChatSearchReq) GetActorName() string {
+	if x != nil {
+		return x.ActorName
+	}
+	return ""
+}
+
+func (x *ChatSearchReq) GetAfterTime() int64 {
+	if x != nil {
+		return x.AfterTime
+	}
+	return 0
+}
+
+func (x *ChatSearchReq) GetBeforeTime() int64 {
+	if x != nil {
+		return x.BeforeTime
+	}
+	return 0
+}
+
+func (x *ChatSearchReq) GetBeforeID() uint64 {
+	if x != nil {
+		return x.BeforeID
+	}
+	return 0
+}
+
+func (x *ChatSearchReq) GetLimit() uint32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+// Each page contains the newest matches in ascending event-ID order.
+type ChatSearchResults struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Events        []*ChatEvent           `protobuf:"bytes,1,rep,name=Events,proto3" json:"Events,omitempty"`
+	HasMore       bool                   `protobuf:"varint,2,opt,name=HasMore,proto3" json:"HasMore,omitempty"`
+	NextBeforeID  uint64                 `protobuf:"varint,3,opt,name=NextBeforeID,proto3" json:"NextBeforeID,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChatSearchResults) Reset() {
+	*x = ChatSearchResults{}
+	mi := &file_clientpb_chat_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChatSearchResults) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChatSearchResults) ProtoMessage() {}
+
+func (x *ChatSearchResults) ProtoReflect() protoreflect.Message {
+	mi := &file_clientpb_chat_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChatSearchResults.ProtoReflect.Descriptor instead.
+func (*ChatSearchResults) Descriptor() ([]byte, []int) {
+	return file_clientpb_chat_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *ChatSearchResults) GetEvents() []*ChatEvent {
+	if x != nil {
+		return x.Events
+	}
+	return nil
+}
+
+func (x *ChatSearchResults) GetHasMore() bool {
+	if x != nil {
+		return x.HasMore
+	}
+	return false
+}
+
+func (x *ChatSearchResults) GetNextBeforeID() uint64 {
+	if x != nil {
+		return x.NextBeforeID
+	}
+	return 0
+}
+
 var File_clientpb_chat_proto protoreflect.FileDescriptor
 
 const file_clientpb_chat_proto_rawDesc = "" +
@@ -1657,7 +1994,7 @@ const file_clientpb_chat_proto_rawDesc = "" +
 	"ChatMember\x12\"\n" +
 	"\fOperatorName\x18\x01 \x01(\tR\fOperatorName\x12&\n" +
 	"\x04Role\x18\x02 \x01(\x0e2\x12.clientpb.ChatRoleR\x04Role\x12\x1a\n" +
-	"\bJoinedAt\x18\x03 \x01(\x03R\bJoinedAt\"\xdf\x02\n" +
+	"\bJoinedAt\x18\x03 \x01(\x03R\bJoinedAt\"\x96\x03\n" +
 	"\vChatChannel\x12\x0e\n" +
 	"\x02ID\x18\x01 \x01(\tR\x02ID\x12\x12\n" +
 	"\x04Name\x18\x02 \x01(\tR\x04Name\x12\x14\n" +
@@ -1672,7 +2009,8 @@ const file_clientpb_chat_proto_rawDesc = "" +
 	"\tCreatedAt\x18\t \x01(\x03R\tCreatedAt\x12.\n" +
 	"\aMembers\x18\n" +
 	" \x03(\v2\x14.clientpb.ChatMemberR\aMembers\x12$\n" +
-	"\vLastEventID\x18\v \x01(\x04B\x020\x01R\vLastEventID\"\xbf\x02\n" +
+	"\vLastEventID\x18\v \x01(\x04B\x020\x01R\vLastEventID\x125\n" +
+	"\tReadState\x18\f \x01(\v2\x17.clientpb.ChatReadStateR\tReadState\"\xf6\x02\n" +
 	"\tChatEvent\x12\x12\n" +
 	"\x02ID\x18\x01 \x01(\x04B\x020\x01R\x02ID\x12+\n" +
 	"\x04Type\x18\x02 \x01(\x0e2\x17.clientpb.ChatEventTypeR\x04Type\x12\x1c\n" +
@@ -1684,7 +2022,9 @@ const file_clientpb_chat_proto_rawDesc = "" +
 	"\x04Body\x18\x06 \x01(\tR\x04Body\x12;\n" +
 	"\vMessageKind\x18\a \x01(\x0e2\x19.clientpb.ChatMessageKindR\vMessageKind\x12\x1c\n" +
 	"\tCreatedAt\x18\b \x01(\x03R\tCreatedAt\x12&\n" +
-	"\x04Role\x18\t \x01(\x0e2\x12.clientpb.ChatRoleR\x04Role\"\xe4\x01\n" +
+	"\x04Role\x18\t \x01(\x0e2\x12.clientpb.ChatRoleR\x04Role\x125\n" +
+	"\tReadState\x18\n" +
+	" \x01(\v2\x17.clientpb.ChatReadStateR\tReadState\"\xe4\x01\n" +
 	"\x14ChatCreateChannelReq\x12\x12\n" +
 	"\x04Name\x18\x01 \x01(\tR\x04Name\x12\x14\n" +
 	"\x05Topic\x18\x02 \x01(\tR\x05Topic\x12\x18\n" +
@@ -1748,16 +2088,18 @@ const file_clientpb_chat_proto_rawDesc = "" +
 	"\fOperatorName\x18\x02 \x01(\tR\fOperatorName\x12\x1c\n" +
 	"\aAfterID\x18\x03 \x01(\x04B\x020\x01R\aAfterID\x12\x1e\n" +
 	"\bBeforeID\x18\x04 \x01(\x04B\x020\x01R\bBeforeID\x12\x14\n" +
-	"\x05Limit\x18\x05 \x01(\rR\x05Limit\"T\n" +
+	"\x05Limit\x18\x05 \x01(\rR\x05Limit\"\x8b\x01\n" +
 	"\vChatHistory\x12+\n" +
 	"\x06Events\x18\x01 \x03(\v2\x13.clientpb.ChatEventR\x06Events\x12\x18\n" +
-	"\aHasMore\x18\x02 \x01(\bR\aHasMore\"D\n" +
+	"\aHasMore\x18\x02 \x01(\bR\aHasMore\x125\n" +
+	"\tReadState\x18\x03 \x01(\v2\x17.clientpb.ChatReadStateR\tReadState\"D\n" +
 	"\x0eChatListDMsReq\x12\x1c\n" +
 	"\tAfterName\x18\x01 \x01(\tR\tAfterName\x12\x14\n" +
-	"\x05Limit\x18\x02 \x01(\rR\x05Limit\"R\n" +
+	"\x05Limit\x18\x02 \x01(\rR\x05Limit\"\x89\x01\n" +
 	"\x06ChatDM\x12\"\n" +
 	"\fOperatorName\x18\x01 \x01(\tR\fOperatorName\x12$\n" +
-	"\vLastEventID\x18\x02 \x01(\x04B\x020\x01R\vLastEventID\"]\n" +
+	"\vLastEventID\x18\x02 \x01(\x04B\x020\x01R\vLastEventID\x125\n" +
+	"\tReadState\x18\x03 \x01(\v2\x17.clientpb.ChatReadStateR\tReadState\"]\n" +
 	"\aChatDMs\x126\n" +
 	"\rConversations\x18\x01 \x03(\v2\x10.clientpb.ChatDMR\rConversations\x12\x1a\n" +
 	"\bNextName\x18\x02 \x01(\tR\bNextName\"*\n" +
@@ -1770,7 +2112,34 @@ const file_clientpb_chat_proto_rawDesc = "" +
 	"\x0fChatPresenceReq\x12\"\n" +
 	"\fOperatorName\x18\x01 \x01(\tR\fOperatorName\"H\n" +
 	"\x10ChatPresenceList\x124\n" +
-	"\tOperators\x18\x01 \x03(\v2\x16.clientpb.ChatPresenceR\tOperators*b\n" +
+	"\tOperators\x18\x01 \x03(\v2\x16.clientpb.ChatPresenceR\tOperators\"\xc1\x01\n" +
+	"\rChatReadState\x12\x1c\n" +
+	"\tChannelID\x18\x01 \x01(\tR\tChannelID\x12\"\n" +
+	"\fOperatorName\x18\x02 \x01(\tR\fOperatorName\x12\"\n" +
+	"\n" +
+	"LastReadID\x18\x03 \x01(\x04B\x020\x01R\n" +
+	"LastReadID\x12$\n" +
+	"\vUnreadCount\x18\x04 \x01(\x04B\x020\x01R\vUnreadCount\x12$\n" +
+	"\vLastEventID\x18\x05 \x01(\x04B\x020\x01R\vLastEventID\"u\n" +
+	"\x0fChatMarkReadReq\x12\x1c\n" +
+	"\tChannelID\x18\x01 \x01(\tR\tChannelID\x12\"\n" +
+	"\fOperatorName\x18\x02 \x01(\tR\fOperatorName\x12 \n" +
+	"\tThroughID\x18\x03 \x01(\x04B\x020\x01R\tThroughID\"\xf9\x01\n" +
+	"\rChatSearchReq\x12\x1c\n" +
+	"\tChannelID\x18\x01 \x01(\tR\tChannelID\x12\"\n" +
+	"\fOperatorName\x18\x02 \x01(\tR\fOperatorName\x12\x14\n" +
+	"\x05Query\x18\x03 \x01(\tR\x05Query\x12\x1c\n" +
+	"\tActorName\x18\x04 \x01(\tR\tActorName\x12\x1c\n" +
+	"\tAfterTime\x18\x05 \x01(\x03R\tAfterTime\x12\x1e\n" +
+	"\n" +
+	"BeforeTime\x18\x06 \x01(\x03R\n" +
+	"BeforeTime\x12\x1e\n" +
+	"\bBeforeID\x18\a \x01(\x04B\x020\x01R\bBeforeID\x12\x14\n" +
+	"\x05Limit\x18\b \x01(\rR\x05Limit\"\x82\x01\n" +
+	"\x11ChatSearchResults\x12+\n" +
+	"\x06Events\x18\x01 \x03(\v2\x13.clientpb.ChatEventR\x06Events\x12\x18\n" +
+	"\aHasMore\x18\x02 \x01(\bR\aHasMore\x12&\n" +
+	"\fNextBeforeID\x18\x03 \x01(\x04B\x020\x01R\fNextBeforeID*b\n" +
 	"\bChatRole\x12\x14\n" +
 	"\x10CHAT_ROLE_MEMBER\x10\x00\x12\x13\n" +
 	"\x0fCHAT_ROLE_VOICE\x10\x01\x12\x16\n" +
@@ -1779,7 +2148,7 @@ const file_clientpb_chat_proto_rawDesc = "" +
 	"\x0fChatMessageKind\x12\x1d\n" +
 	"\x19CHAT_MESSAGE_KIND_MESSAGE\x10\x00\x12\x1c\n" +
 	"\x18CHAT_MESSAGE_KIND_NOTICE\x10\x01\x12\x1c\n" +
-	"\x18CHAT_MESSAGE_KIND_ACTION\x10\x02*\xd8\x02\n" +
+	"\x18CHAT_MESSAGE_KIND_ACTION\x10\x02*\xf8\x02\n" +
 	"\rChatEventType\x12\x1b\n" +
 	"\x17CHAT_EVENT_TYPE_MESSAGE\x10\x00\x12\x18\n" +
 	"\x14CHAT_EVENT_TYPE_JOIN\x10\x01\x12\x18\n" +
@@ -1793,7 +2162,8 @@ const file_clientpb_chat_proto_rawDesc = "" +
 	"\x15CHAT_EVENT_TYPE_UNBAN\x10\t\x12\x18\n" +
 	"\x14CHAT_EVENT_TYPE_AWAY\x10\n" +
 	"\x12#\n" +
-	"\x1fCHAT_EVENT_TYPE_CHANNEL_CREATED\x10\vB/Z-github.com/bishopfox/sliver/protobuf/clientpbb\x06proto3"
+	"\x1fCHAT_EVENT_TYPE_CHANNEL_CREATED\x10\v\x12\x1e\n" +
+	"\x1aCHAT_EVENT_TYPE_READ_STATE\x10\fB/Z-github.com/bishopfox/sliver/protobuf/clientpbb\x06proto3"
 
 var (
 	file_clientpb_chat_proto_rawDescOnce sync.Once
@@ -1808,7 +2178,7 @@ func file_clientpb_chat_proto_rawDescGZIP() []byte {
 }
 
 var file_clientpb_chat_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_clientpb_chat_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_clientpb_chat_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_clientpb_chat_proto_goTypes = []any{
 	(ChatRole)(0),                // 0: clientpb.ChatRole
 	(ChatMessageKind)(0),         // 1: clientpb.ChatMessageKind
@@ -1836,25 +2206,34 @@ var file_clientpb_chat_proto_goTypes = []any{
 	(*ChatPresence)(nil),         // 23: clientpb.ChatPresence
 	(*ChatPresenceReq)(nil),      // 24: clientpb.ChatPresenceReq
 	(*ChatPresenceList)(nil),     // 25: clientpb.ChatPresenceList
+	(*ChatReadState)(nil),        // 26: clientpb.ChatReadState
+	(*ChatMarkReadReq)(nil),      // 27: clientpb.ChatMarkReadReq
+	(*ChatSearchReq)(nil),        // 28: clientpb.ChatSearchReq
+	(*ChatSearchResults)(nil),    // 29: clientpb.ChatSearchResults
 }
 var file_clientpb_chat_proto_depIdxs = []int32{
 	0,  // 0: clientpb.ChatMember.Role:type_name -> clientpb.ChatRole
 	3,  // 1: clientpb.ChatChannel.Members:type_name -> clientpb.ChatMember
-	2,  // 2: clientpb.ChatEvent.Type:type_name -> clientpb.ChatEventType
-	1,  // 3: clientpb.ChatEvent.MessageKind:type_name -> clientpb.ChatMessageKind
-	0,  // 4: clientpb.ChatEvent.Role:type_name -> clientpb.ChatRole
-	4,  // 5: clientpb.ChatChannels.Channels:type_name -> clientpb.ChatChannel
-	0,  // 6: clientpb.ChatMemberActionReq.Role:type_name -> clientpb.ChatRole
-	14, // 7: clientpb.ChatBans.Bans:type_name -> clientpb.ChatBan
-	1,  // 8: clientpb.ChatSendMessageReq.Kind:type_name -> clientpb.ChatMessageKind
-	5,  // 9: clientpb.ChatHistory.Events:type_name -> clientpb.ChatEvent
-	20, // 10: clientpb.ChatDMs.Conversations:type_name -> clientpb.ChatDM
-	23, // 11: clientpb.ChatPresenceList.Operators:type_name -> clientpb.ChatPresence
-	12, // [12:12] is the sub-list for method output_type
-	12, // [12:12] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	26, // 2: clientpb.ChatChannel.ReadState:type_name -> clientpb.ChatReadState
+	2,  // 3: clientpb.ChatEvent.Type:type_name -> clientpb.ChatEventType
+	1,  // 4: clientpb.ChatEvent.MessageKind:type_name -> clientpb.ChatMessageKind
+	0,  // 5: clientpb.ChatEvent.Role:type_name -> clientpb.ChatRole
+	26, // 6: clientpb.ChatEvent.ReadState:type_name -> clientpb.ChatReadState
+	4,  // 7: clientpb.ChatChannels.Channels:type_name -> clientpb.ChatChannel
+	0,  // 8: clientpb.ChatMemberActionReq.Role:type_name -> clientpb.ChatRole
+	14, // 9: clientpb.ChatBans.Bans:type_name -> clientpb.ChatBan
+	1,  // 10: clientpb.ChatSendMessageReq.Kind:type_name -> clientpb.ChatMessageKind
+	5,  // 11: clientpb.ChatHistory.Events:type_name -> clientpb.ChatEvent
+	26, // 12: clientpb.ChatHistory.ReadState:type_name -> clientpb.ChatReadState
+	26, // 13: clientpb.ChatDM.ReadState:type_name -> clientpb.ChatReadState
+	20, // 14: clientpb.ChatDMs.Conversations:type_name -> clientpb.ChatDM
+	23, // 15: clientpb.ChatPresenceList.Operators:type_name -> clientpb.ChatPresence
+	5,  // 16: clientpb.ChatSearchResults.Events:type_name -> clientpb.ChatEvent
+	17, // [17:17] is the sub-list for method output_type
+	17, // [17:17] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_clientpb_chat_proto_init() }
@@ -1869,7 +2248,7 @@ func file_clientpb_chat_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_clientpb_chat_proto_rawDesc), len(file_clientpb_chat_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   23,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

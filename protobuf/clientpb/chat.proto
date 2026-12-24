@@ -30,6 +30,7 @@ enum ChatEventType {
   CHAT_EVENT_TYPE_UNBAN = 9;
   CHAT_EVENT_TYPE_AWAY = 10;
   CHAT_EVENT_TYPE_CHANNEL_CREATED = 11;
+  CHAT_EVENT_TYPE_READ_STATE = 12; // Private, ephemeral read-position update.
 }
 
 message ChatMember {
@@ -50,9 +51,11 @@ message ChatChannel {
   int64 CreatedAt = 9;
   repeated ChatMember Members = 10;
   uint64 LastEventID = 11 [jstype = JS_STRING];
+  ChatReadState ReadState = 12; // Present only for the authenticated member.
 }
 
-// A durable event. The server assigns its identity, author, and timestamp.
+// A server-authored event. READ_STATE updates are private and ephemeral; other
+// event types are durable. The server assigns event identities and timestamps.
 // IDs are monotonically increasing server-wide cursors, not per-channel counts.
 message ChatEvent {
   uint64 ID = 1 [jstype = JS_STRING];
@@ -64,6 +67,7 @@ message ChatEvent {
   ChatMessageKind MessageKind = 7;
   int64 CreatedAt = 8;
   ChatRole Role = 9;
+  ChatReadState ReadState = 10; // Set only for READ_STATE; ID remains zero.
 }
 
 message ChatCreateChannelReq {
@@ -141,6 +145,7 @@ message ChatHistoryReq {
 message ChatHistory {
   repeated ChatEvent Events = 1;
   bool HasMore = 2;
+  ChatReadState ReadState = 3;
 }
 
 message ChatListDMsReq {
@@ -151,6 +156,7 @@ message ChatListDMsReq {
 message ChatDM {
   string OperatorName = 1;
   uint64 LastEventID = 2 [jstype = JS_STRING];
+  ChatReadState ReadState = 3;
 }
 
 message ChatDMs {
@@ -169,3 +175,39 @@ message ChatPresence {
 message ChatPresenceReq { string OperatorName = 1; } // Empty selects the caller.
 
 message ChatPresenceList { repeated ChatPresence Operators = 1; }
+
+// Read positions belong only to the authenticated actor, never to a peer.
+// Counts include incoming messages, notices, and actions after LastReadID.
+message ChatReadState {
+  string ChannelID = 1;
+  string OperatorName = 2; // DM peer; exactly one target field is populated.
+  uint64 LastReadID = 3 [jstype = JS_STRING];
+  uint64 UnreadCount = 4 [jstype = JS_STRING];
+  uint64 LastEventID = 5 [jstype = JS_STRING];
+}
+
+message ChatMarkReadReq {
+  string ChannelID = 1;
+  string OperatorName = 2;
+  uint64 ThroughID = 3 [jstype = JS_STRING]; // Must belong to this conversation; never rewinds.
+}
+
+// With neither target field set, search current memberships and the actor's DMs.
+// Query is a literal substring; ActorName is an exact certificate identity.
+message ChatSearchReq {
+  string ChannelID = 1;
+  string OperatorName = 2;
+  string Query = 3;
+  string ActorName = 4;
+  int64 AfterTime = 5; // Inclusive Unix milliseconds; zero is unbounded.
+  int64 BeforeTime = 6; // Exclusive Unix milliseconds; zero is unbounded.
+  uint64 BeforeID = 7 [jstype = JS_STRING]; // Exclusive backward pagination.
+  uint32 Limit = 8;
+}
+
+// Each page contains the newest matches in ascending event-ID order.
+message ChatSearchResults {
+  repeated ChatEvent Events = 1;
+  bool HasMore = 2;
+  uint64 NextBeforeID = 3 [jstype = JS_STRING];
+}

@@ -54,8 +54,8 @@ func (s *Service) CreateChannel(ctx context.Context, actor string, req *clientpb
 			return nil, err
 		}
 		channel.LastEventID = delivery.Event.ID
-		result = channelProto(&channel, []models.ChatMember{owner})
-		return []Delivery{delivery}, nil
+		result, err = memberChannelProto(tx, actor, &channel, []models.ChatMember{owner})
+		return []Delivery{delivery}, err
 	})
 	return result, err
 }
@@ -159,6 +159,10 @@ func (s *Service) GetChannel(ctx context.Context, actor string, req *clientpb.Ch
 	if err != nil {
 		return nil, dbError(err)
 	}
+	if joined {
+		result, err := memberChannelProto(tx, actor, channel, members)
+		return result, dbError(err)
+	}
 	return channelProto(channel, members), nil
 }
 
@@ -196,8 +200,8 @@ func (s *Service) UpdateChannel(ctx context.Context, actor string, req *clientpb
 		if err != nil {
 			return nil, err
 		}
-		result = channelProto(channel, members)
-		return deliveries, nil
+		result, err = memberChannelProto(tx, actor, channel, members)
+		return deliveries, err
 	})
 	return result, err
 }
@@ -224,8 +228,8 @@ func (s *Service) JoinChannel(ctx context.Context, actor string, req *clientpb.C
 			if err != nil {
 				return nil, err
 			}
-			result = channelProto(channel, members)
-			return nil, nil
+			result, err = memberChannelProto(tx, actor, channel, members)
+			return nil, err
 		}
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, err
@@ -248,8 +252,8 @@ func (s *Service) JoinChannel(ctx context.Context, actor string, req *clientpb.C
 		channel.LastEventID = delivery.Event.ID
 		members = append(members, value)
 		sort.Slice(members, func(i, j int) bool { return members[i].OperatorName < members[j].OperatorName })
-		result = channelProto(channel, members)
-		return []Delivery{delivery}, nil
+		result, err = memberChannelProto(tx, actor, channel, members)
+		return []Delivery{delivery}, err
 	})
 	return result, err
 }

@@ -5,15 +5,14 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"unicode"
 
 	tea "charm.land/bubbletea/v2"
 )
 
 var commandNames = []string{
 	"/away", "/ban", "/bans", "/clear", "/close", "/create", "/deop", "/devoice", "/exit", "/help", "/history",
-	"/invite", "/join", "/kick", "/list", "/me", "/mode", "/msg", "/names", "/notice", "/op", "/owner", "/part",
-	"/query", "/quit", "/topic", "/unban", "/voice", "/who", "/whois", "/window",
+	"/invite", "/join", "/kick", "/lastlog", "/list", "/me", "/mode", "/msg", "/names", "/notice", "/op", "/owner", "/part",
+	"/query", "/quit", "/search", "/split", "/topic", "/unban", "/unsplit", "/voice", "/who", "/whois", "/window",
 }
 
 func (m *Model) handleKey(key tea.KeyPressMsg) tea.Cmd {
@@ -51,6 +50,15 @@ func (m *Model) handleKey(key tea.KeyPressMsg) tea.Cmd {
 
 func (m *Model) handleWindowKey(key tea.KeyPressMsg) tea.Cmd {
 	name := key.String()
+	if name == "alt+up" {
+		return m.focusPane(-1)
+	}
+	if name == "alt+down" {
+		return m.focusPane(1)
+	}
+	if handled, cmd := m.scrollKey(name); handled {
+		return cmd
+	}
 	switch name {
 	case "ctrl+n", "alt+right":
 		m.selectWindow((m.active + 1) % len(m.windows))
@@ -58,26 +66,6 @@ func (m *Model) handleWindowKey(key tea.KeyPressMsg) tea.Cmd {
 	case "ctrl+p", "alt+left":
 		m.selectWindow((m.active + len(m.windows) - 1) % len(m.windows))
 		return m.syncWindows()
-	case "pgup":
-		m.viewport.PageUp()
-		m.saveScroll()
-		if m.viewport.AtTop() {
-			return m.olderHistory()
-		}
-		return nil
-	case "pgdown":
-		m.viewport.PageDown()
-		m.saveScroll()
-		if m.viewport.AtBottom() && m.currentWindow().tailMissing {
-			return m.jumpToLive()
-		}
-		return nil
-	case "ctrl+home":
-		m.viewport.GotoTop()
-		m.saveScroll()
-		return m.olderHistory()
-	case "ctrl+end":
-		return m.jumpToLive()
 	case "ctrl+l":
 		m.refreshViewport()
 		return tea.ClearScreen
@@ -91,6 +79,32 @@ func (m *Model) handleWindowKey(key tea.KeyPressMsg) tea.Cmd {
 	m.saveDraft()
 	m.historyPosition = len(m.inputHistory)
 	return cmd
+}
+
+func (m *Model) scrollKey(name string) (bool, tea.Cmd) {
+	switch name {
+	case "pgup":
+		m.viewport.PageUp()
+		m.saveScroll()
+		if m.viewport.AtTop() {
+			return true, m.olderHistory()
+		}
+	case "pgdown":
+		m.viewport.PageDown()
+		m.saveScroll()
+		if m.viewport.AtBottom() && m.currentWindow().tailMissing {
+			return true, m.jumpToLive()
+		}
+	case "ctrl+home":
+		m.viewport.GotoTop()
+		m.saveScroll()
+		return true, m.olderHistory()
+	case "ctrl+end":
+		return true, m.jumpToLive()
+	default:
+		return false, nil
+	}
+	return true, nil
 }
 
 func numberedWindowKey(name string) (int, bool) {
@@ -155,6 +169,10 @@ func (m *Model) localCommand(verb, args string) (tea.Cmd, bool) {
 		m.closeCurrent()
 	case "/history":
 		return m.historyCommand(), true
+	case "/split":
+		return m.splitCommand(args), true
+	case "/unsplit":
+		m.unsplit()
 	default:
 		return nil, false
 	}
@@ -177,8 +195,11 @@ func (m *Model) finishLocalInput(origin *window, input string) {
 func (m *Model) clearCurrent() {
 	w := m.currentWindow()
 	w.lines = nil
-	w.unread = 0
-	w.highlighted = false
+	w.searchViewing = false
+	if !w.readKnown {
+		w.unread = 0
+		w.highlighted = false
+	}
 	w.follow = true
 	w.scroll = 0
 	// Retain the confirmed cursor; polling must not refill cleared lines.
@@ -234,45 +255,53 @@ func (m *Model) closeCurrent() {
 func (m *Model) windowCommand(args string) tea.Cmd {
 	switch strings.ToLower(args) {
 	case "", "list":
-		for i, w := range m.windows {
-			label := w.target.Name
-			if label == "" {
-				label = "status"
-			}
-			marker := " "
-			if i == m.active {
-				marker = "*"
-			}
-			m.appendLocal(m.currentWindow(), fmt.Sprintf("%s %d  %-20s  unread %d", marker, i, label, w.unread))
-		}
+		m.listWindows()
 	case "next":
 		m.selectWindow((m.active + 1) % len(m.windows))
 	case "prev", "previous":
 		m.selectWindow((m.active + len(m.windows) - 1) % len(m.windows))
 	case "close":
 		m.closeCurrent()
+	case "nextpane":
+		return m.focusPane(1)
+	case "prevpane":
+		return m.focusPane(-1)
 	default:
-		if index, err := strconv.Atoi(args); err == nil {
-			if index < 0 || index >= len(m.windows) {
-				m.appendLocal(m.currentWindow(), "No such window.")
-			} else {
-				m.selectWindow(index)
-			}
-		} else {
-			found := false
-			for i, w := range m.windows {
-				if w.target.Name == args {
-					m.selectWindow(i)
-					found = true
-					break
-				}
-			}
-			if !found {
-				m.appendLocal(m.currentWindow(), "No such window. Use /window to list windows.")
-			}
-		}
+		m.selectNamedWindow(args)
 	}
 	return m.syncWindows()
+}
+
+func (m *Model) listWindows() {
+	for i, w := range m.windows {
+		label := w.target.Name
+		if label == "" {
+			label = "status"
+		}
+		marker := " "
+		if i == m.active {
+			marker = "*"
+		}
+		m.appendLocal(m.currentWindow(), fmt.Sprintf("%s %d  %-20s  unread %d", marker, i, label, w.unread))
+	}
+}
+
+func (m *Model) selectNamedWindow(args string) {
+	if index, err := strconv.Atoi(args); err == nil {
+		if index < 0 || index >= len(m.windows) {
+			m.appendLocal(m.currentWindow(), "No such window.")
+		} else {
+			m.selectWindow(index)
+		}
+		return
+	}
+	for i, w := range m.windows {
+		if w.target.Name == args || (args == "status" && w.target.key() == "status") {
+			m.selectWindow(i)
+			return
+		}
+	}
+	m.appendLocal(m.currentWindow(), "No such window. Use /window to list windows.")
 }
 
 func (m *Model) inputRecall(delta int) {
@@ -318,15 +347,13 @@ func (m *Model) complete(direction int) {
 }
 
 func (m *Model) startCompletion() {
-	runes := []rune(m.input.Value())
-	position := min(m.input.Position(), len(runes))
-	start := position
-	for start > 0 && !unicode.IsSpace(runes[start-1]) {
-		start--
+	prefix, fragment, suffix := inputFragment(m.input.Value(), m.input.Position())
+	m.completionPrefix, m.completionSuffix = prefix, suffix
+	if strings.HasPrefix(fragment, "@") {
+		m.startMentionCompletion(fragment)
+		return
 	}
-	fragment := string(runes[start:position])
-	m.completionPrefix, m.completionSuffix = string(runes[:start]), string(runes[position:])
-	candidates := m.completionCandidates(fragment, start == 0)
+	candidates := m.completionCandidates(fragment, prefix == "")
 	sort.Strings(candidates)
 	for _, candidate := range candidates {
 		if len(m.completionChoices) == 0 || candidate != m.completionChoices[len(m.completionChoices)-1] {
@@ -397,10 +424,18 @@ func (m *Model) showHelp(filter string) {
 		"/mode +l number | -l            change/reset member limit",
 		"/mode +/-o nick | +/-v nick | +/-b nick | +q nick",
 		"/window [list|next|prev|n|name]  list or switch windows; /close closes a DM",
+		"/split [n|#channel|operator]    stack another window; Alt+Up/Down focuses panes",
+		"/unsplit                        keep the focused pane; other windows remain open",
+		"/window nextpane|prevpane       focus the next/previous split pane",
 		"/history                        load older history (also PgUp at top)",
+		"/lastlog text                   search stored history in the current window",
+		"/search text                    search stored history in the current window",
+		"/search --all text              search all accessible server history",
+		"/lastlog --more | /search --more load the next page of search results",
 		"/clear                          clear local scrollback only",
 		"/quit                           exit chat; memberships persist",
-		"Tab completes commands/nicks/channels. Up/Down recalls input.",
+		"Tab completes commands/nicks/channels; @name mentions an operator.",
+		"Tab/Shift+Tab cycles @ suggestions. Up/Down recalls input.",
 		"Alt+1..9 selects windows, Alt+0 status, Ctrl+N/P cycles windows.",
 		"PgUp/PgDown scroll. Ctrl+Home/End jumps. Ctrl+C exits. // sends literal /.",
 	}

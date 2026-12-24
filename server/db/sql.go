@@ -60,6 +60,7 @@ func newDBClient() *gorm.DB {
 		&models.ChatBan{},
 		&models.ChatEvent{},
 		&models.ChatPresence{},
+		&models.ChatReadState{},
 		&models.HttpC2Header{},
 		&models.HttpC2ServerConfig{},
 		&models.HttpC2ImplantConfig{},

@@ -48,6 +48,8 @@ var backendCommandHandlers = map[string]func(*backend, context.Context, backendC
 	"devoice": (*backend).executeOp,
 	"owner":   (*backend).executeOp,
 	"mode":    (*backend).executeMode,
+	"lastlog": (*backend).executeSearch,
+	"search":  (*backend).executeSearch,
 }
 
 func (b *backend) executeJoin(ctx context.Context, command backendCommand) (*actionResult, error) {

@@ -48,11 +48,12 @@ have their own numbered windows with unread activity indicators.
 | Input | Action |
 | --- | --- |
 | Enter | Send text to the current conversation or run a slash command |
-| Tab | Complete a command, channel, or operator name |
+| Tab / Shift+Tab | Complete/cycle commands, channels, operator names, or `@` mentions |
 | Up / Down | Recall input history |
 | Alt+1 through Alt+9 | Select a numbered conversation |
 | Alt+0 | Select the status window |
 | Ctrl+N / Ctrl+P, Alt+Right / Alt+Left | Next / previous conversation |
+| Alt+Up / Alt+Down | Focus the previous / next split pane |
 | Page Up / Page Down | Scroll the transcript; load earlier history at the top |
 | Ctrl+Home / Ctrl+End | Scroll to the beginning / live end |
 | F1 | Show command help |
@@ -76,7 +77,10 @@ chat does not execute local console commands or shell commands.
 | `/away [message]` | Set away text; no message clears it |
 | `/list`, `/names [#channel]`, `/who`, `/whois operator` | Discover channels, membership, and presence |
 | `/window [list\|next\|prev\|close\|number\|name]`, `/close` | Manage local conversation windows |
+| `/split [number\|#channel\|operator]`, `/unsplit` | Stack conversation panes, or return to the focused pane alone |
+| `/window nextpane`, `/window prevpane` | Move input focus between split panes |
 | `/history`, `/clear` | Load earlier history or clear local scrollback |
+| `/lastlog [text]`, `/search [filters] [text]`, `/search --more` | Search persisted messages and retrieve earlier matches |
 | `/help`, `/quit`, `/exit` | Help and return to the console |
 
 Channel modes are `+i` (invite only), `+p`/`+s` (private), `+m`
@@ -93,6 +97,47 @@ scrollback only. Server history is retained indefinitely, while the client keeps
 a bounded in-memory transcript and retrieves earlier pages on demand. Incoming
 events are reconciled with database history so missed or reordered notifications
 do not advance the history cursor past unread messages.
+
+Split panes retain the full-width BitchX transcript and blue status line for each
+conversation, with one shared input line. Drafts and scroll positions belong to
+their conversation. `/split` without arguments selects the next hidden window;
+`/split #operations` requires an already joined channel. Small terminals show
+only the focused pane and restore the configured splits when space permits.
+
+Type `@` followed by an operator-name prefix to see suggestions in the activity
+line. Tab and Shift+Tab cycle candidates, with channel members first. Completion
+inserts the exact certificate-backed name; matching the prefix is case
+insensitive. Complete `@name` mentions highlight activity, as do traditional IRC
+bare-nick highlights. Emails, escaped `\@name` text, and longer names that merely
+share a prefix do not create mention highlights. Mentions remain ordinary text.
+
+Unread counts and read positions persist in the server database per operator and
+conversation. They count incoming messages, including notices/actions, and sync
+across that operator's connections. They are private; senders receive no read
+receipts. Only the focused pane at the live end of reconciled history advances
+its read position. Scrolling, viewing search results, and background split panes
+preserve unread activity. An unread divider marks the initial unread boundary
+until you leave and return to that window. Terminals supporting focus reporting
+also pause acknowledgments when the terminal loses focus. `/clear` only clears
+local scrollback; it does not reset the server cursor.
+
+Both `/lastlog` and `/search` search stored messages in the current conversation,
+including history outside local scrollback. Searches do not advance read cursors.
+Use `--all` for all currently accessible channels and your DMs, or `--in` for a
+particular channel/operator. Other filters are `--from exact-name`, `--after`
+(inclusive), `--before` (exclusive), and `--limit 1..200` (default 50). Dates accept
+UTC `YYYY-MM-DD` or RFC3339 timestamps. Queries use literal substring matching;
+`%` and `_` are not wildcards. Use quotes to preserve spaces and `--` before query
+text starting with a dash. Search results retain their conversation, sender,
+timestamp, and event ID. `/search --more` or `/lastlog --more` retrieves the next
+older page for that window. Ctrl+End returns to live chat.
+
+```text
+/lastlog handoff
+/search --all --from moloch --after 2026-12-01 "meeting notes"
+/search --in #operations --limit 25 -- --literal-text
+/search --more
+```
 
 The interface requires an interactive terminal and either an authenticated
 operator connection or the server console's trusted in-process connection.
@@ -182,12 +227,12 @@ flowchart LR
     H --> C
 ```
 
-Six automatically migrated tables store channels, members, invitations, bans,
-events, and away state. Chat name columns preserve case-sensitive identity even
+Seven automatically migrated tables store channels, members, invitations, bans,
+events, away state, and private read positions. Chat name columns preserve case-sensitive identity even
 with MySQL's usual case-insensitive text collation. No separate database or new
 dependency is required.
 
-Every mutation and its durable event commit in one transaction. Events have
+Channel/message mutations and their durable events commit in one transaction. Events have
 server-wide, monotonically increasing `uint64` IDs and Unix-millisecond
 timestamps. Channel state includes `LastEventID`. Mutations are serialized across
 chat service instances within this server process so authorization checks,
@@ -210,6 +255,14 @@ history RPC. Use a separately maintained history cursor per channel or DM;
 global ID gaps can belong to unrelated conversations. Do not advance a history
 cursor solely from a live event: earlier events may have been dropped. A live
 mode/role/membership event should also trigger a channel-state refresh.
+
+Channel details for members, history pages, and DM summaries include private
+`ChatReadState` snapshots. `ChatMarkRead` accepts only a cursor belonging to an
+authorized conversation and advances it monotonically. Its committed cursor
+update publishes an ephemeral `READ_STATE` event only to the actor's own clients;
+this event has ID zero and is never inserted into history. Other clients of that
+identity reconcile it with snapshots after dropped notifications. Neither read
+state nor search grants access to channels after membership ends.
 
 `ChatGetHistory` has mutually exclusive `AfterID` and `BeforeID` cursors. With
 neither it returns the newest page; `AfterID` walks forward; `BeforeID` walks
@@ -234,6 +287,8 @@ can create a duplicate; the API does not claim exactly-once delivery.
 | `ChatInvite`, `ChatKick`, `ChatBan`, `ChatUnban`, `ChatListBans` | Moderation |
 | `ChatSendMessage` | Channel or direct text, notice, or action |
 | `ChatGetHistory`, `ChatListDMs` | Paginated replay and DM discovery |
+| `ChatMarkRead` | Advance the authenticated operator's private conversation read position |
+| `ChatSearch` | Filter authorized stored messages; ascending ID order within backward pages |
 | `ChatSetAway`, `ChatGetPresence` | Away text and online state |
 
 `ChatSendMessage` and `ChatGetHistory` require exactly one of `ChannelID` or

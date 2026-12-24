@@ -2,6 +2,7 @@ package chat
 
 import (
 	"fmt"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/bishopfox/sliver/protobuf/clientpb"
@@ -86,6 +87,7 @@ func (m *Model) restoreSnapshotChannels() {
 		w.serverLast = max(w.serverLast, channel.LastEventID)
 		w.needsSync = !w.initialized || w.serverLast > w.cursor
 	}
+	m.purgeUnauthorizedSearch(joined)
 	// A fresh authoritative snapshot revokes stale membership even if the
 	// server's best-effort removal event was dropped.
 	var removed []string
@@ -95,6 +97,7 @@ func (m *Model) restoreSnapshotChannels() {
 		}
 	}
 	for _, key := range removed {
+		m.stateVersion++
 		removedWindow := m.findWindow(key)
 		name := removedWindow.target.Name
 		m.membershipEvents[key] = max(m.membershipEvents[key], removedWindow.serverLast)
@@ -114,6 +117,7 @@ func (m *Model) restoreSnapshotDMs(dms []*clientpb.ChatDM) {
 			continue
 		}
 		w := m.openWindow(t, nil)
+		m.applyReadState(w, dm.ReadState)
 		w.serverLast = max(w.serverLast, dm.LastEventID)
 		w.needsSync = !w.initialized || w.serverLast > w.cursor
 	}
@@ -185,6 +189,7 @@ func (m *Model) applyHistory(msg historyMsg) tea.Cmd {
 		w.needsSync = false
 		return m.syncWindows()
 	}
+	m.applyReadState(w, msg.page.ReadState)
 	m.mergeHistoryPage(w, msg)
 	if w == m.currentWindow() {
 		m.refreshViewport()
@@ -200,6 +205,7 @@ func (m *Model) historyFailed(w *window, err error) {
 		m.stateVersion++
 		m.appendStatus("Access to " + w.target.Name + " ended; its local history was cleared.")
 		m.closeWindow(key)
+		m.purgeSearchChannel(w.target.ChannelID)
 		return
 	}
 	m.fail(err)
@@ -252,6 +258,9 @@ func (m *Model) mergeHistoryPage(w *window, msg historyMsg) {
 }
 
 func (m *Model) receiveEvent(event *clientpb.ChatEvent) tea.Cmd {
+	if event != nil && event.Type == clientpb.ChatEventType_CHAT_EVENT_TYPE_READ_STATE {
+		return m.receiveReadState(event)
+	}
 	if event == nil || event.ID == 0 {
 		return nil
 	}
@@ -339,7 +348,9 @@ func (m *Model) mergeLiveEvent(w *window, event *clientpb.ChatEvent) {
 	// A late live event already covered by a confirmed page must not reappear
 	// after /clear or after the bounded local buffer evicted it.
 	if w.tailMissing && event.ID > w.cursor {
-		if !w.tailSeen[event.ID] && event.Type == clientpb.ChatEventType_CHAT_EVENT_TYPE_MESSAGE && event.ActorName != m.self {
+		if w.readKnown {
+			m.trackUnread(w, event)
+		} else if !w.tailSeen[event.ID] && event.Type == clientpb.ChatEventType_CHAT_EVENT_TYPE_MESSAGE && event.ActorName != m.self {
 			w.unread++
 			if event.ChannelID == "" || mentions(event.Body, m.self) {
 				w.highlighted = true
@@ -354,6 +365,9 @@ func (m *Model) mergeLiveEvent(w *window, event *clientpb.ChatEvent) {
 }
 
 func (m *Model) execute(input string) tea.Cmd {
+	if isSearchContinuation(input) {
+		return m.continueSearch(input)
+	}
 	if m.sending {
 		m.appendLocal(m.currentWindow(), "A command is still pending; the current draft has been kept.")
 		m.refreshViewport()
@@ -395,11 +409,17 @@ func (m *Model) applyAction(msg actionMsg) tea.Cmd {
 		return nil
 	}
 	result := msg.result
+	if result.Search != nil {
+		m.applySearchResult(w, result.Search, msg.version)
+		m.refreshViewport()
+		return nil
+	}
 	allowOpen := m.applyActionChannel(result.Channel, msg.version)
 	m.openActionWindow(result.Open, w, msg.version, allowOpen)
 	m.appendActionLines(w, result)
 	cmds := []tea.Cmd{}
 	if result.Event != nil {
+		m.leaveSearchView(result.Event)
 		cmds = append(cmds, m.receiveEvent(result.Event))
 	}
 	if result.Presence != nil {
@@ -409,6 +429,7 @@ func (m *Model) applyAction(msg actionMsg) tea.Cmd {
 		m.revoked[result.CloseKey] = true
 		m.stateVersion++
 		m.closeWindow(result.CloseKey)
+		m.purgeSearchChannel(strings.TrimPrefix(result.CloseKey, "c:"))
 	}
 	if result.Refresh {
 		m.stateVersion++
@@ -485,6 +506,7 @@ func (m *Model) appendActionLines(origin *window, result *actionResult) {
 
 func (m *Model) jumpToLive() tea.Cmd {
 	w := m.currentWindow()
+	w.searchViewing = false
 	w.follow = true
 	w.scroll = 0
 	if w.tailMissing {

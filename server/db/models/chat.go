@@ -83,3 +83,12 @@ type ChatPresence struct {
 	OperatorName ChatName `gorm:"primaryKey;size:128"`
 	AwayMessage  string   `gorm:"type:text"`
 }
+
+// ChatReadState stores a private, monotonic read cursor for one operator and
+// conversation. ChannelID and PeerName distinguish channels from direct messages.
+type ChatReadState struct {
+	OperatorName ChatName `gorm:"primaryKey;size:128"`
+	ChannelID    string   `gorm:"primaryKey;size:36"`
+	PeerName     ChatName `gorm:"primaryKey;size:128"`
+	LastReadID   uint64
+}

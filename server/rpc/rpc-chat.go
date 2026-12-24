@@ -245,3 +245,21 @@ func (rpc *Server) ChatGetPresence(ctx context.Context, req *clientpb.ChatPresen
 	}
 	return presence, err
 }
+
+// ChatMarkRead advances the authenticated actor's private conversation cursor.
+func (rpc *Server) ChatMarkRead(ctx context.Context, req *clientpb.ChatMarkReadReq) (*clientpb.ChatReadState, error) {
+	actor, err := chatActor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return operatorChat.MarkRead(ctx, actor, req)
+}
+
+// ChatSearch searches messages currently accessible to the authenticated actor.
+func (rpc *Server) ChatSearch(ctx context.Context, req *clientpb.ChatSearchReq) (*clientpb.ChatSearchResults, error) {
+	actor, err := chatActor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return operatorChat.Search(ctx, actor, req)
+}

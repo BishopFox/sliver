@@ -7,6 +7,7 @@ import (
 	"unicode"
 
 	"charm.land/bubbles/v2/textinput"
+	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/bishopfox/sliver/protobuf/clientpb"
@@ -144,20 +145,10 @@ func (m *Model) View() tea.View {
 		}
 		view := tea.NewView(ircBase.Render(strings.Join(lines[:min(height, len(lines))], "\n")))
 		view.AltScreen = true
+		view.ReportFocus = true
 		return view
 	}
-	rows := strings.Split(m.viewport.View(), "\n")
-	bodyHeight := height - 3
-	if len(rows) > bodyHeight {
-		rows = rows[:bodyHeight]
-	}
-	for len(rows) < bodyHeight {
-		rows = append(rows, "")
-	}
-	for i := range rows {
-		rows[i] = fitLine(rows[i], width)
-	}
-	rows = append(rows, ircBar.Render(fitLine(m.statusLine(), width)))
+	rows := m.paneRows(width)
 	rows = append(rows, ircBar.Render(fitLine(m.activityLine(), width)))
 	input := m.input
 	input.SetStyles(inputStyles())
@@ -166,6 +157,7 @@ func (m *Model) View() tea.View {
 	rows = append(rows, fitLine(ircPrompt.Render(inputPrompt(m))+input.View(), width))
 	view := tea.NewView(ircBase.Render(strings.Join(rows, "\n")))
 	view.AltScreen = true
+	view.ReportFocus = true
 	// Leave mouse selection to the terminal, like a traditional IRC client.
 	view.MouseMode = tea.MouseModeNone
 	view.Cursor = input.Cursor()
@@ -176,14 +168,58 @@ func (m *Model) View() tea.View {
 	return view
 }
 
-func (m *Model) statusLine() string {
+func (m *Model) paneRows(width int) []string {
+	panes := m.visiblePanes()
+	rows := make([]string, 0, max(1, m.height-2))
+	for i, key := range panes {
+		w := m.findWindow(key)
+		height := m.paneTranscriptHeight(i, len(panes))
+		rows = append(rows, m.paneTranscript(w, width, height)...)
+		status := m.statusLineFor(w)
+		if len(panes) > 1 {
+			marker := " "
+			if key == m.currentWindow().target.key() {
+				marker = "*"
+			}
+			status = fmt.Sprintf(" [%s%d:%d]", marker, i+1, m.windowIndex(key)) + status
+		}
+		rows = append(rows, ircBar.Render(fitLine(status, width)))
+	}
+	return rows
+}
+
+func (m *Model) paneTranscript(w *window, width, height int) []string {
+	content := m.viewport.View()
+	if w != m.currentWindow() {
+		// Passive views must not change scroll, drafts, focus, or read cursors.
+		passive := viewport.New(viewport.WithWidth(width), viewport.WithHeight(height))
+		passive.SetContent(renderTranscript(w, width))
+		if w != nil && w.follow {
+			passive.GotoBottom()
+		} else if w != nil {
+			passive.SetYOffset(w.scroll)
+		}
+		content = passive.View()
+	}
+	rows := strings.Split(content, "\n")
+	rows = rows[:min(height, len(rows))]
+	for len(rows) < height {
+		rows = append(rows, "")
+	}
+	for i := range rows {
+		rows[i] = fitLine(rows[i], width)
+	}
+	return rows
+}
+
+func (m *Model) statusLineFor(w *window) string {
 	now := m.now
 	if now.IsZero() {
 		now = time.Now()
 	}
 	name, modes, prefix := "status", "", ""
 	var members int
-	if w := m.currentWindow(); w != nil {
+	if w != nil {
 		if w.target.Name != "" {
 			name = w.target.Name
 		}
@@ -191,7 +227,7 @@ func (m *Model) statusLine() string {
 		if w.channel != nil {
 			members = len(w.channel.Members)
 			for _, member := range w.channel.Members {
-				if member.OperatorName == m.self {
+				if member != nil && member.OperatorName == m.self {
 					prefix = rolePrefix(member.Role)
 					break
 				}
@@ -217,6 +253,13 @@ func (m *Model) statusLine() string {
 }
 
 func (m *Model) activityLine() string {
+	if hint := m.mentionHint(); hint != "" {
+		return fmt.Sprintf(" [Win:%d] %s", m.active, hint)
+	}
+	return m.windowActivityLine()
+}
+
+func (m *Model) windowActivityLine() string {
 	state := "ONLINE"
 	if !m.online {
 		state = "OFFLINE"
@@ -238,6 +281,9 @@ func (m *Model) activityLine() string {
 	if len(activity) != 0 {
 		line += " [Act:" + strings.Join(activity, ",") + "]"
 	}
+	if unread := m.currentWindow().unread; unread != 0 {
+		line += fmt.Sprintf(" [Unread:%d]", unread)
+	}
 	if !m.viewport.AtBottom() {
 		line += fmt.Sprintf(" [Scroll:%d%%]", int(m.viewport.ScrollPercent()*100))
 	}
@@ -257,7 +303,12 @@ func renderTranscript(w *window, width int) string {
 		return ""
 	}
 	rows := make([]string, 0, len(w.lines))
+	dividerShown := false
 	for _, entry := range w.lines {
+		if !dividerShown && unreadDividerBefore(w, entry.event) {
+			rows = append(rows, ircNotice.Render(fitLine("--- unread messages ---", width)))
+			dividerShown = true
+		}
 		stamp := entry.at
 		if entry.event != nil {
 			stamp = time.UnixMilli(entry.event.CreatedAt)
