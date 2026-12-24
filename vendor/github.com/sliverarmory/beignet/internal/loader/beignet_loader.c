@@ -134,11 +134,25 @@ struct ArrayOfRegions
   uintptr_t _usedCount;
 };
 
+// Newer dyld versions pass std::span<const Loader::Region> by value instead
+// of a reference to dyld3::Array. A dynamic-extent span is pointer + count.
+struct SpanOfRegions
+{
+  const struct Region* elements;
+  size_t count;
+};
+
 struct ArrayOfLoaderPointers
 {
   void** _elements;
   uintptr_t _allocCount;
   uintptr_t _usedCount;
+};
+
+struct SpanOfLoaderPointers
+{
+  void** elements;
+  size_t count;
 };
 
 struct FileID
@@ -183,38 +197,6 @@ struct Loaded {
   size_t capacity;
 };
 
-struct PartialLoader {
-  const uint32_t magic;
-  const uint16_t isPrebuilt : 1,
-      dylibInDyldCache : 1,
-      hasObjC : 1,
-      mayHavePlusLoad : 1,
-      hasReadOnlyData : 1,
-      neverUnload : 1,
-      leaveMapped : 1,
-      padding2 : 8;
-  const void* mappedAddress;
-  uint64_t pathOffset : 16,
-      dependentsSet : 1,
-      fixUpsApplied : 1,
-      inited : 1,
-      hidden : 1,
-      altInstallName : 1,
-      lateLeaveMapped : 1,
-      overridesCache : 1,
-      allDepsAreNormal : 1,
-      overrideIndex : 15,
-      depCount : 16,
-      padding : 9;
-  uint64_t sliceOffset;
-  struct FileID fileIdent;
-  const void* overridePatches;
-  const void* overridePatchesCatalystMacTwin;
-  uint32_t exportsTrieRuntimeOffset;
-  uint32_t exportsTrieSize;
-  void* dependents[1];
-};
-
 struct DyldCacheDataConstLazyScopedWriter {
   void** _state;
   bool _wasMadeWritable;
@@ -235,10 +217,16 @@ typedef void (*WithVMLayout_ptr)(void* ma, void* diag, void (^callback)(const vo
 typedef void* (*JustInTimeLoaderMake2_ptr)(void* apis, void* ma, const char* path, const struct FileID* fileId,
                                           uint64_t sliceOffset, bool willNeverUnload, bool leaveMapped, bool overridesCache,
                                           uint16_t overridesDylibIndex, const void* layout);
+typedef void* (*JustInTimeLoaderMake3_ptr)(void* apis, const void* header, const char* path, const struct FileID* fileId,
+                                          uint64_t sliceOffset, bool willNeverUnload, bool leaveMapped, bool overridesCache,
+                                          uint16_t overridesDylibIndex);
 typedef void* (*AnalyzeSegmentsLayout_ptr)(void* ma, uintptr_t* vmSpace, bool* hasZeroFill);
 typedef void* (*WithRegions_ptr)(void* ma, void* callback);
+typedef void (*WithRegionsSpan_ptr)(const void* header, void (^callback)(struct SpanOfRegions regions));
 typedef void (*LoadDependents_ptr)(void* topLoader, void* diag, void* apis, const struct LoadOptions* lo);
 typedef void (*RunInitializers_ptr)(void* topLoader, void* apis);
+typedef void (*NotifyLoadSpan_ptr)(void* apis, const struct SpanOfLoaderPointers* loaders);
+typedef void (*NotifyLoadArray_ptr)(void* apis, const struct ArrayOfLoaderPointers* loaders);
 typedef void (*IncDlRefCount_ptr)(void* apis, void* topLoader);
 typedef void (*ApplyFixups_ptr)(void* ldr, void* diag, void* apis,
                                struct DyldCacheDataConstLazyScopedWriter* dcd, bool b, void* outPairs);
@@ -254,6 +242,9 @@ typedef void (*DiagnosticsClearError_ptr)(void* diag);
 typedef bool (*DiagnosticsHasError_ptr)(const void* diag);
 
 // Legacy dyld API wrappers (exported by libdyld). These are stable and work
+// under Rosetta for x86_64 bundles. NSLookupSymbolInModule only matches a
+// symbol name; when the module exports a single default entry point the hash
+// argument is treated as a symbol name by a small wrapper below.
 // under Rosetta for x86_64 bundles, whereas the dyld4 internals used below are
 // more fragile across versions/architectures.
 typedef int (*NSCreateObjectFileImageFromMemory_ptr)(const void* mem, size_t size, void** outOFI);
@@ -263,14 +254,35 @@ typedef void* (*NSAddressOfSymbol_ptr)(void* symbol);
 typedef bool (*NSDestroyObjectFileImage_ptr)(void* ofi);
 
 static void* syscall_mmap(void* addr, uint64_t length, int prot, int flags, int fd, uint64_t offset);
+static int syscall_mprotect(void* addr, uint64_t length, int prot);
 
-static int string_compare(const char* s1, const char* s2)
+#define BEIGNET_FLAG_SKIP_DYLD_REGISTRATION 0x1u
+
+// FNV-1a 64-bit. Symbol and path lookups compare precomputed hashes instead of
+// embedding literal names in the loader image.
+#define FNV1A64_OFFSET_BASIS 0xcbf29ce484222325ULL
+#define FNV1A64_PRIME 0x100000001b3ULL
+
+static uint64_t fnv1a64_cstr(const char* s)
 {
-  while (*s1 != '\0' && *s1 == *s2) {
-    s1++;
-    s2++;
+  uint64_t h = FNV1A64_OFFSET_BASIS;
+  while (*s != '\0') {
+    h ^= (uint8_t)(unsigned char)*s++;
+    h *= FNV1A64_PRIME;
   }
-  return (*(unsigned char*)s1) - (*(unsigned char*)s2);
+  return h;
+}
+
+// Hash of a fixed 16-byte Mach-O name field (segname/sectname are 16 bytes,// zero padded, and not guaranteed NUL-terminated).
+static uint64_t fnv1a64_fixed16(const char* s16)
+{
+  uint64_t h = FNV1A64_OFFSET_BASIS;
+  const unsigned char* p = (const unsigned char*)s16;
+  for (int i = 0; i < 16; i++) {
+    h ^= p[i];
+    h *= FNV1A64_PRIME;
+  }
+  return h;
 }
 
 static void* memcpy2(void* dest, const void* src, size_t len)
@@ -281,6 +293,37 @@ static void* memcpy2(void* dest, const void* src, size_t len)
     *d++ = *s++;
   }
   return dest;
+}
+
+static void wipe_memory(void* dest, uint64_t len)
+{
+  volatile char* d = (volatile char*)dest;
+  while (len--) {
+    *d++ = 0;
+  }
+}
+
+// The staged payload lives in the caller's shellcode mapping, which is usually
+// mapped read-only+exec. Make only the pages holding the payload writable,
+// zero them, then restore the original protection. Page-granular so pages
+// shared with already-executed code are never touched beyond mprotect.
+static void wipe_staged_buffer(uint64_t base, uint64_t len)
+{
+  if (len == 0) {
+    return;
+  }
+  uint64_t end = base + len;
+  uint64_t pageStart = base & ~(uint64_t)0xfff;
+  uint64_t pageEnd = (end + 0xfff) & ~(uint64_t)0xfff;
+  if (pageEnd <= pageStart) {
+    return;
+  }
+  uint64_t pageLen = pageEnd - pageStart;
+  if (syscall_mprotect((void*)pageStart, pageLen, PROT_READ | PROT_WRITE) != 0) {
+    return;
+  }
+  wipe_memory((void*)base, end - base);
+  (void)syscall_mprotect((void*)pageStart, pageLen, PROT_READ | PROT_EXEC);
 }
 
 static bool prepare_ns_memory_image(const void* src, uint64_t srcLen, void** outImage, uint64_t* outLen)
@@ -700,9 +743,8 @@ static void* syscall_mmap(void* addr, uint64_t length, int prot, int flags, int 
   return (void*)(uintptr_t)ret;
 }
 
-static int syscall_mprotect(void* addr, uint64_t length, int prot)
+static int syscall_vm_call(uint64_t syscall_number, void* addr, uint64_t length, int prot)
 {
-  uint64_t mprotect_num = 0x200004a; // #74
   uint64_t ret = (uint64_t)-1;
   unsigned int carry = 0;
 #ifdef __aarch64__
@@ -715,11 +757,11 @@ static int syscall_mprotect(void* addr, uint64_t length, int prot)
       "mov %0, x0;\n"
       "cset %w1, cs;\n"
       : "=r"(ret), "=r"(carry)
-      : "r"(mprotect_num), "r"(addr), "r"(length), "r"((uint64_t)prot)
+      : "r"(syscall_number), "r"(addr), "r"(length), "r"((uint64_t)prot)
       : "x16", "x0", "x1", "x2", "memory");
 #elif defined(__x86_64__)
   unsigned char cflag = 0;
-  ret = mprotect_num;
+  ret = syscall_number;
   __asm__ volatile(
       "syscall;\n"
       "setc %b0;\n"
@@ -739,7 +781,17 @@ static int syscall_mprotect(void* addr, uint64_t length, int prot)
   return (int)ret;
 }
 
-static void* find_symbol(uint64_t base, const char* symbol, uint64_t offset)
+static int syscall_mprotect(void* addr, uint64_t length, int prot)
+{
+  return syscall_vm_call(0x200004a, addr, length, prot); // #74
+}
+
+static int syscall_munmap(void* addr, uint64_t length)
+{
+  return syscall_vm_call(0x2000049, addr, length, 0); // #73 (two arguments)
+}
+
+static void* find_symbol(uint64_t base, uint64_t symbolHash, uint64_t offset)
 {
   struct segment_command_64 *sc, *linkedit, *text;
   struct load_command* lc;
@@ -758,9 +810,9 @@ static void* find_symbol(uint64_t base, const char* symbol, uint64_t offset)
     } else if (lc->cmd == LC_SEGMENT_64) {
       sc = (struct segment_command_64*)lc;
       char* segname = ((struct segment_command_64*)lc)->segname;
-      if (string_compare(segname, "__LINKEDIT") == 0) {
+      if (fnv1a64_fixed16(segname) == 0x93dd45ca2f420af3ULL /* "__LINKEDIT" */) {
         linkedit = sc;
-      } else if (string_compare(segname, "__TEXT") == 0) {
+      } else if (fnv1a64_fixed16(segname) == 0xd30aad1d86838784ULL /* "__TEXT" */) {
         text = sc;
       }
     }
@@ -777,7 +829,7 @@ static void* find_symbol(uint64_t base, const char* symbol, uint64_t offset)
   nl = (struct nlist_64*)(base + file_slide + symtab->symoff);
   for (int i = 0; i < symtab->nsyms; i++) {
     char* name = strtab + nl[i].n_un.n_strx;
-    if (string_compare(name, symbol) == 0) {
+    if (fnv1a64_cstr(name) == symbolHash) {
       if (nl[i].n_value == 0) {
         continue;
       }
@@ -788,17 +840,17 @@ static void* find_symbol(uint64_t base, const char* symbol, uint64_t offset)
   return 0;
 }
 
-static void* find_section(uint64_t base, const char* segName, const char* sectName, uint64_t slide)
+static void* find_section(uint64_t base, uint64_t segHash, uint64_t sectHash, uint64_t slide)
 {
   struct mach_header_64* mh = (struct mach_header_64*)base;
   struct load_command* lc = (struct load_command*)(base + sizeof(*mh));
   for (uint32_t i = 0; i < mh->ncmds; i++) {
     if (lc->cmd == LC_SEGMENT_64) {
       struct segment_command_64* seg = (struct segment_command_64*)lc;
-      if (string_compare(seg->segname, segName) == 0) {
+      if (fnv1a64_fixed16(seg->segname) == segHash) {
         struct section_64* sect = (struct section_64*)((char*)seg + sizeof(*seg));
         for (uint32_t j = 0; j < seg->nsects; j++) {
-          if (string_compare(sect->sectname, sectName) == 0) {
+          if (fnv1a64_fixed16(sect->sectname) == sectHash) {
             return (void*)(sect->addr + slide);
           }
           sect++;
@@ -810,7 +862,7 @@ static void* find_section(uint64_t base, const char* segName, const char* sectNa
   return 0;
 }
 
-static uint64_t find_cache_image(uint64_t shared_region_start, const struct dyld_cache_header* header, const char* wantPath, uint64_t slide)
+static uint64_t find_cache_image(uint64_t shared_region_start, const struct dyld_cache_header* header, uint64_t wantPathHash, uint64_t slide)
 {
   uint32_t imagesCount = header->imagesCountOld;
   if (imagesCount == 0) {
@@ -823,7 +875,7 @@ static uint64_t find_cache_image(uint64_t shared_region_start, const struct dyld
   struct dyld_cache_image_info* img = (struct dyld_cache_image_info*)((char*)header + imagesOffset);
   for (uint32_t i = 0; i < imagesCount; i++) {
     const char* path = (const char*)shared_region_start + img[i].pathFileOffset;
-    if (string_compare(path, wantPath) == 0) {
+    if (fnv1a64_cstr(path) == wantPathHash) {
       return img[i].address + slide;
     }
   }
@@ -900,9 +952,9 @@ static void exit_writable_dyld_state_lock(void* mm, LockLock_ptr lockFunc, Write
   unlockFunc(mm);
 }
 
-__attribute__((used, noinline)) int beignet_loader(void* buffer_ro, uint64_t buffer_size, const char* entry_symbol)
+__attribute__((used, noinline)) int beignet_loader(void* buffer_ro, uint64_t buffer_size, uint64_t entry_symbol_hash, uint64_t flags)
 {
-  if (buffer_ro == 0 || buffer_size == 0 || entry_symbol == 0) {
+  if (buffer_ro == 0 || buffer_size == 0 || entry_symbol_hash == 0) {
     return 1;
   }
 
@@ -929,17 +981,17 @@ __attribute__((used, noinline)) int beignet_loader(void* buffer_ro, uint64_t buf
   // Slide between the on-disk/shared-cache VM addresses and this process' mapping.
   uint64_t slide = (uint64_t)header - sfm->address;
 
-  uint64_t libdyld = find_cache_image(shared_region_start, header, "/usr/lib/system/libdyld.dylib", slide);
+  uint64_t libdyld = find_cache_image(shared_region_start, header, 0x66fd463a4aaf50f3ULL /* "/usr/lib/system/libdyld.dylib" */, slide);
   if (libdyld == 0) {
     return 2;
   }
-  uint64_t dyld = find_cache_image(shared_region_start, header, "/usr/lib/dyld", slide);
+  uint64_t dyld = find_cache_image(shared_region_start, header, 0xd238a6b6880ec5eeULL /* "/usr/lib/dyld" */, slide);
   if (dyld == 0) {
     return 2;
   }
 
   // libdyld provides a pointer to RuntimeState/APIs in a tiny section.
-  void* apis_sec = find_section(libdyld, "__TPRO_CONST", "__dyld_apis", slide);
+  void* apis_sec = find_section(libdyld, 0x720a80e2bc8ca764ULL /* "__TPRO_CONST" */, 0x9654fe92d2a3e708ULL /* "__dyld_apis" */, slide);
   if (!apis_sec) {
     return 3;
   }
@@ -950,6 +1002,8 @@ __attribute__((used, noinline)) int beignet_loader(void* buffer_ro, uint64_t buf
 
   uint64_t buffer = (uint64_t)buffer_ro;
   uint64_t bufferLen = buffer_size;
+  void* depackedMapping = 0;
+  uint64_t depackedLen = 0;
 
   // If the staged buffer is aPLib safe-packed ("AP32"), depack it before
   // handing it to dyld.
@@ -982,6 +1036,10 @@ __attribute__((used, noinline)) int beignet_loader(void* buffer_ro, uint64_t buf
 
       buffer = (uint64_t)(uintptr_t)depacked;
       bufferLen = origSize;
+      depackedMapping = depacked;
+      depackedLen = origSize;
+      // The packed bytes are no longer needed once the image is depacked.
+      wipe_staged_buffer((uint64_t)buffer_ro, buffer_size);
     }
   }
 
@@ -989,13 +1047,13 @@ __attribute__((used, noinline)) int beignet_loader(void* buffer_ro, uint64_t buf
   // x86_64 path: always use NS* in-memory loading. For MH_DYLIB, normalize to
   // MH_BUNDLE first to keep loading memory-only.
   NSCreateObjectFileImageFromMemory_ptr NSCreateObjectFileImageFromMemory_func =
-      (NSCreateObjectFileImageFromMemory_ptr)find_symbol(libdyld, "_NSCreateObjectFileImageFromMemory", slide);
-  NSLinkModule_ptr NSLinkModule_func = (NSLinkModule_ptr)find_symbol(libdyld, "_NSLinkModule", slide);
+      (NSCreateObjectFileImageFromMemory_ptr)find_symbol(libdyld, 0x4998a508a7607c86ULL /* "_NSCreateObjectFileImageFromMemory" */, slide);
+  NSLinkModule_ptr NSLinkModule_func = (NSLinkModule_ptr)find_symbol(libdyld, 0x94a31c1517dd2b65ULL /* "_NSLinkModule" */, slide);
   NSLookupSymbolInModule_ptr NSLookupSymbolInModule_func =
-      (NSLookupSymbolInModule_ptr)find_symbol(libdyld, "_NSLookupSymbolInModule", slide);
-  NSAddressOfSymbol_ptr NSAddressOfSymbol_func = (NSAddressOfSymbol_ptr)find_symbol(libdyld, "_NSAddressOfSymbol", slide);
+      (NSLookupSymbolInModule_ptr)find_symbol(libdyld, 0xfe333c65446dfe64ULL /* "_NSLookupSymbolInModule" */, slide);
+  NSAddressOfSymbol_ptr NSAddressOfSymbol_func = (NSAddressOfSymbol_ptr)find_symbol(libdyld, 0x1f66b5a25dd47a1aULL /* "_NSAddressOfSymbol" */, slide);
   NSDestroyObjectFileImage_ptr NSDestroyObjectFileImage_func =
-      (NSDestroyObjectFileImage_ptr)find_symbol(libdyld, "_NSDestroyObjectFileImage", slide);
+      (NSDestroyObjectFileImage_ptr)find_symbol(libdyld, 0xa90102f76df88f05ULL /* "_NSDestroyObjectFileImage" */, slide);
 
   if (!NSCreateObjectFileImageFromMemory_func || !NSLinkModule_func || !NSLookupSymbolInModule_func || !NSAddressOfSymbol_func ||
       !NSDestroyObjectFileImage_func) {
@@ -1015,13 +1073,57 @@ __attribute__((used, noinline)) int beignet_loader(void* buffer_ro, uint64_t buf
   }
 
   // NSLINKMODULE_OPTION_RETURN_ON_ERROR (0x4)
-  void* module = NSLinkModule_func(ofi, "mem", 0x4);
+  void* module = NSLinkModule_func(ofi, "m", 0x4);
   if (!module) {
     (void)NSDestroyObjectFileImage_func(ofi);
     return 17;
   }
 
-  void* sym = NSLookupSymbolInModule_func(module, entry_symbol);
+  // NSLookupSymbolInModule needs a literal name. The entry symbol's name is
+  // not embedded in the loader image; recover it from the staged module's own
+  // string table by scanning for the symbol whose FNV-1a hash matches.
+  const char* entryName = 0;
+  {
+    struct mach_header_64* smh = (struct mach_header_64*)nsImage;
+    struct load_command* slc = (struct load_command*)((char*)nsImage + sizeof(struct mach_header_64));
+    struct symtab_command* ssymtab = 0;
+    for (uint32_t i = 0; i < smh->ncmds; i++) {
+      if (slc->cmd == LC_SYMTAB) {
+        ssymtab = (struct symtab_command*)slc;
+        break;
+      }
+      slc = (struct load_command*)((char*)slc + slc->cmdsize);
+    }
+    if (ssymtab) {
+      // The copy is a flat file image, so symoff/stroff are direct file offsets.
+      // Reject tables that would read outside the buffer.
+      uint64_t symBytes = (uint64_t)ssymtab->nsyms * sizeof(struct nlist_64);
+      if (ssymtab->symoff > (uint64_t)nsImageLen || symBytes > (uint64_t)nsImageLen - ssymtab->symoff ||
+          ssymtab->stroff >= (uint64_t)nsImageLen) {
+        (void)NSDestroyObjectFileImage_func(ofi);
+        return 12;
+      }
+      char* sstrtab = (char*)((char*)nsImage + ssymtab->stroff);
+      struct nlist_64* snl = (struct nlist_64*)((char*)nsImage + ssymtab->symoff);
+      for (uint32_t i = 0; i < ssymtab->nsyms; i++) {
+        if ((snl[i].n_type & N_EXT) && snl[i].n_value != 0) {
+          uint64_t nameOff = (uint64_t)(uintptr_t)(sstrtab + snl[i].n_un.n_strx) - (uint64_t)(uintptr_t)nsImage;
+          if (nameOff >= (uint64_t)nsImageLen) {
+            continue;
+          }
+          if (fnv1a64_cstr(sstrtab + snl[i].n_un.n_strx) == entry_symbol_hash) {
+            entryName = sstrtab + snl[i].n_un.n_strx;
+            break;
+          }
+        }
+      }
+    }
+  }
+  if (!entryName) {
+    (void)NSDestroyObjectFileImage_func(ofi);
+    return 12;
+  }
+  void* sym = NSLookupSymbolInModule_func(module, entryName);
   if (!sym) {
     (void)NSDestroyObjectFileImage_func(ofi);
     return 12;
@@ -1032,48 +1134,79 @@ __attribute__((used, noinline)) int beignet_loader(void* buffer_ro, uint64_t buf
     return 12;
   }
 
+  if (!ns_addr_entry) {
+    (void)NSDestroyObjectFileImage_func(ofi);
+    return 12;
+  }
+
   void (*ns_entry_func)(void) = (void (*)(void))ns_addr_entry;
+  // The object file image keeps its own copy of the module bytes, so the
+  // staging buffers are no longer needed once the entry point is resolved.
+  if (depackedMapping) {
+    (void)syscall_munmap(depackedMapping, depackedLen);
+  } else {
+    wipe_staged_buffer((uint64_t)buffer_ro, buffer_size);
+  }
   ns_entry_func();
   (void)NSDestroyObjectFileImage_func(ofi);
   return 0;
 #endif
 
-  // Resolve the dyld4 internals we need from /usr/lib/dyld.
-  JustInTimeLoaderMake2_ptr JustInTimeLoaderMake2_func = (JustInTimeLoaderMake2_ptr)find_symbol(
-      dyld, "__ZN5dyld416JustInTimeLoader4makeERNS_12RuntimeStateEPKN5dyld39MachOFileEPKcRKNS_6FileIDEybbbtPKN6mach_o6LayoutE", slide);
-  WithVMLayout_ptr WithVMLayout_func =
-      (WithVMLayout_ptr)find_symbol(dyld, "__ZNK5dyld313MachOAnalyzer12withVMLayoutER11DiagnosticsU13block_pointerFvRKN6mach_o6LayoutEE", slide);
-  AnalyzeSegmentsLayout_ptr AnalyzeSegmentsLayout_func =
-      (AnalyzeSegmentsLayout_ptr)find_symbol(dyld, "__ZNK5dyld39MachOFile21analyzeSegmentsLayoutERyRb", slide);
-  WithRegions_ptr WithRegions_func = (WithRegions_ptr)find_symbol(
-      dyld, "__ZN5dyld416JustInTimeLoader11withRegionsEPKN5dyld39MachOFileEU13block_pointerFvRKNS1_5ArrayINS_6Loader6RegionEEEE", slide);
-  LoadDependents_ptr LoadDependents_func =
-      (LoadDependents_ptr)find_symbol(dyld, "__ZN5dyld46Loader14loadDependentsER11DiagnosticsRNS_12RuntimeStateERKNS0_11LoadOptionsE", slide);
-  ApplyFixups_ptr ApplyFixups_func = (ApplyFixups_ptr)find_symbol(
-      dyld, "__ZNK5dyld46Loader11applyFixupsER11DiagnosticsRNS_12RuntimeStateERNS_34DyldCacheDataConstLazyScopedWriterEbPN3lsl6VectorINSt3__14pairIPKS0_PKcEEEE", slide);
-  IncDlRefCount_ptr IncDlRefCount_func =
-      (IncDlRefCount_ptr)find_symbol(dyld, "__ZN5dyld412RuntimeState13incDlRefCountEPKNS_6LoaderE", slide);
-  RunInitializers_ptr RunInitializers_func =
-      (RunInitializers_ptr)find_symbol(dyld, "__ZNK5dyld46Loader38runInitializersBottomUpPlusUpwardLinksERNS_12RuntimeStateE", slide);
+  // Resolve the dyld4 internals we need from /usr/lib/dyld. Symbols are
+  // looked up by FNV-1a hash so the loader image carries no literal names.
+  JustInTimeLoaderMake2_ptr JustInTimeLoaderMake2_func = (JustInTimeLoaderMake2_ptr)find_symbol(dyld, 0xb581642b2e31c94aULL, slide);
+  WithVMLayout_ptr WithVMLayout_func = (WithVMLayout_ptr)find_symbol(dyld, 0x85c80b3652c23262ULL, slide);
+  AnalyzeSegmentsLayout_ptr AnalyzeSegmentsLayout_func = (AnalyzeSegmentsLayout_ptr)find_symbol(dyld, 0x5ff4a45fda878be7ULL, slide);
+  WithRegions_ptr WithRegions_func = (WithRegions_ptr)find_symbol(dyld, 0x9738d47d1c6d177bULL, slide);
+  // macOS 27 dyld uses UnsafeHeader directly, removing the withVMLayout step.
+  // Select a complete ABI pair by symbol availability, not the OS version.
+  JustInTimeLoaderMake3_ptr JustInTimeLoaderMake3_func = (JustInTimeLoaderMake3_ptr)find_symbol(dyld, 0xa3576529bcd0c4faULL, slide);
+  WithRegionsSpan_ptr WithRegionsSpan_func = (WithRegionsSpan_ptr)find_symbol(dyld, 0x4266a1acba2b9633ULL, slide);
+  bool useUnsafeHeader = JustInTimeLoaderMake3_func && WithRegionsSpan_func;
+  LoadDependents_ptr LoadDependents_func = (LoadDependents_ptr)find_symbol(dyld, 0x4692a6b05112611dULL, slide);
+  ApplyFixups_ptr ApplyFixups_func = (ApplyFixups_ptr)find_symbol(dyld, 0xc112cd4673681386ULL, slide);
+  IncDlRefCount_ptr IncDlRefCount_func = (IncDlRefCount_ptr)find_symbol(dyld, 0xaa500839147a76cdULL, slide);
+  RunInitializers_ptr RunInitializers_func = (RunInitializers_ptr)find_symbol(dyld, 0xeaac0795a32c6716ULL, slide);
+  NotifyLoadSpan_ptr NotifyLoadSpan_func = (NotifyLoadSpan_ptr)find_symbol(dyld, 0xa582a21f09c5092bULL, slide);
+  NotifyLoadArray_ptr NotifyLoadArray_func = (NotifyLoadArray_ptr)find_symbol(dyld, 0x0b5c769253948f46ULL, slide);
 
-  DiagnosticsCtor_ptr DiagnosticsCtor_func = (DiagnosticsCtor_ptr)find_symbol(dyld, "__ZN11DiagnosticsC1Ev", slide);
-  DiagnosticsClearError_ptr DiagnosticsClearError_func = (DiagnosticsClearError_ptr)find_symbol(dyld, "__ZN11Diagnostics10clearErrorEv", slide);
-  DiagnosticsHasError_ptr DiagnosticsHasError_func = (DiagnosticsHasError_ptr)find_symbol(dyld, "__ZNK11Diagnostics8hasErrorEv", slide);
+  DiagnosticsCtor_ptr DiagnosticsCtor_func = (DiagnosticsCtor_ptr)find_symbol(dyld, 0x91019624d9f14becULL, slide);
+  DiagnosticsClearError_ptr DiagnosticsClearError_func = (DiagnosticsClearError_ptr)find_symbol(dyld, 0xbcc1227120c3c7ccULL, slide);
+  DiagnosticsHasError_ptr DiagnosticsHasError_func = (DiagnosticsHasError_ptr)find_symbol(dyld, 0x89a034412c0f3a2bULL, slide);
 
-  if (!JustInTimeLoaderMake2_func || !WithVMLayout_func || !AnalyzeSegmentsLayout_func || !WithRegions_func || !LoadDependents_func ||
+  bool skipDyldRegistration = (flags & BEIGNET_FLAG_SKIP_DYLD_REGISTRATION) != 0;
+  if (skipDyldRegistration) {
+    // Modules with Objective-C content cannot skip registration: dyld notifies
+    // libobjc while running their initializers, and libobjc requires the prior
+    // map_images registration to resolve class data. Fall back to normal
+    // registration when the module has an __objc_classlist section.
+    // __objc_classlist lives in __DATA_CONST (or __DATA on older builds); check both.
+    if (find_section((uint64_t)(uintptr_t)buffer, 0x080fa0ff7e0b71efULL /* "__DATA_CONST" */,
+                     0x7eca289385a221b6ULL /* "__objc_classlist" */, 0) ||
+        find_section((uint64_t)(uintptr_t)buffer, 0xfca67bfc8d71d4e3ULL /* "__DATA" */,
+                     0x7eca289385a221b6ULL /* "__objc_classlist" */, 0)) {
+      skipDyldRegistration = false;
+    }
+  }
+  if ((!useUnsafeHeader && (!JustInTimeLoaderMake2_func || !WithVMLayout_func || !WithRegions_func)) ||
+      !AnalyzeSegmentsLayout_func || !LoadDependents_func ||
       !ApplyFixups_func || !IncDlRefCount_func || !RunInitializers_func || !DiagnosticsCtor_func || !DiagnosticsClearError_func ||
-      !DiagnosticsHasError_func) {
+      !DiagnosticsHasError_func || (!skipDyldRegistration && !NotifyLoadSpan_func && !NotifyLoadArray_func)) {
     return 4;
   }
 
+#if !defined(__x86_64__)
+  (void)useUnsafeHeader;
+#endif
+
 #if defined(__aarch64__)
   // Optional helpers for working with dyld's internal write-protected allocator/state.
-  MemoryManager_ptr MemoryManager_func = (MemoryManager_ptr)find_symbol(dyld, "__ZN3lsl13MemoryManager13memoryManagerEv", slide);
-  LockGuard_ptr LockGuard_func = (LockGuard_ptr)find_symbol(dyld, "__ZN3lsl13MemoryManager9lockGuardEv", slide);
-  WriteProtect_ptr WriteProtect_func = (WriteProtect_ptr)find_symbol(dyld, "__ZN3lsl13MemoryManager12writeProtectEb", slide);
-  LockUnlock_ptr LockUnlock_func = (LockUnlock_ptr)find_symbol(dyld, "__ZN3lsl4Lock6unlockEv", slide);
+  MemoryManager_ptr MemoryManager_func = (MemoryManager_ptr)find_symbol(dyld, 0x856f1a0cfeee62a0ULL, slide);
+  LockGuard_ptr LockGuard_func = (LockGuard_ptr)find_symbol(dyld, 0x071139ccf715accc9ULL, slide);
+  WriteProtect_ptr WriteProtect_func = (WriteProtect_ptr)find_symbol(dyld, 0x1a5ee0da1ddfe5c5ULL, slide);
+  LockUnlock_ptr LockUnlock_func = (LockUnlock_ptr)find_symbol(dyld, 0xb840465f7ab772d7ULL, slide);
   WithProtectedStack_ptr WithProtectedStack_func =
-      (WithProtectedStack_ptr)find_symbol(dyld, "__ZN3lsl14ProtectedStack18withProtectedStackEU13block_pointerFvvE", slide);
+      (WithProtectedStack_ptr)find_symbol(dyld, 0x03717b60fd346f6f8ULL, slide);
 
   void* mm = 0;
   void* protectedStack = 0;
@@ -1104,11 +1237,10 @@ __attribute__((used, noinline)) int beignet_loader(void* buffer_ro, uint64_t buf
   uintptr_t loadAddress = (uintptr_t)loadAddressP;
 
   // Map segments into the reserved space.
-  WithRegions_func((void*)buffer, ^(struct ArrayOfRegions* rptr) {
+  void (^mapRegions)(const struct Region*, size_t) = ^(const struct Region* regions, size_t count) {
     uint32_t segIndex = 0;
-    uint64_t sliceOffset = 0;
-    for (int i = 0; i < (int)rptr->_usedCount; i++) {
-      const struct Region region = rptr->_elements[i];
+    for (size_t i = 0; i < count; i++) {
+      const struct Region region = regions[i];
       if (region.isZeroFill || (region.fileSize == 0)) {
         continue;
       }
@@ -1120,11 +1252,26 @@ __attribute__((used, noinline)) int beignet_loader(void* buffer_ro, uint64_t buf
         continue;
       }
       void* segAddress = (void*)(loadAddress + region.vmOffset);
-      memcpy2(segAddress, (const void*)(buffer + sliceOffset + region.fileOffset), (size_t)region.fileSize);
+      // dyld rounds the last read-only __LINKEDIT region up to its VM size.
+      // The source file can end earlier; mmap has already zero-filled the tail.
+      uint64_t available = region.fileOffset < bufferLen ? bufferLen - region.fileOffset : 0;
+      size_t copySize = region.fileSize < available ? region.fileSize : available;
+      if (copySize != 0) {
+        memcpy2(segAddress, (const void*)(buffer + region.fileOffset), copySize);
+      }
       syscall_mprotect(segAddress, region.fileSize, perms);
       ++segIndex;
     }
-  });
+  };
+  if (useUnsafeHeader) {
+    WithRegionsSpan_func((void*)buffer, ^(struct SpanOfRegions regions) {
+      mapRegions(regions.elements, regions.count);
+    });
+  } else {
+    WithRegions_func((void*)buffer, ^(struct ArrayOfRegions* regions) {
+      mapRegions(regions->_elements, regions->_usedCount);
+    });
+  }
 
   // Scratch space for dyld4 structs (avoid __block). Keep this large enough to
   // host a real dyld Diagnostics object.
@@ -1161,6 +1308,8 @@ __attribute__((used, noinline)) int beignet_loader(void* buffer_ro, uint64_t buf
   int* rcSlot = (int*)cursor;
   cursor += 8;
   *rcSlot = 0;
+  struct ArrayOfLoaderPointers* pendingLoads = (struct ArrayOfLoaderPointers*)cursor;
+  cursor += sizeof(*pendingLoads);
 
 	  void (^doLoad)(void) = ^(){
 	    struct Loaded* loaded = (struct Loaded*)((char*)apis + 32);
@@ -1168,9 +1317,13 @@ __attribute__((used, noinline)) int beignet_loader(void* buffer_ro, uint64_t buf
 
 	    DiagnosticsClearError_func(diag);
 	    *rtopLoader = 0;
-	    WithVMLayout_func((void*)loadAddress, diag, ^(const void* layout) {
-	      *rtopLoader = (uint64_t)JustInTimeLoaderMake2_func(apis, (void*)loadAddress, "A", fileid, 0, false, true, false, 0, layout);
-	    });
+	    if (useUnsafeHeader) {
+	      *rtopLoader = (uint64_t)JustInTimeLoaderMake3_func(apis, (void*)loadAddress, "a", fileid, 0, false, true, false, 0);
+	    } else {
+	      WithVMLayout_func((void*)loadAddress, diag, ^(const void* layout) {
+	        *rtopLoader = (uint64_t)JustInTimeLoaderMake2_func(apis, (void*)loadAddress, "a", fileid, 0, false, true, false, 0, layout);
+	      });
+	    }
 	    if (DiagnosticsHasError_func(diag)) {
 	      *rcSlot = 8;
 	      return;
@@ -1180,7 +1333,7 @@ __attribute__((used, noinline)) int beignet_loader(void* buffer_ro, uint64_t buf
 	      *rcSlot = 8;
 	      return;
 	    }
-	    ((struct PartialLoader*)topLoader)->lateLeaveMapped = 1;
+	    // Both constructors receive leaveMapped=true; no private field write is needed.
 
     loadChainMain->previous = 0;
     loadChainMain->image = *(void**)((char*)apis + 24);
@@ -1221,7 +1374,19 @@ __attribute__((used, noinline)) int beignet_loader(void* buffer_ro, uint64_t buf
 	    }
 
 	    IncDlRefCount_func(apis, topLoader);
-	    RunInitializers_func(topLoader, apis);
+	    if (newLoadersCount != 0) {
+	      // Image callbacks may load more libraries and reallocate state.loaded.
+	      // Keep an independent snapshot in a mapping, not on the protected stack.
+	      size_t bytes = newLoadersCount * sizeof(void*);
+	      void* snapshot = syscall_mmap(0, bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
+	      if (snapshot == (void*)-1 || snapshot == 0) {
+	        *rcSlot = 7;
+	        return;
+	      }
+	      pendingLoads->_elements = memcpy2(snapshot, newLoaders, bytes);
+	      pendingLoads->_allocCount = newLoadersCount;
+	      pendingLoads->_usedCount = newLoadersCount;
+	    }
 	    *rtopLoader = (uint64_t)topLoader;
 	  };
 
@@ -1248,13 +1413,47 @@ __attribute__((used, noinline)) int beignet_loader(void* buffer_ro, uint64_t buf
 #endif
 
   if (*rcSlot != 0) {
+    (void)syscall_munmap(structspaceP, 0x4000);
     return *rcSlot;
   }
 
   void* topLoader = (void*)(uintptr_t)(*rtopLoader);
   if (!topLoader) {
+    (void)syscall_munmap(structspaceP, 0x4000);
     return 8;
   }
+
+  // Match dyld's lifecycle: register images (including Objective-C classes)
+  // before running initializers. Both can re-enter dlopen, so call them after
+  // leaving the protected stack and writable-state callback above.
+  // With SkipDyldRegistration, the loaded module stays out of dyld's image
+  // list, but its dependencies are still registered: their Objective-C content
+  // must reach libobjc's map_images before any +load runs, otherwise
+  // superclass lookups in load_images dereference unregistered classes.
+  if (pendingLoads->_usedCount != 0) {
+    if (skipDyldRegistration) {
+      // The top loader is the module itself; keep only the dependencies.
+      uintptr_t kept = 0;
+      void** elements = pendingLoads->_elements;
+      for (uintptr_t i = 0; i < pendingLoads->_usedCount; i++) {
+        if (elements[i] != topLoader) {
+          elements[kept++] = elements[i];
+        }
+      }
+      pendingLoads->_usedCount = kept;
+      pendingLoads->_allocCount = kept;
+    }
+  }
+  if (pendingLoads->_usedCount != 0) {
+    if (NotifyLoadSpan_func) {
+      struct SpanOfLoaderPointers loaders = { pendingLoads->_elements, pendingLoads->_usedCount };
+      NotifyLoadSpan_func(apis, &loaders);
+    } else {
+      NotifyLoadArray_func(apis, pendingLoads);
+    }
+    (void)syscall_munmap(pendingLoads->_elements, pendingLoads->_usedCount * sizeof(void*));
+  }
+  RunInitializers_func(topLoader, apis);
 
   // Resolve the entry symbol directly from the loaded image. This avoids
   // dyld-private handle conversion APIs that vary across versions/architectures.
@@ -1264,7 +1463,7 @@ __attribute__((used, noinline)) int beignet_loader(void* buffer_ro, uint64_t buf
   for (uint32_t i = 0; i < loadedMh->ncmds; i++) {
     if (llc->cmd == LC_SEGMENT_64) {
       struct segment_command_64* seg = (struct segment_command_64*)llc;
-      if (string_compare(seg->segname, "__TEXT") == 0) {
+      if (fnv1a64_fixed16(seg->segname) == 0xd30aad1d86838784ULL /* "__TEXT" */) {
         loadedText = seg;
         break;
       }
@@ -1279,10 +1478,19 @@ __attribute__((used, noinline)) int beignet_loader(void* buffer_ro, uint64_t buf
   }
 
   uint64_t imageSlide = loadAddress - loadedText->vmaddr;
-  void* addr_entry = find_symbol((uint64_t)loadAddress, entry_symbol, imageSlide);
+  void* addr_entry = find_symbol((uint64_t)loadAddress, entry_symbol_hash, imageSlide);
   if (!addr_entry) {
     return 12;
   }
+
+  // All segments have been copied into the mapped image and fixups applied,
+  // so the staged module bytes and the scratch page are no longer needed.
+  if (depackedMapping) {
+    (void)syscall_munmap(depackedMapping, depackedLen);
+  } else {
+    wipe_staged_buffer((uint64_t)buffer_ro, buffer_size);
+  }
+  (void)syscall_munmap(structspaceP, 0x4000);
 
   void (*entry_func)(void) = (void (*)(void))addr_entry;
   entry_func();
@@ -1294,6 +1502,6 @@ int main(int argc, char** argv)
 {
   (void)argc;
   (void)argv;
-  (void)beignet_loader(0, 0, 0);
+  (void)beignet_loader(0, 0, 0, 0);
   return 0;
 }

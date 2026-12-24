@@ -8,7 +8,7 @@ import (
 	keystone "github.com/moloch--/go-keystone"
 )
 
-const arm64BootstrapLen = 21 * 4
+const arm64BootstrapLen = 24 * 4
 
 var (
 	arm64KeystoneOnce sync.Once
@@ -49,11 +49,13 @@ func emitMovImm64(sb *strings.Builder, reg string, imm uint64) {
 // buildArm64Bootstrap returns a small aarch64 stub which:
 // - sets x0 = base + payloadOffset
 // - sets x1 = payloadSize
-// - sets x2 = base + symbolOffset
+// - sets x2 = entry symbol hash (FNV-1a 64)
+// - sets x3 = loader flags
 // - jumps to base + loaderEntryOffsetAbs using br
 //
-// The loader expects payload pointer/size in x0/x1 and the entry symbol pointer in x2.
-func buildArm64Bootstrap(payloadOffset, payloadSize, symbolOffset, loaderEntryOffsetAbs uint64) ([]byte, error) {
+// The loader expects payload pointer/size in x0/x1, the entry symbol hash in
+// x2, and flags in x3.
+func buildArm64Bootstrap(payloadOffset, payloadSize, entryHash, loaderEntryOffsetAbs uint64, entrySymbol []byte, flags uint64) ([]byte, error) {
 	var sb strings.Builder
 	sb.Grow(512)
 
@@ -64,8 +66,9 @@ func buildArm64Bootstrap(payloadOffset, payloadSize, symbolOffset, loaderEntryOf
 
 	emitMovImm64(&sb, "x1", payloadSize)
 
-	emitMovImm64(&sb, "x2", symbolOffset)
-	sb.WriteString("add x2, x2, x9\n")
+	emitMovImm64(&sb, "x2", entryHash)
+
+	emitMovImm64(&sb, "x3", flags)
 
 	emitMovImm64(&sb, "x16", loaderEntryOffsetAbs)
 	sb.WriteString("add x16, x16, x9\n")
