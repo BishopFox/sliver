@@ -3,6 +3,7 @@ package clientpb;
 option go_package = "github.com/bishopfox/sliver/protobuf/clientpb";
 
 import "commonpb/common.proto";
+import "clientpb/chat.proto";
 
 // [ Version ] ----------------------------------------
 
@@ -676,6 +677,7 @@ message Event {
   bytes Data = 5;
 
   string Err = 6; // Can't trigger normal gRPC error
+  ChatEvent Chat = 7;
 }
 
 message Operators { repeated Operator Operators = 1; }

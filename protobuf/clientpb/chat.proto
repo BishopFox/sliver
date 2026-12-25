@@ -1,0 +1,220 @@
+syntax = "proto3";
+package clientpb;
+option go_package = "github.com/bishopfox/sliver/protobuf/clientpb";
+
+// Chat identities are the exact, case-sensitive operator certificate names.
+// All timestamps in this API are Unix milliseconds.
+enum ChatRole {
+  CHAT_ROLE_MEMBER = 0;
+  CHAT_ROLE_VOICE = 1;
+  CHAT_ROLE_OPERATOR = 2;
+  CHAT_ROLE_OWNER = 3;
+}
+
+enum ChatMessageKind {
+  CHAT_MESSAGE_KIND_MESSAGE = 0;
+  CHAT_MESSAGE_KIND_NOTICE = 1;
+  CHAT_MESSAGE_KIND_ACTION = 2;
+}
+
+enum ChatEventType {
+  CHAT_EVENT_TYPE_MESSAGE = 0;
+  CHAT_EVENT_TYPE_JOIN = 1;
+  CHAT_EVENT_TYPE_PART = 2;
+  CHAT_EVENT_TYPE_TOPIC = 3;
+  CHAT_EVENT_TYPE_MODE = 4;
+  CHAT_EVENT_TYPE_ROLE = 5;
+  CHAT_EVENT_TYPE_INVITE = 6;
+  CHAT_EVENT_TYPE_KICK = 7;
+  CHAT_EVENT_TYPE_BAN = 8;
+  CHAT_EVENT_TYPE_UNBAN = 9;
+  CHAT_EVENT_TYPE_AWAY = 10;
+  CHAT_EVENT_TYPE_CHANNEL_CREATED = 11;
+  CHAT_EVENT_TYPE_READ_STATE = 12; // Private, ephemeral read-position update.
+}
+
+message ChatMember {
+  string OperatorName = 1;
+  ChatRole Role = 2;
+  int64 JoinedAt = 3;
+}
+
+message ChatChannel {
+  string ID = 1;
+  string Name = 2;
+  string Topic = 3;
+  bool Private = 4;
+  bool InviteOnly = 5;
+  bool Moderated = 6;
+  bool TopicRestricted = 7;
+  uint32 MemberLimit = 8; // Zero uses the server cap of 1000 members.
+  int64 CreatedAt = 9;
+  repeated ChatMember Members = 10;
+  uint64 LastEventID = 11 [jstype = JS_STRING];
+  ChatReadState ReadState = 12; // Present only for the authenticated member.
+}
+
+// A server-authored event. READ_STATE updates are private and ephemeral; other
+// event types are durable. The server assigns event identities and timestamps.
+// IDs are monotonically increasing server-wide cursors, not per-channel counts.
+message ChatEvent {
+  uint64 ID = 1 [jstype = JS_STRING];
+  ChatEventType Type = 2;
+  string ChannelID = 3; // Empty for a direct message or away status.
+  string ActorName = 4;
+  string TargetName = 5;
+  string Body = 6;
+  ChatMessageKind MessageKind = 7;
+  int64 CreatedAt = 8;
+  ChatRole Role = 9;
+  ChatReadState ReadState = 10; // Set only for READ_STATE; ID remains zero.
+}
+
+message ChatCreateChannelReq {
+  string Name = 1;
+  string Topic = 2;
+  bool Private = 3;
+  bool InviteOnly = 4;
+  bool Moderated = 5;
+  bool TopicRestricted = 6;
+  uint32 MemberLimit = 7; // Zero uses the server cap of 1000 members.
+}
+
+message ChatChannelReq { string ChannelID = 1; }
+
+message ChatListChannelsReq {
+  string AfterName = 1;
+  uint32 Limit = 2;
+}
+
+message ChatChannels {
+  repeated ChatChannel Channels = 1;
+  string NextName = 2; // Empty when this is the final page.
+}
+
+message ChatUpdateChannelReq {
+  string ChannelID = 1;
+  optional string Topic = 2;
+  optional bool Private = 3;
+  optional bool InviteOnly = 4;
+  optional bool Moderated = 5;
+  optional bool TopicRestricted = 6;
+  optional uint32 MemberLimit = 7; // Zero uses the server cap of 1000 members.
+}
+
+message ChatJoinChannelReq { string ChannelID = 1; }
+
+message ChatPartChannelReq {
+  string ChannelID = 1;
+  string Reason = 2;
+}
+
+message ChatMemberActionReq {
+  string ChannelID = 1;
+  string OperatorName = 2;
+  string Reason = 3;
+  ChatRole Role = 4;
+}
+
+message ChatBan {
+  string OperatorName = 1;
+  string ActorName = 2;
+  string Reason = 3;
+  int64 CreatedAt = 4;
+}
+
+message ChatBans { repeated ChatBan Bans = 1; }
+
+message ChatSendMessageReq {
+  string ChannelID = 1;
+  string OperatorName = 2; // Exactly one of ChannelID and OperatorName is required.
+  string Body = 3;
+  ChatMessageKind Kind = 4;
+}
+
+message ChatHistoryReq {
+  string ChannelID = 1;
+  string OperatorName = 2; // Exactly one of ChannelID and OperatorName is required.
+  uint64 AfterID = 3 [jstype = JS_STRING];
+  uint64 BeforeID = 4 [jstype = JS_STRING];
+  uint32 Limit = 5;
+}
+
+// Events are returned in ascending ID order. With no cursor, fetches the newest
+// page; AfterID fetches forward and BeforeID fetches backward, both exclusively.
+message ChatHistory {
+  repeated ChatEvent Events = 1;
+  bool HasMore = 2;
+  ChatReadState ReadState = 3;
+}
+
+message ChatListDMsReq {
+  string AfterName = 1;
+  uint32 Limit = 2;
+}
+
+message ChatDM {
+  string OperatorName = 1;
+  uint64 LastEventID = 2 [jstype = JS_STRING];
+  ChatReadState ReadState = 3;
+}
+
+message ChatDMs {
+  repeated ChatDM Conversations = 1;
+  string NextName = 2;
+}
+
+message ChatSetAwayReq { string Message = 1; } // Empty clears away status.
+
+message ChatPresence {
+  string OperatorName = 1;
+  bool Online = 2;
+  string AwayMessage = 3;
+}
+
+message ChatPresenceReq { string OperatorName = 1; } // Empty selects the caller.
+
+message ChatPresenceList { repeated ChatPresence Operators = 1; }
+
+// Opening chat enrolls an operator in #default at most once. The channel is
+// returned only for a current member; a skipped enrollment does not block chat.
+message ChatOpenState {
+  ChatChannel DefaultChannel = 1;
+  string Notice = 2;
+}
+
+// Read positions belong only to the authenticated actor, never to a peer.
+// Counts include incoming messages, notices, and actions after LastReadID.
+message ChatReadState {
+  string ChannelID = 1;
+  string OperatorName = 2; // DM peer; exactly one target field is populated.
+  uint64 LastReadID = 3 [jstype = JS_STRING];
+  uint64 UnreadCount = 4 [jstype = JS_STRING];
+  uint64 LastEventID = 5 [jstype = JS_STRING];
+}
+
+message ChatMarkReadReq {
+  string ChannelID = 1;
+  string OperatorName = 2;
+  uint64 ThroughID = 3 [jstype = JS_STRING]; // Must belong to this conversation; never rewinds.
+}
+
+// With neither target field set, search current memberships and the actor's DMs.
+// Query is a literal substring; ActorName is an exact certificate identity.
+message ChatSearchReq {
+  string ChannelID = 1;
+  string OperatorName = 2;
+  string Query = 3;
+  string ActorName = 4;
+  int64 AfterTime = 5; // Inclusive Unix milliseconds; zero is unbounded.
+  int64 BeforeTime = 6; // Exclusive Unix milliseconds; zero is unbounded.
+  uint64 BeforeID = 7 [jstype = JS_STRING]; // Exclusive backward pagination.
+  uint32 Limit = 8;
+}
+
+// Each page contains the newest matches in ascending event-ID order.
+message ChatSearchResults {
+  repeated ChatEvent Events = 1;
+  bool HasMore = 2;
+  uint64 NextBeforeID = 3 [jstype = JS_STRING];
+}

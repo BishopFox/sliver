@@ -4,7 +4,7 @@ import (
 	"testing"
 )
 
-func TestConfigFlagRoutesBeforeAndAfterConsoleAndMCP(t *testing.T) {
+func TestConfigFlagRoutesBeforeAndAfterCommands(t *testing.T) {
 	flag := rootCmd.PersistentFlags().Lookup(ConsoleConfigFlagName)
 	if flag == nil {
 		t.Fatal("root --config flag is missing")
@@ -15,7 +15,7 @@ func TestConfigFlagRoutesBeforeAndAfterConsoleAndMCP(t *testing.T) {
 		flag.Changed = oldChanged
 	})
 
-	for _, command := range []string{"console", "mcp"} {
+	for _, command := range []string{"console", "mcp", "chat"} {
 		for _, before := range []bool{true, false} {
 			name := command + " after --config"
 			args := []string{"--config", "selected.cfg", command}

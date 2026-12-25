@@ -23,11 +23,14 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"strings"
 	"sync"
 
 	consts "github.com/bishopfox/sliver/client/constants"
 	"github.com/bishopfox/sliver/protobuf/clientpb"
+	"github.com/bishopfox/sliver/protobuf/commonpb"
 	"github.com/bishopfox/sliver/protobuf/rpcpb"
+	"github.com/bishopfox/sliver/server/chat"
 	"github.com/bishopfox/sliver/server/configs"
 	"github.com/bishopfox/sliver/server/core"
 	"github.com/bishopfox/sliver/server/db"
@@ -124,8 +127,8 @@ func ClearTokenCache() {
 
 func serverAuthFunc(ctx context.Context) (context.Context, error) {
 	newCtx := context.WithValue(ctx, Transport, "local")
-	newCtx = context.WithValue(newCtx, Operator, "server")
-	return newCtx, nil
+	newCtx = context.WithValue(newCtx, Operator, chat.LocalServerName)
+	return chat.WithLocalServer(newCtx), nil
 }
 
 func tokenAuthFunc(ctx context.Context) (context.Context, error) {
@@ -147,6 +150,7 @@ func tokenAuthFunc(ctx context.Context) (context.Context, error) {
 	if op, ok := tokenCache.Load(token); ok {
 		mtlsLog.Debugf("Token in cache!")
 		newCtx = context.WithValue(newCtx, Operator, op.(*models.Operator))
+		newCtx = chat.WithOperator(newCtx, op.(*models.Operator))
 		return newCtx, nil
 	}
 	operator, err := db.OperatorByToken(token)
@@ -158,6 +162,7 @@ func tokenAuthFunc(ctx context.Context) (context.Context, error) {
 	tokenCache.Store(token, operator)
 
 	newCtx = context.WithValue(newCtx, Operator, operator)
+	newCtx = chat.WithOperator(newCtx, operator)
 	return newCtx, nil
 }
 
@@ -244,6 +249,9 @@ func permissionsStreamServerInterceptor() grpc.StreamServerInterceptor {
 }
 
 func deciderUnary(_ context.Context, fullMethod string, _ interface{}) bool {
+	if strings.HasPrefix(fullMethod, "/rpcpb.SliverRPC/Chat") {
+		return false
+	}
 	switch fullMethod {
 	case rpcpb.SliverRPC_GetHostMetrics_FullMethodName,
 		"/rpcpb.SliverRPC/Crack",
@@ -276,7 +284,8 @@ func deciderUnary(_ context.Context, fullMethod string, _ interface{}) bool {
 
 func deciderStream(_ context.Context, fullMethod string, _ interface{}) bool {
 	switch fullMethod {
-	case rpcpb.SliverRPC_ReportHostMetrics_FullMethodName,
+	case rpcpb.SliverRPC_Events_FullMethodName,
+		rpcpb.SliverRPC_ReportHostMetrics_FullMethodName,
 		rpcpb.SliverRPC_WatchHostMetrics_FullMethodName,
 		"/rpcpb.SliverRPC/CrackstationRegister":
 		return false
@@ -350,6 +359,10 @@ func auditCredentialMetadata(cred *clientpb.Credential) *clientpb.Credential {
 }
 
 func sanitizeAuditRequest(fullMethod string, req interface{}) interface{} {
+	if strings.HasPrefix(fullMethod, "/rpcpb.SliverRPC/Chat") {
+		// Audit the method and caller without duplicating private chat content.
+		return &commonpb.Empty{}
+	}
 	switch fullMethod {
 	case "/rpcpb.SliverRPC/CredsAdd",
 		"/rpcpb.SliverRPC/CredsRm",

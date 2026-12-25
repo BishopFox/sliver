@@ -78,6 +78,7 @@ func init() {
 	// that means there should be no redundant command tree/RPC connections with
 	// other command trees below, such as the implant one.
 	rootCmd.AddCommand(consoleCmd(con))
+	rootCmd.AddCommand(chatCmd(con))
 
 	// MCP stdio server.
 	rootCmd.AddCommand(mcpCmd(con))

@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	consts "github.com/bishopfox/sliver/client/constants"
 	"github.com/bishopfox/sliver/server/core"
 	"github.com/bishopfox/sliver/server/log"
 )
@@ -87,6 +88,11 @@ func (m *Manager) Stop() {
 }
 
 func (m *Manager) dispatch(ctx context.Context, event core.Event) {
+	// Chat recipients are authorized by the chat backend; external notification
+	// providers do not inherit channel membership or direct-message access.
+	if event.EventType == consts.ChatEvent {
+		return
+	}
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			notificationsLog.Errorf("Notification dispatch panic for event %q: %v", event.EventType, recovered)
