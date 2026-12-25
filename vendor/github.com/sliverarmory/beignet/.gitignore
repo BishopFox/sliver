@@ -5,6 +5,7 @@ payload.bin
 /.go-cache
 /.go-modcache
 /.zig-cache
+/.e2e
 
 /testdata/runner/runner
 /runner

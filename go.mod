@@ -58,8 +58,8 @@ require (
 	github.com/reeflective/readline v1.1.4
 	github.com/rsteube/carapace v0.50.2
 	github.com/sirupsen/logrus v1.9.4
-	github.com/sliverarmory/beignet v0.0.3
-	github.com/sliverarmory/malasada v0.0.3
+	github.com/sliverarmory/beignet v0.0.5
+	github.com/sliverarmory/malasada v0.0.6
 	github.com/sliverarmory/opfor v0.0.2
 	github.com/sliverarmory/reflektor v0.0.10
 	github.com/sliverarmory/wasm-donut v0.0.3

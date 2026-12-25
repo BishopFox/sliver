@@ -10,7 +10,6 @@ import (
 
 	"github.com/bishopfox/sliver/client/packages"
 	serverassets "github.com/bishopfox/sliver/server/assets"
-	"github.com/bishopfox/sliver/util"
 )
 
 const (
@@ -189,7 +188,7 @@ func loadAIExtensions() ([]*aiExtensionManifest, []string) {
 }
 
 func loadAIAliasManifest(manifestPath string) (*aiAliasManifest, error) {
-	data, err := os.ReadFile(manifestPath)
+	data, err := readPackageFile(filepath.Dir(manifestPath), filepath.Base(manifestPath))
 	if err != nil {
 		return nil, err
 	}
@@ -203,7 +202,7 @@ func loadAIAliasManifest(manifestPath string) (*aiAliasManifest, error) {
 }
 
 func loadAIExtensionManifest(manifestPath string) (*aiExtensionManifest, error) {
-	data, err := os.ReadFile(manifestPath)
+	data, err := readPackageFile(filepath.Dir(manifestPath), filepath.Base(manifestPath))
 	if err != nil {
 		return nil, err
 	}
@@ -246,10 +245,11 @@ func parseAIAliasManifest(data []byte) (*aiAliasManifest, error) {
 		}
 		aliasFile.OS = strings.ToLower(strings.TrimSpace(aliasFile.OS))
 		aliasFile.Arch = strings.ToLower(strings.TrimSpace(aliasFile.Arch))
-		aliasFile.Path = util.ResolvePath(aliasFile.Path)
-		if aliasFile.Path == "" || aliasFile.Path == string(os.PathSeparator) {
-			return nil, fmt.Errorf("missing files.path in alias manifest")
+		artifactPath, err := normalizePackageArtifactPath(aliasFile.Path)
+		if err != nil {
+			return nil, fmt.Errorf("invalid files.path in alias manifest: %w", err)
 		}
+		aliasFile.Path = artifactPath
 	}
 
 	if manifest.Schema != nil {
@@ -314,10 +314,11 @@ func parseAIExtensionManifest(data []byte) (*aiExtensionManifest, error) {
 			}
 			extFile.OS = strings.ToLower(strings.TrimSpace(extFile.OS))
 			extFile.Arch = strings.ToLower(strings.TrimSpace(extFile.Arch))
-			extFile.Path = util.ResolvePath(extFile.Path)
-			if extFile.Path == "" || extFile.Path == string(os.PathSeparator) {
-				return nil, fmt.Errorf("missing files.path field in extension manifest")
+			artifactPath, err := normalizePackageArtifactPath(extFile.Path)
+			if err != nil {
+				return nil, fmt.Errorf("invalid files.path in extension manifest: %w", err)
 			}
+			extFile.Path = artifactPath
 		}
 		if command.Schema != nil {
 			if !packages.IsValidSchemaType(command.Schema.Name) {
@@ -467,10 +468,15 @@ func (manifest *aiAliasManifest) artifactForTarget(targetOS string, targetArch s
 		if aliasFile.OS != strings.ToLower(strings.TrimSpace(targetOS)) || aliasFile.Arch != strings.ToLower(strings.TrimSpace(targetArch)) {
 			continue
 		}
-		artifactPath := joinPackageArtifactPath(manifest.RootPath, aliasFile.Path)
-		if _, err := os.Stat(artifactPath); err != nil {
-			return "", aliasFile, fmt.Errorf("alias artifact not found: %s", artifactPath)
+		info, err := statPackageFile(manifest.RootPath, aliasFile.Path)
+		if err != nil {
+			return "", aliasFile, fmt.Errorf("alias artifact unavailable: %w", err)
 		}
+		if !info.Mode().IsRegular() {
+			return "", aliasFile, fmt.Errorf("alias artifact is not a regular file: %s", aliasFile.Path)
+		}
+		// This joined path is display metadata only; all I/O remains rooted.
+		artifactPath := filepath.Join(manifest.RootPath, filepath.FromSlash(aliasFile.Path))
 		return artifactPath, aliasFile, nil
 	}
 	return "", nil, fmt.Errorf("no alias artifact found for %s/%s", targetOS, targetArch)
@@ -484,10 +490,15 @@ func (command *aiExtensionCommand) artifactForTarget(targetOS string, targetArch
 		if extFile.OS != strings.ToLower(strings.TrimSpace(targetOS)) || extFile.Arch != strings.ToLower(strings.TrimSpace(targetArch)) {
 			continue
 		}
-		artifactPath := joinPackageArtifactPath(command.Manifest.RootPath, extFile.Path)
-		if _, err := os.Stat(artifactPath); err != nil {
-			return "", extFile, fmt.Errorf("extension artifact not found: %s", artifactPath)
+		info, err := statPackageFile(command.Manifest.RootPath, extFile.Path)
+		if err != nil {
+			return "", extFile, fmt.Errorf("extension artifact unavailable: %w", err)
 		}
+		if !info.Mode().IsRegular() {
+			return "", extFile, fmt.Errorf("extension artifact is not a regular file: %s", extFile.Path)
+		}
+		// This joined path is display metadata only; all I/O remains rooted.
+		artifactPath := filepath.Join(command.Manifest.RootPath, filepath.FromSlash(extFile.Path))
 		return artifactPath, extFile, nil
 	}
 	return "", nil, fmt.Errorf("no extension artifact found for %s/%s", targetOS, targetArch)
@@ -534,11 +545,6 @@ func samePackageRootPath(left string, right string) bool {
 		return false
 	}
 	return filepath.Clean(left) == filepath.Clean(right)
-}
-
-func joinPackageArtifactPath(rootPath string, manifestPath string) string {
-	trimmed := strings.TrimLeft(strings.ReplaceAll(manifestPath, "\\", "/"), "/")
-	return filepath.Join(rootPath, filepath.FromSlash(trimmed))
 }
 
 func sortedMapKeys(values map[string]struct{}) []string {
