@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -31,6 +32,7 @@ const (
 
 type line struct {
 	event            *clientpb.ChatEvent
+	source           string // Non-empty for a display-only copy from another window.
 	text             string
 	at               time.Time
 	searchChannelID  string
@@ -40,7 +42,10 @@ type line struct {
 }
 
 type window struct {
-	id              uint64
+	id              uint64 // Never reused, including when a display number is recycled.
+	number          int
+	hidden          bool
+	levels          windowLevels
 	target          target
 	channel         *clientpb.ChatChannel
 	lines           []line
@@ -85,9 +90,10 @@ type Model struct {
 	height            int
 	input             textinput.Model
 	viewport          viewport.Model
-	windows           []*window
+	windows           []*window // Ordered by display number, with status always first.
 	active            int
 	panes             []string
+	paneWeights       []int
 	focusedPane       int
 	terminalFocused   bool
 	self              string
@@ -313,8 +319,16 @@ func (m *Model) openWindow(t target, channel *clientpb.ChatChannel) *window {
 		return w
 	}
 	m.nextWindowID++
-	w := &window{id: m.nextWindowID, target: t, channel: channel, follow: true, needsSync: t.key() != "status", tailSeen: map[uint64]bool{}, unreadLive: map[uint64]struct{}{}}
-	m.windows = append(m.windows, w)
+	// Fill the first gap without renumbering or changing the selected window.
+	number := 0
+	for number < len(m.windows) && m.windows[number].number == number {
+		number++
+	}
+	w := &window{id: m.nextWindowID, number: number, target: t, channel: channel, follow: true, needsSync: !t.local(), tailSeen: map[uint64]bool{}, unreadLive: map[uint64]struct{}{}}
+	if number <= m.active && len(m.windows) > 0 {
+		m.active++
+	}
+	m.windows = slices.Insert(m.windows, number, w)
 	if channel != nil {
 		m.applyReadState(w, channel.ReadState)
 	}
@@ -329,18 +343,12 @@ func (m *Model) closeWindow(key string) {
 		if w.target.key() != key {
 			continue
 		}
-		if i == m.active {
-			m.saveDraft()
-			m.saveScroll()
-		}
-		m.windows = append(m.windows[:i], m.windows[i+1:]...)
+		m.removePane(w)
+		m.windows = slices.Delete(m.windows, i, i+1)
 		if m.active > i {
 			m.active--
-		} else if m.active == i {
-			m.active = 0
 		}
-		m.repairPanes()
-		m.restoreWindow()
+		m.purgeRoutes(w.target)
 		return
 	}
 }
@@ -353,6 +361,7 @@ func (m *Model) selectWindow(index int) {
 	m.saveScroll()
 	m.resetReadDivider(m.currentWindow())
 	m.active = index
+	m.currentWindow().hidden = false
 	m.syncSelectedPane()
 	m.restoreWindow()
 }
@@ -432,29 +441,46 @@ func (m *Model) appendStatus(text string) {
 
 func (m *Model) trimLines(w *window, older bool) {
 	if len(w.lines) > maxWindowLines {
+		var dropped []line
 		if older {
-			w.lines = w.lines[:maxWindowLines]
-			w.tailMissing = true
+			dropped, w.lines = w.lines[maxWindowLines:], w.lines[:maxWindowLines]
 		} else {
-			for _, entry := range w.lines[:len(w.lines)-maxWindowLines] {
-				if entry.event != nil {
-					w.hasOlder = true
-					break
-				}
-			}
-			w.lines = w.lines[len(w.lines)-maxWindowLines:]
+			cut := len(w.lines) - maxWindowLines
+			dropped, w.lines = w.lines[:cut], w.lines[cut:]
 		}
+		for _, entry := range dropped {
+			if entry.event == nil || entry.source != "" {
+				continue
+			}
+			if older {
+				w.tailMissing = true
+				break
+			}
+			// A busy route can evict every original line. Keep a bookmark
+			// for /history even when no conversation ID remains on screen.
+			w.hasOlder = true
+			w.clearedBefore = max(w.clearedBefore, entry.event.ID+1)
+		}
+		clear(dropped)
 	}
 	w.oldest = 0
 	for _, l := range w.lines {
-		if l.event != nil && l.event.ID > 0 && (w.oldest == 0 || l.event.ID < w.oldest) {
+		if l.event != nil && l.source == "" && l.event.ID > 0 && (w.oldest == 0 || l.event.ID < w.oldest) {
 			w.oldest = l.event.ID
 		}
 	}
 }
 
 func (m *Model) mergeEvents(w *window, events []*clientpb.ChatEvent, older, notify bool) {
+	added := m.insertEvents(w, events, older, notify, "")
+	if !older && (notify || !w.initialized) {
+		m.routeEvents(w, added, !notify)
+	}
+}
+
+func (m *Model) insertEvents(w *window, events []*clientpb.ChatEvent, older, notify bool, source string) []*clientpb.ChatEvent {
 	anchor := captureAnchor(w, m.width)
+	var added []*clientpb.ChatEvent
 	seen := make(map[uint64]bool, len(w.lines))
 	for _, l := range w.lines {
 		if l.event != nil {
@@ -466,8 +492,9 @@ func (m *Model) mergeEvents(w *window, events []*clientpb.ChatEvent, older, noti
 			continue
 		}
 		seen[event.ID] = true
-		w.lines = append(w.lines, line{event: event, at: time.UnixMilli(event.CreatedAt)})
-		if notify || w.readKnown {
+		w.lines = append(w.lines, line{event: event, at: time.UnixMilli(event.CreatedAt), source: source})
+		added = append(added, event)
+		if source == "" && (notify || w.readKnown) {
 			m.markUnread(w, event)
 		}
 	}
@@ -481,6 +508,7 @@ func (m *Model) mergeEvents(w *window, events []*clientpb.ChatEvent, older, noti
 	m.trimLines(w, older)
 	m.updateReadDivider(w)
 	restoreAnchor(w, anchor, m.width)
+	return added
 }
 
 func (m *Model) markUnread(w *window, event *clientpb.ChatEvent) {

@@ -100,7 +100,7 @@ func (m *Model) canMarkRead(w *window) bool {
 	if !readHistoryReady(w) {
 		return false
 	}
-	return w.target.key() != "status" && w.follow && m.viewport.AtBottom() && w.cursor > w.lastReadID && !w.readInFlight && !m.now.Before(w.readRetryAt)
+	return !w.target.local() && w.follow && m.viewport.AtBottom() && w.cursor > w.lastReadID && !w.readInFlight && !m.now.Before(w.readRetryAt)
 }
 
 func readHistoryReady(w *window) bool {
@@ -165,7 +165,7 @@ func (m *Model) updateReadDivider(w *window) {
 	}
 	for _, entry := range w.lines {
 		event := entry.event
-		if event == nil || event.Type != clientpb.ChatEventType_CHAT_EVENT_TYPE_MESSAGE || event.ActorName == m.self || event.ID <= w.readBoundary {
+		if entry.source != "" || event == nil || event.Type != clientpb.ChatEventType_CHAT_EVENT_TYPE_MESSAGE || event.ActorName == m.self || event.ID <= w.readBoundary {
 			continue
 		}
 		if w.readDividerID == 0 || event.ID < w.readDividerID {

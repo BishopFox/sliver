@@ -119,7 +119,7 @@ func searchScope(command backendCommand, options searchOptions, flags *pflag.Fla
 			return target{}, "", err
 		}
 	}
-	if selected.key() == "status" {
+	if selected.local() {
 		return target{}, "", errors.New("select a conversation, or use --all or --in #channel/operator")
 	}
 	return selected, selected.Name, nil

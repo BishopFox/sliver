@@ -1,18 +1,16 @@
 package chat
 
 import (
-	"fmt"
 	"sort"
-	"strconv"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
 )
 
 var commandNames = []string{
-	"/away", "/ban", "/bans", "/clear", "/close", "/create", "/deop", "/devoice", "/exit", "/help", "/history",
-	"/invite", "/join", "/kick", "/lastlog", "/list", "/me", "/mode", "/msg", "/names", "/notice", "/op", "/owner", "/part",
-	"/query", "/quit", "/search", "/split", "/topic", "/unban", "/unsplit", "/voice", "/who", "/whois", "/window",
+	"/activity", "/away", "/ban", "/bans", "/clear", "/close", "/create", "/deop", "/devoice", "/exit", "/help", "/hide", "/history",
+	"/invite", "/join", "/kick", "/lastlog", "/list", "/me", "/mentions", "/mode", "/msg", "/names", "/notice", "/op", "/owner", "/part",
+	"/query", "/quit", "/search", "/show", "/split", "/topic", "/unban", "/unsplit", "/voice", "/who", "/whois", "/window",
 }
 
 func (m *Model) handleKey(key tea.KeyPressMsg) tea.Cmd {
@@ -61,17 +59,17 @@ func (m *Model) handleWindowKey(key tea.KeyPressMsg) tea.Cmd {
 	}
 	switch name {
 	case "ctrl+n", "alt+right":
-		m.selectWindow((m.active + 1) % len(m.windows))
+		m.cycleWindow(1)
 		return m.syncWindows()
 	case "ctrl+p", "alt+left":
-		m.selectWindow((m.active + len(m.windows) - 1) % len(m.windows))
+		m.cycleWindow(-1)
 		return m.syncWindows()
 	case "ctrl+l":
 		m.refreshViewport()
 		return tea.ClearScreen
 	}
-	if index, ok := numberedWindowKey(name); ok {
-		m.selectWindow(index)
+	if number, ok := numberedWindowKey(name); ok {
+		m.selectWindow(m.numberIndex(number))
 		return m.syncWindows()
 	}
 	var cmd tea.Cmd
@@ -126,14 +124,19 @@ func (m *Model) submit() tea.Cmd {
 		return nil
 	}
 	m.recordInput(input)
-	verb, args, _ := strings.Cut(strings.TrimSpace(input), " ")
-	verb, args = strings.ToLower(verb), strings.TrimSpace(args)
+	verb, args := splitChatWord(strings.TrimSpace(input))
+	verb = strings.ToLower(verb)
 	if verb == "/quit" || verb == "/exit" {
 		return tea.Quit
 	}
 	if cmd, local := m.localCommand(verb, args); local {
 		m.finishLocalInput(origin, input)
 		return cmd
+	}
+	if origin.target.feed != "" && (!strings.HasPrefix(input, "/") || strings.HasPrefix(input, "//") || verb == "/me") {
+		m.appendLocal(origin, "This is a read-only view. Select a conversation to send your draft.")
+		m.refreshViewport()
+		return nil
 	}
 	if !m.initialized {
 		m.appendLocal(m.currentWindow(), "Waiting for the server's chat identity. Your draft has been kept.")
@@ -163,6 +166,8 @@ func (m *Model) localCommand(verb, args string) (tea.Cmd, bool) {
 		m.clearCurrent()
 	case "/query":
 		return m.queryWindow(args), true
+	case "/hide", "/show", "/activity", "/mentions":
+		return m.windowCommand(verb[1:] + " " + args), true
 	case "/window", "/win":
 		return m.windowCommand(args), true
 	case "/close":
@@ -202,6 +207,10 @@ func (m *Model) clearCurrent() {
 	}
 	w.follow = true
 	w.scroll = 0
+	if w.target.local() {
+		m.appendLocal(w, "Local scrollback cleared.")
+		return
+	}
 	// Retain the confirmed cursor; polling must not refill cleared lines.
 	m.appendLocal(w, "Local scrollback cleared. Server history is unchanged; /history loads earlier messages.")
 	w.oldest = w.cursor + 1
@@ -225,7 +234,7 @@ func (m *Model) queryWindow(name string) tea.Cmd {
 func (m *Model) historyCommand() tea.Cmd {
 	w := m.currentWindow()
 	switch {
-	case w.target.key() == "status":
+	case w.target.local():
 		m.appendLocal(w, "Select a channel or private window first.")
 	case w.loading:
 		m.appendLocal(w, "History is already loading.")
@@ -236,72 +245,6 @@ func (m *Model) historyCommand() tea.Cmd {
 		return m.olderHistory()
 	}
 	return nil
-}
-
-func (m *Model) closeCurrent() {
-	w := m.currentWindow()
-	if w.target.key() == "status" {
-		m.appendLocal(w, "The status window cannot be closed.")
-		return
-	}
-	if w.target.ChannelID != "" {
-		m.appendLocal(w, "Use /part to leave this channel. Membership persists when you /quit.")
-		return
-	}
-	m.closedDMs[w.target.key()] = true
-	m.closeWindow(w.target.key())
-}
-
-func (m *Model) windowCommand(args string) tea.Cmd {
-	switch strings.ToLower(args) {
-	case "", "list":
-		m.listWindows()
-	case "next":
-		m.selectWindow((m.active + 1) % len(m.windows))
-	case "prev", "previous":
-		m.selectWindow((m.active + len(m.windows) - 1) % len(m.windows))
-	case "close":
-		m.closeCurrent()
-	case "nextpane":
-		return m.focusPane(1)
-	case "prevpane":
-		return m.focusPane(-1)
-	default:
-		m.selectNamedWindow(args)
-	}
-	return m.syncWindows()
-}
-
-func (m *Model) listWindows() {
-	for i, w := range m.windows {
-		label := w.target.Name
-		if label == "" {
-			label = "status"
-		}
-		marker := " "
-		if i == m.active {
-			marker = "*"
-		}
-		m.appendLocal(m.currentWindow(), fmt.Sprintf("%s %d  %-20s  unread %d", marker, i, label, w.unread))
-	}
-}
-
-func (m *Model) selectNamedWindow(args string) {
-	if index, err := strconv.Atoi(args); err == nil {
-		if index < 0 || index >= len(m.windows) {
-			m.appendLocal(m.currentWindow(), "No such window.")
-		} else {
-			m.selectWindow(index)
-		}
-		return
-	}
-	for i, w := range m.windows {
-		if w.target.Name == args || (args == "status" && w.target.key() == "status") {
-			m.selectWindow(i)
-			return
-		}
-	}
-	m.appendLocal(m.currentWindow(), "No such window. Use /window to list windows.")
 }
 
 func (m *Model) inputRecall(delta int) {
@@ -364,6 +307,9 @@ func (m *Model) startCompletion() {
 
 func (m *Model) completionCandidates(fragment string, firstWord bool) []string {
 	candidates := []string{}
+	if choices := m.windowCompletions(fragment); choices != nil {
+		return choices
+	}
 	if firstWord && strings.HasPrefix(fragment, "/") {
 		for _, name := range commandNames {
 			if strings.HasPrefix(name, strings.ToLower(fragment)) {
@@ -423,10 +369,21 @@ func (m *Model) showHelp(filter string) {
 		"/mode [#channel] +/-ipmt        invite-only/private/moderated/topic-lock",
 		"/mode +l number | -l            change/reset member limit",
 		"/mode +/-o nick | +/-v nick | +/-b nick | +q nick",
-		"/window [list|next|prev|n|name]  list or switch windows; /close closes a DM",
+		"/window [list|next|prev|n|name]  list or select a window by number or name",
+		"/window number n               renumber this window, exchanging occupied numbers",
+		"/window hide [window]           hide without leaving, also /hide or /close on a channel",
+		"/window show [window]           restore in a split, also /show",
+		"/close                         hide a channel or close a private query or local feed",
 		"/split [n|#channel|operator]    stack another window; Alt+Up/Down focuses panes",
 		"/unsplit                        keep the focused pane; other windows remain open",
 		"/window nextpane|prevpane       focus the next/previous split pane",
+		"/window grow|shrink [rows]      adjust focused pane by 1 or more rows",
+		"/window size rows               set transcript height (minimum 3), /window balance resets",
+		"/window move up|down|offset     move focused pane by a signed offset",
+		"/window swap [window]           exchange with next pane or a specific window",
+		"/activity | /mentions           incoming messages or mentions and DMs, also /split mentions",
+		"/window level [levels]          copy incoming output here, e.g. mentions,msgs or +notices",
+		"/window route levels window     public,msgs,mentions,notices,actions,events or all|none",
 		"/history                        load older history (also PgUp at top)",
 		"/lastlog text                   search stored history in the current window",
 		"/search text                    search stored history in the current window",

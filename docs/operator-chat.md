@@ -88,9 +88,11 @@ chat does not execute local console commands or shell commands.
 | `/op`, `/deop`, `/voice`, `/devoice`, `/owner` followed by `operator [#channel]` | Change roles or transfer ownership |
 | `/away [message]` | Set away text; no message clears it |
 | `/list`, `/names [#channel]`, `/who`, `/whois operator` | Discover channels, membership, and presence |
-| `/window [list\|next\|prev\|close\|number\|name]`, `/close` | Manage local conversation windows |
-| `/split [number\|#channel\|operator]`, `/unsplit` | Stack conversation panes, or return to the focused pane alone |
-| `/window nextpane`, `/window prevpane` | Move input focus between split panes |
+| `/window`, `/window next`, `/window prev`, `/window 2`, `/window #operations` | List windows or switch by order, number or name |
+| `/hide [window]`, `/show [window]`, `/close` | Hide or restore a window. Closing hides channels and closes queries or feeds |
+| `/split [window]`, `/unsplit` | Stack panes or keep only the focused pane on screen |
+| `/activity`, `/mentions` | Read incoming messages or just mentions and direct messages across conversations |
+| `/help window` | Show pane sizing, movement, numbering and routing commands |
 | `/history`, `/clear` | Load earlier history or clear local scrollback |
 | `/lastlog [text]`, `/search [filters] [text]`, `/search --more` | Search persisted messages and retrieve earlier matches |
 | `/help`, `/quit`, `/exit` | Help and return to the console |
@@ -110,11 +112,69 @@ a bounded in-memory transcript and retrieves earlier pages on demand. Incoming
 events are reconciled with database history so missed or reordered notifications
 do not advance the history cursor past unread messages.
 
-Split panes retain the full-width BitchX transcript and blue status line for each
-conversation, with one shared input line. Drafts and scroll positions belong to
-their conversation. `/split` without arguments selects the next hidden window;
-`/split #operations` requires an already joined channel. Small terminals show
-only the focused pane and restore the configured splits when space permits.
+### Windows and panes
+
+Each window owns its transcript, scroll position and draft. A pane displays one
+window with its own blue status line. In a split, `[*2:7]` means pane 2 has
+input focus and displays window 7. The panes share one input line. Use
+`/window` (or `/win`) to see numbers, pane positions, heights, hidden windows,
+unread counts and output levels. Tab completes window commands and names.
+
+| Command | Effect |
+| --- | --- |
+| `/window number 7` or `/window renumber 7` | Assign 7 to the focused window. If occupied, exchange the two numbers. Status keeps 0 |
+| `/window hide [window]` or `/hide [window]` | Remove the named or focused window from the layout and skip it while cycling |
+| `/window show [window]` or `/show [window]` | Add a pane or focus the existing one. With no argument, restore the lowest numbered hidden window |
+| `/split` or `/split #operations` | Stack the next background window or a specific window. Channels must already be joined |
+| `/window nextpane`, `/window prevpane` | Focus the next or previous pane, like Alt+Down or Alt+Up |
+| `/window grow [rows]`, `/window shrink [rows]` | Resize the focused transcript by the given number of rows, defaulting to one |
+| `/window size 8`, `/window balance` | Set the focused transcript to eight rows or restore equal heights |
+| `/window move -1`, `/window move down` | Move the focused pane with its height. Negative offsets move up, positive offsets move down, wrapping at either end |
+| `/window swap [window]` | Exchange the focused pane's contents with another pane or replace them with an off-screen window. Defaults to the next pane |
+
+For example, run `/split mentions`, `/window size 5`, then `/window move up`
+to place a five-row mentions pane above the conversation. Alt+Down returns
+input focus to the conversation. Each pane needs at least three transcript
+rows. Resizing the terminal scales the available space between panes. If they
+no longer fit, only the focused pane appears until the terminal grows again.
+
+Use `/close` in a channel to hide it and stay joined. Messages still arrive
+and appear in the activity bar. Use `/window #operations` or its numbered
+shortcut to reveal it in place, or `/show #operations` to restore it alongside
+the current pane. Only `/part` asks to leave. Closing a query or feed discards
+its local window. Other numbers stay fixed and new windows take the lowest
+unused number. Cycling follows numeric order. Layouts, numbers, visibility
+and output settings last for the current chat session.
+
+### Output routing
+
+`/activity` combines incoming messages across joined channels and queries.
+`/mentions` shows messages mentioning you and all incoming private messages.
+Both are read-only windows seeded from loaded scrollback. Open them directly,
+in a split or by window number. Each line identifies its source. Reading a
+copy leaves the source unread count and read position alone. Select the source
+window to reply. Use `/query mentions` to reach a person named `mentions`.
+
+Use `/window level` to inspect the focused window's subscriptions. Set a
+comma-separated list to copy future output into that window or use
+`/window route levels window` to set a different destination. Levels include
+`public` (channel messages), `msgs` (direct messages), `mentions`, `notices`,
+`actions` and `events` (channel changes). Matching multiple levels produces
+one copy. Use `all` or `none` to enable or disable all levels.
+
+```text
+/window route mentions,msgs 0
+/window route +notices 0
+/window route -msgs 0
+/window route none 0
+```
+
+These commands copy mentions and DMs to status, add notices, remove the DM
+subscription and finally stop routing to status. Copies stay local. They
+never forward messages to another conversation. Leaving a channel or losing
+access removes its routed messages from every window.
+
+### Mentions, unread messages and search
 
 Type `@` followed by an operator-name prefix to see suggestions in the activity
 line. Tab and Shift+Tab cycle candidates, with channel members first. Completion
