@@ -30,10 +30,13 @@ const (
 )
 
 type line struct {
-	event           *clientpb.ChatEvent
-	text            string
-	at              time.Time
-	searchChannelID string
+	event            *clientpb.ChatEvent
+	text             string
+	at               time.Time
+	searchChannelID  string
+	searchBodyOffset int
+	searchActorName  string
+	searchTargetName string
 }
 
 type window struct {
@@ -404,7 +407,7 @@ func (m *Model) resize() {
 
 func (m *Model) refreshViewport() {
 	w := m.currentWindow()
-	m.viewport.SetContent(renderTranscript(w, max(1, m.width)))
+	m.viewport.SetContent(m.renderTranscript(w, max(1, m.width)))
 	if w.follow {
 		m.viewport.GotoBottom()
 	} else {
@@ -489,7 +492,7 @@ func (m *Model) markUnread(w *window, event *clientpb.ChatEvent) {
 		return
 	}
 	w.unread++
-	if event.ChannelID == "" || mentions(event.Body, m.self) {
+	if event.ChannelID == "" || m.mentions(w, event.Body) {
 		w.highlighted = true
 	}
 }
@@ -541,10 +544,20 @@ func restoreAnchor(w *window, anchor transcriptAnchor, width int) {
 }
 
 func mentions(text, name string) bool {
+	return mentionsWithPalette(text, mentionPalette{self: name, names: map[string]bool{name: mentionName(name)}})
+}
+
+func (m *Model) mentions(w *window, text string) bool {
+	return mentionsWithPalette(text, m.mentionPalette(w))
+}
+
+func mentionsWithPalette(text string, palette mentionPalette) bool {
+	name := palette.self
 	if name == "" {
 		return false
 	}
-	if explicitMention(text, name) {
+	text = safeText(text, true)
+	if explicitMentionWithPalette(text, palette) {
 		return true
 	}
 	text = withoutMentionTokens(text)

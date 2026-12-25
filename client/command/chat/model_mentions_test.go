@@ -144,6 +144,8 @@ func TestChatExplicitMentionMatchesOnlyTheCompleteCanonicalIdentity(t *testing.T
 		{`hello \@bob`, "bob", false},
 		{"@@bob", "bob", false},
 		{"https://host/@bob", "bob", false},
+		{"@bob/endpoint", "bob", false},
+		{`@bob\path`, "bob", false},
 		{"bob", "bob", false},
 		{"@", "", false},
 	} {
@@ -152,5 +154,33 @@ func TestChatExplicitMentionMatchesOnlyTheCompleteCanonicalIdentity(t *testing.T
 				t.Fatalf("explicitMention(%q,%q)=%v, want %v", test.text, test.name, got, test.want)
 			}
 		})
+	}
+}
+
+func TestChatMentionActivityMatchesDisplayedText(t *testing.T) {
+	for _, body := range []string{"@al\u200bice", "\x1b[31m@alice\x1b[0m", "\u202E@alice"} {
+		if !mentions(body, "alice") {
+			t.Fatalf("displayed @alice did not highlight activity: %q", body)
+		}
+	}
+	for _, body := range []string{"\\@al\u200bice", "email@al\u200bice", "@al\u200bice/endpoint"} {
+		if mentions(body, "alice") {
+			t.Fatalf("displayed non-mention highlighted activity: %q", body)
+		}
+	}
+}
+
+func TestChatMentionActivityResolvesExactIdentitiesBeforePunctuation(t *testing.T) {
+	m, w := modelFixture()
+	m.operators = []*clientpb.Operator{{Name: "alice."}}
+	if m.mentions(w, "@alice.") {
+		t.Fatal("another operator's exact name triggered self activity")
+	}
+	if !m.mentions(w, "@alice!") {
+		t.Fatal("exact self mention did not trigger activity")
+	}
+	m.operators = nil
+	if !m.mentions(w, "@alice.") {
+		t.Fatal("sentence punctuation suppressed the self mention")
 	}
 }

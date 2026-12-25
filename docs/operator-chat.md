@@ -121,7 +121,10 @@ line. Tab and Shift+Tab cycle candidates, with channel members first. Completion
 inserts the exact certificate-backed name; matching the prefix is case
 insensitive. Complete `@name` mentions highlight activity, as do traditional IRC
 bare-nick highlights. Emails, escaped `\@name` text, and longer names that merely
-share a prefix do not create mention highlights. Mentions remain ordinary text.
+share a prefix do not create mention highlights. Known `@name` tokens have a blue
+background in messages, notices, actions, and search results; mentions of your
+own name have a yellow background. Mentions remain ordinary text in storage and
+when copied, and do not change transcript wrapping or the BitchX layout.
 
 Unread counts and read positions persist in the server database per operator and
 conversation. They count incoming messages, including notices/actions, and sync

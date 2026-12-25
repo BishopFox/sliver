@@ -70,7 +70,7 @@ func (m *Model) trackUnread(w *window, event *clientpb.ChatEvent) {
 	if event.ID > w.readWatermark {
 		w.unreadLive[event.ID] = struct{}{}
 	}
-	if mentions(event.Body, m.self) {
+	if m.mentions(w, event.Body) {
 		w.lastHighlightID = max(w.lastHighlightID, event.ID)
 	}
 	m.recountUnread(w)

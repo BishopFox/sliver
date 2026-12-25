@@ -17,14 +17,16 @@ import (
 // Keep the classic sixteen-color IRC palette: a black transcript, bright
 // nicknames, colored *** server notices, and solid blue status lines.
 var (
-	ircBase   = lipgloss.NewStyle().Foreground(lipgloss.Color("7")).Background(lipgloss.Color("0"))
-	ircTime   = lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
-	ircNick   = lipgloss.NewStyle().Foreground(lipgloss.Color("15")).Bold(true)
-	ircSystem = lipgloss.NewStyle().Foreground(lipgloss.Color("14"))
-	ircAction = lipgloss.NewStyle().Foreground(lipgloss.Color("13"))
-	ircNotice = lipgloss.NewStyle().Foreground(lipgloss.Color("11"))
-	ircBar    = lipgloss.NewStyle().Foreground(lipgloss.Color("15")).Background(lipgloss.Color("4")).Bold(true)
-	ircPrompt = lipgloss.NewStyle().Foreground(lipgloss.Color("14")).Bold(true)
+	ircBase        = lipgloss.NewStyle().Foreground(lipgloss.Color("7")).Background(lipgloss.Color("0"))
+	ircTime        = lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
+	ircNick        = lipgloss.NewStyle().Foreground(lipgloss.Color("15")).Bold(true)
+	ircSystem      = lipgloss.NewStyle().Foreground(lipgloss.Color("14"))
+	ircAction      = lipgloss.NewStyle().Foreground(lipgloss.Color("13"))
+	ircNotice      = lipgloss.NewStyle().Foreground(lipgloss.Color("11"))
+	ircBar         = lipgloss.NewStyle().Foreground(lipgloss.Color("15")).Background(lipgloss.Color("4")).Bold(true)
+	ircPrompt      = lipgloss.NewStyle().Foreground(lipgloss.Color("14")).Bold(true)
+	ircMention     = lipgloss.NewStyle().Foreground(lipgloss.Color("15")).Background(lipgloss.Color("4")).Bold(true)
+	ircMentionSelf = lipgloss.NewStyle().Foreground(lipgloss.Color("0")).Background(lipgloss.Color("11")).Bold(true)
 )
 
 // safeText is the single display boundary for remote text. Terminal escape
@@ -193,7 +195,7 @@ func (m *Model) paneTranscript(w *window, width, height int) []string {
 	if w != m.currentWindow() {
 		// Passive views must not change scroll, drafts, focus, or read cursors.
 		passive := viewport.New(viewport.WithWidth(width), viewport.WithHeight(height))
-		passive.SetContent(renderTranscript(w, width))
+		passive.SetContent(m.renderTranscript(w, width))
 		if w != nil && w.follow {
 			passive.GotoBottom()
 		} else if w != nil {
@@ -299,6 +301,14 @@ func (m *Model) windowActivityLine() string {
 }
 
 func renderTranscript(w *window, width int) string {
+	return renderTranscriptWithMentions(w, width, mentionPalette{})
+}
+
+func (m *Model) renderTranscript(w *window, width int) string {
+	return renderTranscriptWithMentions(w, width, m.mentionPalette(w))
+}
+
+func renderTranscriptWithMentions(w *window, width int, palette mentionPalette) string {
 	if w == nil {
 		return ""
 	}
@@ -320,9 +330,13 @@ func renderTranscript(w *window, width int) string {
 		prefix := ircTime.Render("[" + timeLabel + "] ")
 		body := ""
 		if entry.event == nil {
-			body = ircSystem.Render("*** ") + safeText(entry.text, true)
+			text := safeText(entry.text, true)
+			if offset := entry.searchBodyOffset; offset > 0 && offset <= len(entry.text) {
+				text = safeText(entry.text[:offset], true) + renderMentionBody(entry.text[offset:], palette)
+			}
+			body = ircSystem.Render("*** ") + text
 		} else {
-			body = renderEvent(entry.event)
+			body = renderEventWithMentions(entry.event, palette)
 		}
 		rows = append(rows, ansi.Wrap(prefix+body, max(1, width), ""))
 	}
@@ -330,11 +344,15 @@ func renderTranscript(w *window, width int) string {
 }
 
 func renderEvent(event *clientpb.ChatEvent) string {
+	return renderEventWithMentions(event, mentionPalette{})
+}
+
+func renderEventWithMentions(event *clientpb.ChatEvent, palette mentionPalette) string {
 	nick := safeText(event.ActorName, false)
 	target := safeText(event.TargetName, false)
 	body := safeText(event.Body, true)
 	if event.Type == clientpb.ChatEventType_CHAT_EVENT_TYPE_MESSAGE {
-		return renderMessage(event, nick, body)
+		return renderMessage(event, nick, renderMentionBody(event.Body, palette))
 	}
 	note := ""
 	switch event.Type {

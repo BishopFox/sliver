@@ -118,7 +118,25 @@ func explicitMention(text, name string) bool {
 	if !mentionName(name) {
 		return false
 	}
+	return explicitMentionWithPalette(text, mentionPalette{self: name, names: map[string]bool{name: true}})
+}
+
+func explicitMentionWithPalette(text string, palette mentionPalette) bool {
 	runes := []rune(text)
+	for _, span := range mentionSpans(runes) {
+		candidate := string(runes[span.start+1 : span.end])
+		if name := palette.resolve(candidate); name != "" && name == palette.self {
+			return true
+		}
+	}
+	return false
+}
+
+type mentionSpan struct{ start, end int }
+
+// Use the same token boundaries for inline styling and activity highlights.
+func mentionSpans(runes []rune) []mentionSpan {
+	var spans []mentionSpan
 	for i, r := range runes {
 		if r != '@' || !mentionStart(runes, i) {
 			continue
@@ -127,16 +145,15 @@ func explicitMention(text, name string) bool {
 		for end < len(runes) && mentionNameRune(runes[end]) {
 			end++
 		}
-		candidate := string(runes[i+1 : end])
-		if mentionEnd(runes, end) && (candidate == name || strings.TrimRight(candidate, ".") == name) {
-			return true
+		if end > i+1 && mentionEnd(runes, end) {
+			spans = append(spans, mentionSpan{start: i, end: end})
 		}
 	}
-	return false
+	return spans
 }
 
 func mentionEnd(text []rune, index int) bool {
-	return index == len(text) || text[index] != '@'
+	return index == len(text) || !strings.ContainsRune("@/\\", text[index])
 }
 
 func mentionStart(text []rune, index int) bool {

@@ -378,7 +378,7 @@ func (m *Model) mergeLiveEvent(w *window, event *clientpb.ChatEvent) {
 			m.trackUnread(w, event)
 		} else if !w.tailSeen[event.ID] && event.Type == clientpb.ChatEventType_CHAT_EVENT_TYPE_MESSAGE && event.ActorName != m.self {
 			w.unread++
-			if event.ChannelID == "" || mentions(event.Body, m.self) {
+			if event.ChannelID == "" || m.mentions(w, event.Body) {
 				w.highlighted = true
 			}
 		}

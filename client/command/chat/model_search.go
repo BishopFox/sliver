@@ -53,7 +53,11 @@ func (m *Model) applySearchResult(w *window, result *searchResult, version uint6
 	m.appendLocal(w, fmt.Sprintf("Lastlog: %d matches in %s", len(result.Page.Events), result.Label))
 	for _, event := range result.Page.Events {
 		m.appendLocal(w, m.searchLine(event))
-		w.lines[len(w.lines)-1].searchChannelID = event.ChannelID
+		entry := &w.lines[len(w.lines)-1]
+		entry.searchChannelID = event.ChannelID
+		entry.searchBodyOffset = len(entry.text) - len(event.Body)
+		entry.searchActorName = event.ActorName
+		entry.searchTargetName = event.TargetName
 	}
 	if result.Page.HasMore {
 		m.appendLocal(w, "End of lastlog. /search --more retrieves earlier matches; Ctrl+End returns to live chat.")
