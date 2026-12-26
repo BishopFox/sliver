@@ -2,7 +2,6 @@
 set -e
 
 SLIVER_MINISIGN_PUB_KEY="RWTZPg959v3b7tLG7VzKHRB1/QT+d3c71Uzetfa44qAoX5rH7mGoQTTR"
-SLIVER_PLATFORM="linux"
 
 if [[ "$EUID" -ne 0 ]];then
     echo "Please run as root"
@@ -169,9 +168,6 @@ WantedBy=multi-user.target
 EOF
 chown root:root /etc/systemd/system/sliver.service
 chmod 600 /etc/systemd/system/sliver.service
-
-# Generate local configs
-echo "Generating local configs ..."
 
 # Generate local configs
 echo "Generating operator configs ..."

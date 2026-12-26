@@ -590,7 +590,6 @@ func readMultipleFiles(path string, filter string, recurse bool) *sliverpb.Downl
 	return downloadResponse
 }
 
-// func prepareDownload(path string, filter string, recurse bool, maxBytes int64, maxLines int64) ([]byte, bool, int, int, error) {
 func prepareDownload(path string, filter string, recurse bool, restrictedToFiles bool, maxBytes int64, maxLines int64) *sliverpb.Download {
 	var err error
 	// Default response
@@ -826,18 +825,10 @@ func searchPathForPattern(searchPath string, filter string, searchPattern *regex
 	}
 
 	for _, file := range fileList {
-		fi, err := os.Stat(file)
+		_, err := os.Stat(file)
 		if err != nil {
 			// Cannot get info on the file, so skip it
 			continue
-		}
-
-		// If the file is a symlink replace fileInfo and path with the symlink destination.
-		if fi.Mode()&os.ModeSymlink == os.ModeSymlink {
-			file, err = filepath.EvalSymlinks(file)
-			if err != nil {
-				continue
-			}
 		}
 
 		// Do the grep
@@ -872,10 +863,8 @@ func performGrep(searchPath string, searchPattern *regexp.Regexp, recursive bool
 		results[target] = &sliverpb.GrepResultsForFile{FileResults: result, IsBinary: binaryFile}
 		return results, nil
 	} else if err == nil && fileInfo.IsDir() {
-		if fileInfo.IsDir() {
-			// Even if the implant is running on Windows, Go can deal with "/" as a path separator
-			target += "/"
-		}
+		// Even if the implant is running on Windows, Go can deal with "/" as a path separator
+		target += "/"
 	}
 	/*
 		The search path might not exist or be accessible,
@@ -947,9 +936,6 @@ func extractFiles(data []byte, path string, overwrite bool) (int, int, error) {
 		case err != nil:
 			// We should return the up to the caller
 			return filesWritten, filesSkipped, err
-		case header == nil:
-			// Just in case the error is nil, skip it
-			continue
 		}
 		// Validate file path
 		fileName := filepath.Join(path, header.Name)
@@ -987,7 +973,6 @@ func extractFiles(data []byte, path string, overwrite bool) (int, int, error) {
 			}
 			file, err := os.OpenFile(fileName, os.O_CREATE|os.O_RDWR|os.O_TRUNC, os.FileMode(header.Mode))
 			if err != nil {
-				file.Close()
 				return filesWritten, filesSkipped, err
 			}
 
@@ -1103,8 +1088,6 @@ func uploadHandler(data []byte, resp RPCResponse) {
 				upload.Response = &commonpb.Response{
 					Err: fmt.Sprintf("%d file%s written, %d file%s skipped: %v", filesWritten, writtenQualifer, filesSkipped, skippedQualifier, err),
 				}
-				upload.WrittenFiles = int32(filesWritten)
-				upload.UnwriteableFiles = int32(filesSkipped)
 			}
 			upload.WrittenFiles = int32(filesWritten)
 			upload.UnwriteableFiles = int32(filesSkipped)
@@ -1378,7 +1361,6 @@ func gzipWrite(w io.Writer, data []byte) error {
 }
 
 func gzipRead(data []byte) ([]byte, error) {
-	//bytes.NewReader(data)
 	reader, err := gzip.NewReader(bytes.NewReader(data))
 	if err != nil {
 		return nil, err
@@ -1536,21 +1518,6 @@ func compressDir(path string, filter string, recurse bool, buf io.Writer) (int, 
 		}
 
 		fileName := standarizeArchiveFileName(file)
-
-		// If the file is a SymLink replace fileInfo and path with the symlink destination.
-		if fi.Mode()&os.ModeSymlink == os.ModeSymlink {
-			file, err = filepath.EvalSymlinks(file)
-			if err != nil {
-				unreadableFiles += 1
-				continue
-			}
-
-			fi, err = os.Lstat(file)
-			if err != nil {
-				unreadableFiles += 1
-				continue
-			}
-		}
 
 		header, err := tar.FileInfoHeader(fi, file)
 		if err != nil {

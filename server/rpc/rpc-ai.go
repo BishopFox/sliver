@@ -190,11 +190,7 @@ func (rpc *Server) runAIConversationCompletion(conversationID string, operatorNa
 			conversation = updatedConversation
 		}
 	}
-	turnID, err := newAITurnID()
-	if err != nil {
-		rpcLog.Warnf("Failed to create AI turn id for %q: %s", conversationID, err)
-		return
-	}
+	turnID := uuid.NewV4().String()
 	sink := newAIConversationEventSink(conversationID, operatorName, runtime, turnID)
 	if err := sink.TurnStarted(); err != nil {
 		rpcLog.Warnf("Failed to mark AI turn %q as started for %q: %s", turnID, conversationID, err)
@@ -354,10 +350,6 @@ func persistAIConversationFailure(sink *aiConversationEventSink, failure error) 
 	if err := sink.SaveFailureMessage(content, errText); err != nil {
 		rpcLog.Warnf("Failed to save AI failure message for %q: %s", sink.conversationID, err)
 	}
-}
-
-func newAITurnID() (string, error) {
-	return uuid.NewV4().String(), nil
 }
 
 func fallbackAIString(value string, fallback string) string {

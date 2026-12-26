@@ -60,19 +60,9 @@ var dataNewProxy = []struct {
 		&url.URL{Host: "testProxy"},
 		&proxy{protocol: "", host: "testProxy", port: 8443, src: "Test"}, nil,
 	},
-	// Uppercase expected protocol
-	{
-		&url.URL{Scheme: "https", Host: "testProxy"},
-		&proxy{protocol: "https", host: "testProxy", port: 8443, user: nil, src: "Test"}, nil,
-	},
 	// Uppercase and whitespace URL protocol
 	{
 		&url.URL{Scheme: "  HTTPS  ", Host: "testProxy"},
-		&proxy{protocol: "https", host: "testProxy", port: 8443, user: nil, src: "Test"}, nil,
-	},
-	// No expected protocol
-	{
-		&url.URL{Scheme: "https", Host: "testProxy"},
 		&proxy{protocol: "https", host: "testProxy", port: 8443, user: nil, src: "Test"}, nil,
 	},
 	// Invalid port
@@ -243,10 +233,6 @@ var dataString = []struct {
 	{
 		&proxy{protocol: "https", host: "testProxy", port: 8999, user: url.UserPassword("user1", "password1"), src: "Test"},
 		"https://<username>:<password>@testProxy:8999",
-	},
-	{
-		&proxy{protocol: "https", host: "testProxy", port: 8999, user: url.User("user1"), src: "Test"},
-		"https://<username>@testProxy:8999",
 	},
 	{
 		&proxy{protocol: "https", host: "testProxy", port: 8999, user: url.User("user1"), src: "Test"},

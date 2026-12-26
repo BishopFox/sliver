@@ -17,7 +17,6 @@ Defines the Cobra root command and CLI initialization for the Sliver client bina
 
 - `armory.go`
 - `connect_spinner.go`
-- `connection_lost.go`
 - `mcp.go`
 - `rc.go`
 - `transport_mode.go`

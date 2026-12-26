@@ -124,10 +124,9 @@ func ResolveRuntimeConfig(cfg *configs.ServerConfig, conversation *clientpb.AICo
 		return runtime, errors.New(missingProviderConfigError(runtime.Provider))
 	case runtime.Model == "":
 		return runtime, fmt.Errorf("server AI provider %q is missing a model; update `ai.%s.models` or choose a provider default", runtime.Provider, providerConfigKey(runtime.Provider))
-	case !completionDriverAvailable(runtime):
-		return runtime, missingDriverError(runtime)
 	default:
-		return runtime, nil
+		_, err := selectCompletionDriver(runtime)
+		return runtime, err
 	}
 }
 
@@ -251,22 +250,6 @@ func selectedAIConfig(cfg *configs.ServerConfig) *configs.AIConfig {
 		return nil
 	}
 	return cfg.AI
-}
-
-func completionDriverAvailable(runtime *RuntimeConfig) bool {
-	_, err := selectCompletionDriver(runtime)
-	return err == nil
-}
-
-func missingDriverError(runtime *RuntimeConfig) error {
-	if runtime == nil {
-		return fmt.Errorf("AI runtime config is required")
-	}
-	_, err := selectCompletionDriver(runtime)
-	if err != nil {
-		return err
-	}
-	return nil
 }
 
 func NormalizeThinkingLevelValue(value string) string {

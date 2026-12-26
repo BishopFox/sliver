@@ -323,7 +323,7 @@ func (m *editorModel) handleNormalRune(r rune) bool {
 	case 'i':
 		m.mode = modeInsert
 	case 'a':
-		m.moveRightNoWrap()
+		m.moveRight()
 		m.mode = modeInsert
 	case 'A':
 		m.moveLineEnd()
@@ -571,13 +571,6 @@ func (m *editorModel) moveLeft() {
 }
 
 func (m *editorModel) moveRight() {
-	lineLen := len(m.lines[m.row])
-	if m.col < lineLen {
-		m.col++
-	}
-}
-
-func (m *editorModel) moveRightNoWrap() {
 	lineLen := len(m.lines[m.row])
 	if m.col < lineLen {
 		m.col++
@@ -1035,9 +1028,6 @@ func (m *editorModel) findBackward(pattern []rune) (int, int, bool) {
 
 func splitLines(content string) [][]rune {
 	parts := strings.Split(content, "\n")
-	if len(parts) == 0 {
-		return [][]rune{{}}
-	}
 	lines := make([][]rune, len(parts))
 	for i, line := range parts {
 		lines[i] = []rune(line)

@@ -40,7 +40,6 @@ type mcpManager struct {
 	running   bool
 	startedAt time.Time
 	lastErr   string
-	server    *SliverMCPServer
 	transport serverTransport
 	done      chan struct{}
 	logger    *log.Logger
@@ -144,7 +143,6 @@ func (m *mcpManager) start(cfg Config, rpc rpcpb.SliverRPCClient) error {
 	m.running = true
 	m.startedAt = time.Now()
 	m.lastErr = ""
-	m.server = mcpServer
 	m.transport = transport
 	m.done = make(chan struct{})
 	m.logger = logger
@@ -172,7 +170,6 @@ func (m *mcpManager) run(addr string, transport serverTransport, done chan struc
 	m.mu.Lock()
 	m.running = false
 	m.transport = nil
-	m.server = nil
 	m.authInfo = AuthInfo{}
 	logFile := m.logFile
 	m.logFile = nil

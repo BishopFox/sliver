@@ -225,9 +225,6 @@ func memfilesListHandler(_ []byte, resp RPCResponse) {
 	}
 
 	for _, dirEntry := range files {
-		//log.Printf("File: %s\n", dirEntry.Name())
-		dirEntry.Name()
-
 		fileInfo, err := dirEntry.Info()
 		sliverFileInfo := &sliverpb.FileInfo{}
 		if err == nil {

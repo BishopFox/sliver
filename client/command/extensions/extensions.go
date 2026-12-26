@@ -67,9 +67,7 @@ func PrintExtensions(con *console.SliverClient) {
 
 	installedManifests := getInstalledManifests()
 	for _, extension := range loadedExtensions {
-		//for _, extension := range extensionm.ExtCommand {
 		installed := ""
-		//if _, ok := installedManifests[extension.Manifest.Name]; ok {
 		for _, installedManifest := range installedManifests {
 			if extension.Manifest.RootPath == installedManifest.RootPath {
 				installed = "✅"
@@ -86,7 +84,6 @@ func PrintExtensions(con *console.SliverClient) {
 			extension.Manifest.OriginalAuthor,
 			extension.Manifest.RepoURL,
 		})
-		//}
 	}
 	con.Println(tw.Render())
 }
@@ -162,7 +159,6 @@ func GetAllExtensionManifests() []string {
 // ExtensionsCommandNameCompleter - Completer for installed extensions command names.
 func ExtensionsCommandNameCompleter(con *console.SliverClient) carapace.Action {
 	return carapace.ActionCallback(func(c carapace.Context) carapace.Action {
-		//installedManifests := getInstalledManifests()
 		results := []string{}
 		for _, manifest := range loadedExtensions {
 			results = append(results, manifest.CommandName)

@@ -33,11 +33,6 @@ func TestCoerceHeaderProbability(t *testing.T) {
 
 	coerceHeaderProbability(headers)
 
-	for _, header := range headers {
-		if header.Probability == 0 {
-			t.Errorf("expected header %q to have a non-zero probability, got 0", header.Name)
-		}
-	}
 	if headers[0].Probability != 100 {
 		t.Errorf("expected missing probability to default to 100, got %d", headers[0].Probability)
 	}

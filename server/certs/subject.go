@@ -448,8 +448,6 @@ func randomOrganization() []string {
 	case 7:
 		noun2, _ := codenames.RandomNoun()
 		orgName = strings.TrimSpace(strings.ToLower(fmt.Sprintf("%s-%s", noun, noun2)))
-	default:
-		orgName = ""
 	}
 
 	return []string{orgName}

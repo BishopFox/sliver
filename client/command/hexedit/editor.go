@@ -49,7 +49,6 @@ type editorModel struct {
 	height        int
 	mode          editorMode
 	command       string
-	commandPrefix rune
 	pending       rune
 	dirty         bool
 	forceQuit     bool
@@ -78,12 +77,11 @@ func modifiedStyle() lipgloss.Style {
 func newEditorModel(data []byte, filename string, offset int) *editorModel {
 	copyData := append([]byte(nil), data...)
 	model := &editorModel{
-		data:          copyData,
-		original:      append([]byte(nil), data...),
-		modified:      make([]bool, len(copyData)),
-		mode:          modeNormal,
-		filename:      filename,
-		commandPrefix: ':',
+		data:     copyData,
+		original: append([]byte(nil), data...),
+		modified: make([]bool, len(copyData)),
+		mode:     modeNormal,
+		filename: filename,
 	}
 	if offset > 0 && offset < len(copyData) {
 		model.cursor = offset
@@ -203,12 +201,10 @@ func (m *editorModel) handleCommand(key tea.Key) (tea.Model, tea.Cmd) {
 	case tea.KeyEsc:
 		m.mode = modeNormal
 		m.command = ""
-		m.commandPrefix = ':'
 	case tea.KeyEnter:
 		m.executeCommand(strings.TrimSpace(m.command))
 		m.command = ""
 		m.mode = modeNormal
-		m.commandPrefix = ':'
 		if m.action != actionNone {
 			return m, tea.Quit
 		}
@@ -359,7 +355,6 @@ func (m *editorModel) handleNormalRune(r rune) bool {
 	case ':':
 		m.mode = modeCommand
 		m.command = ""
-		m.commandPrefix = ':'
 	}
 
 	return false
@@ -396,9 +391,6 @@ func (m *editorModel) executeCommand(cmd string) {
 
 func (m *editorModel) renderLine(lineIndex int) string {
 	totalWidth := m.textWidth()
-	if totalWidth <= 0 {
-		return ""
-	}
 
 	if lineIndex >= m.totalLines() {
 		return lineStyle.Width(totalWidth).Render("~")
@@ -603,10 +595,6 @@ func (m *editorModel) moveLineEnd() {
 }
 
 func (m *editorModel) gotoTop() {
-	if len(m.data) == 0 {
-		m.cursor = 0
-		return
-	}
 	m.cursor = 0
 }
 

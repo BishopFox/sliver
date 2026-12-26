@@ -7,10 +7,6 @@ import (
 	"charm.land/huh/v2"
 )
 
-func newConsoleForm(groups ...*huh.Group) *huh.Form {
-	return huh.NewForm(groups...)
-}
-
 func runConsoleForm(form *huh.Form) error {
 	if form == nil {
 		return errors.New("form is required")

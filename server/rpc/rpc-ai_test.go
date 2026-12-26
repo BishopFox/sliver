@@ -981,47 +981,6 @@ func waitForAIConversationEvent(t *testing.T, eventStream rpcpb.SliverRPC_Events
 	}
 }
 
-func waitForAIConversationRole(t *testing.T, client rpcpb.SliverRPCClient, eventStream rpcpb.SliverRPC_EventsClient, conversationID string, role string, minEvents int) *clientpb.AIConversation {
-	t.Helper()
-
-	eventCount := 0
-	for {
-		event, err := eventStream.Recv()
-		if err != nil {
-			t.Fatalf("receive ai conversation event: %v", err)
-		}
-		if event.GetEventType() != consts.AIConversationEvent {
-			continue
-		}
-
-		conversationEvent := &clientpb.AIConversationEvent{}
-		if len(event.GetData()) > 0 {
-			if err := proto.Unmarshal(event.GetData(), conversationEvent); err != nil {
-				t.Fatalf("unmarshal ai conversation event: %v", err)
-			}
-		}
-		if conversationEvent.GetConversationID() != conversationID {
-			continue
-		}
-
-		eventCount++
-		current, err := client.GetAIConversation(context.Background(), &clientpb.AIConversationReq{
-			ID:              conversationID,
-			IncludeMessages: true,
-		})
-		if err != nil {
-			t.Fatalf("refresh ai conversation: %v", err)
-		}
-		messages := current.GetMessages()
-		if len(messages) == 0 {
-			continue
-		}
-		if aiConversationHasRole(current, role) && eventCount >= minEvents {
-			return current
-		}
-	}
-}
-
 type aiConversationEventExpectation struct {
 	eventType        clientpb.AIConversationEventType
 	role             string
@@ -1229,54 +1188,6 @@ func jsonStringSet(raw any) map[string]bool {
 func anyStringValue(raw any) string {
 	value, _ := raw.(string)
 	return value
-}
-
-func aiConversationHasRole(conversation *clientpb.AIConversation, role string) bool {
-	if conversation == nil {
-		return false
-	}
-
-	role = strings.TrimSpace(strings.ToLower(role))
-	messages := conversation.GetMessages()
-	for i := len(messages) - 1; i >= 0; i-- {
-		message := messages[i]
-		if message == nil || strings.TrimSpace(strings.ToLower(message.GetRole())) != role {
-			continue
-		}
-		if role == "assistant" {
-			return message.GetKind() == clientpb.AIConversationMessageKind_AI_MESSAGE_KIND_CHAT &&
-				message.GetVisibility() == clientpb.AIConversationMessageVisibility_AI_MESSAGE_VISIBILITY_CONTEXT
-		}
-		return true
-	}
-	return false
-}
-
-func waitForAIConversationTurnEvent(t *testing.T, eventStream rpcpb.SliverRPC_EventsClient, conversationID string, wantType clientpb.AIConversationEventType) {
-	t.Helper()
-
-	for {
-		event, err := eventStream.Recv()
-		if err != nil {
-			t.Fatalf("receive ai conversation event: %v", err)
-		}
-		if event.GetEventType() != consts.AIConversationEvent {
-			continue
-		}
-
-		conversationEvent := &clientpb.AIConversationEvent{}
-		if len(event.GetData()) > 0 {
-			if err := proto.Unmarshal(event.GetData(), conversationEvent); err != nil {
-				t.Fatalf("unmarshal ai conversation event: %v", err)
-			}
-		}
-		if conversationEvent.GetConversationID() != conversationID {
-			continue
-		}
-		if conversationEvent.GetEventType() == wantType {
-			return
-		}
-	}
 }
 
 type roundTripFunc func(*http.Request) (*http.Response, error)

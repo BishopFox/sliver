@@ -20,11 +20,9 @@ package handlers
 
 import (
 	"errors"
+	"log"
 	"time"
 
-	// {{if .Config.Debug}}
-	"log"
-	// {{end}}
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
 	"github.com/bishopfox/sliver/server/core"
 	"github.com/bishopfox/sliver/server/core/rtunnels"
@@ -57,9 +55,7 @@ func (tw tunnelWriter) Write(data []byte) (int, error) {
 		if err != nil {
 			return err
 		}
-		// {{if .Config.Debug}}
 		log.Printf("[tunnelWriter] Write %d bytes (write seq: %d) ack: %d", n, sequence, tw.tun.ReadSequence())
-		// {{end}}
 		return queueTunnelEnvelope(tw.conn, tw.tun, &sliverpb.Envelope{
 			Type: sliverpb.MsgTunnelData,
 			Data: marshaled,

@@ -209,22 +209,7 @@ func ListenerJobFromProtobuf(pbListenerJob *clientpb.ListenerJob) *ListenerJob {
 	}
 
 	switch pbListenerJob.Type {
-	case constants.HttpStr:
-		cfg.HttpListener = HTTPListener{
-			Domain:          pbListenerJob.HTTPConf.Domain,
-			Host:            pbListenerJob.HTTPConf.Host,
-			Port:            pbListenerJob.HTTPConf.Port,
-			Secure:          pbListenerJob.HTTPConf.Secure,
-			Website:         pbListenerJob.HTTPConf.Website,
-			Cert:            pbListenerJob.HTTPConf.Cert,
-			Key:             pbListenerJob.HTTPConf.Key,
-			Acme:            pbListenerJob.HTTPConf.ACME,
-			EnforceOtp:      pbListenerJob.HTTPConf.EnforceOTP,
-			LongPollTimeout: pbListenerJob.HTTPConf.LongPollTimeout,
-			LongPollJitter:  pbListenerJob.HTTPConf.LongPollJitter,
-			RandomizeJarm:   pbListenerJob.HTTPConf.RandomizeJARM,
-		}
-	case constants.HttpsStr:
+	case constants.HttpStr, constants.HttpsStr:
 		cfg.HttpListener = HTTPListener{
 			Domain:          pbListenerJob.HTTPConf.Domain,
 			Host:            pbListenerJob.HTTPConf.Host,

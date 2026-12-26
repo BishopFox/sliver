@@ -35,7 +35,6 @@ import (
 	"syscall"
 
 	"golang.org/x/sys/windows"
-	"golang.org/x/sys/windows/registry"
 
 	"github.com/bishopfox/sliver/implant/sliver/ps"
 	"github.com/bishopfox/sliver/implant/sliver/syscalls"
@@ -281,24 +280,6 @@ func MakeToken(domain string, username string, password string, logonType uint32
 	return err
 }
 
-func createRegistryKey(keyPath string) error {
-	_, _, err := registry.CreateKey(registry.CURRENT_USER, keyPath, registry.SET_VALUE|registry.QUERY_VALUE)
-	if err != nil {
-		return err
-	}
-
-	return nil
-}
-
-func deleteRegistryKey(keyPath, keyName string) (err error) {
-	key, err := registry.OpenKey(registry.CURRENT_USER, keyPath, registry.QUERY_VALUE|registry.SET_VALUE)
-	if err != nil {
-		return
-	}
-	err = registry.DeleteKey(key, keyName)
-	return
-}
-
 func RunAs(username string, domain string, password string, program string, args string, show int, netonly bool) (err error) {
 	// call CreateProcessWithLogonW to create a new process with the specified credentials
 	// https://docs.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithlogonw
@@ -342,14 +323,6 @@ func RunAs(username string, domain string, password string, program string, args
 		}
 	}
 	var e *uint16
-	// env := os.Environ()
-	// e, err = windows.UTF16PtrFromString(strings.Join(env, "\x00"))
-	// if err != nil {
-	// 	// {{if .Config.Debug}}
-	// 	log.Printf("Invalid env\n")
-	// 	// {{end}}
-	// 	return
-	// }
 	var di *uint16
 
 	// create a new startup info struct
@@ -494,11 +467,8 @@ func getProcessIntegrityLevel(processToken windows.Token) (string, error) {
 		return "Low", nil
 	} else if privilegeLevel >= SECURITY_MANDATORY_MEDIUM_RID && privilegeLevel < SECURITY_MANDATORY_HIGH_RID {
 		return "Medium", nil
-	} else if privilegeLevel >= SECURITY_MANDATORY_HIGH_RID {
-		return "High", nil
 	}
-
-	return "Unknown", nil
+	return "High", nil
 }
 
 func lookupPrivilegeNameByLUID(luid uint64) (string, string, error) {

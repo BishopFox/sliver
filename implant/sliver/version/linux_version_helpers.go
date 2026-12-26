@@ -98,7 +98,7 @@ func buildLinuxOSRelease(values map[string]string) string {
 	return name
 }
 
-func normalizeLinuxArch(arch string) string {
+func normalizeArch(arch string) string {
 	arch = strings.TrimSpace(arch)
 	if arch == "" {
 		return ""
@@ -132,7 +132,7 @@ func formatLinuxDetailedVersion(osRelease string, versionInfo linuxVersionInfo) 
 		parts = append(parts, fmt.Sprintf("kernel %s", strings.Join(kernelParts, " ")))
 	}
 
-	if arch := normalizeLinuxArch(versionInfo.Machine); arch != "" {
+	if arch := normalizeArch(versionInfo.Machine); arch != "" {
 		parts = append(parts, arch)
 	}
 	return strings.Join(parts, " ")

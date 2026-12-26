@@ -483,50 +483,6 @@ func getOrdinal(index uint32, rawData []byte, fpe *pe.File, funcArrayFoa uint32)
 	return funcOffset
 }
 
-// func getExportOffsetFromFile(filepath string, exportName string) (funcOffset uint32, err error) {
-// 	rawData, err := os.ReadFile(filepath)
-// 	if err != nil {
-// 		return 0, err
-// 	}
-// 	handle, err := os.Open(filepath)
-// 	if err != nil {
-// 		return 0, err
-// 	}
-// 	defer handle.Close()
-// 	fpe, _ := pe.NewFile(handle)
-// 	var exportDirectoryRVA uint32
-// 	switch (fpe.OptionalHeader).(type) {
-// 	case *pe.OptionalHeader32:
-// 		exportDirectoryRVA = fpe.OptionalHeader.(*pe.OptionalHeader32).DataDirectory[pe.IMAGE_DIRECTORY_ENTRY_EXPORT].VirtualAddress
-// 	case *pe.OptionalHeader64:
-// 		exportDirectoryRVA = fpe.OptionalHeader.(*pe.OptionalHeader64).DataDirectory[pe.IMAGE_DIRECTORY_ENTRY_EXPORT].VirtualAddress
-// 	}
-// 	var offset = rvaToFoa(exportDirectoryRVA, fpe)
-// 	exportDir := ExportDirectory{}
-// 	buff := &bytes.Buffer{}
-// 	buff.Write(rawData[offset:])
-// 	err = binary.Read(buff, binary.LittleEndian, &exportDir)
-// 	if err != nil {
-// 		return 0, err
-// 	}
-// 	current := exportDir.AddressOfNames
-// 	nameArrayFOA := rvaToFoa(exportDir.AddressOfNames, fpe)
-// 	ordinalArrayFOA := rvaToFoa(exportDir.AddressOfNameOrdinals, fpe)
-// 	funcArrayFoa := rvaToFoa(exportDir.AddressOfFunctions, fpe)
-
-// 	for i := uint32(0); i < exportDir.NumberOfNames; i++ {
-// 		index := nameArrayFOA + i*8
-// 		name := getFuncName(index, rawData, fpe)
-// 		if strings.Contains(name, exportName) {
-// 			ordIndex := ordinalArrayFOA + i*2
-// 			funcOffset = getOrdinal(ordIndex, rawData, fpe, funcArrayFoa)
-// 		}
-// 		current += uint32(binary.Size(i))
-// 	}
-
-// 	return
-// }
-
 func getExportOffsetFromMemory(rawData []byte, exportName string) (funcOffset uint32, err error) {
 	peReader := bytes.NewReader(rawData)
 	fpe, err := pe.NewFile(peReader)
@@ -549,7 +505,6 @@ func getExportOffsetFromMemory(rawData []byte, exportName string) (funcOffset ui
 	if err != nil {
 		return 0, err
 	}
-	current := exportDir.AddressOfNames
 	nameArrayFOA := rvaToFoa(exportDir.AddressOfNames, fpe)
 	ordinalArrayFOA := rvaToFoa(exportDir.AddressOfNameOrdinals, fpe)
 	funcArrayFoa := rvaToFoa(exportDir.AddressOfFunctions, fpe)
@@ -561,7 +516,6 @@ func getExportOffsetFromMemory(rawData []byte, exportName string) (funcOffset ui
 			ordIndex := ordinalArrayFOA + i*2
 			funcOffset = getOrdinal(ordIndex, rawData, fpe, funcArrayFoa)
 		}
-		current += uint32(binary.Size(i))
 	}
 
 	return

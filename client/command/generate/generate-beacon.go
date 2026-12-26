@@ -21,7 +21,7 @@ var (
 
 // GenerateBeaconCmd - The main command used to generate implant binaries
 func GenerateBeaconCmd(cmd *cobra.Command, con *console.SliverClient, args []string) {
-	if shouldRunGenerateBeaconForm(cmd, con, args) {
+	if shouldRunGenerateForm(cmd, con, args) {
 		compiler, _ := compilerTargets(con)
 		result, err := forms.GenerateBeaconForm(compiler)
 		if err != nil {
@@ -91,16 +91,6 @@ func parseBeaconFlags(cmd *cobra.Command, config *clientpb.ImplantConfig) error 
 	config.BeaconInterval = int64(interval)
 	config.BeaconJitter = int64(time.Duration(beaconJitter) * time.Second)
 	return nil
-}
-
-func shouldRunGenerateBeaconForm(cmd *cobra.Command, con *console.SliverClient, args []string) bool {
-	if con == nil || con.IsCLI {
-		return false
-	}
-	if len(args) != 0 {
-		return false
-	}
-	return cmd.Flags().NFlag() == 0
 }
 
 func applyGenerateBeaconForm(cmd *cobra.Command, result *forms.GenerateBeaconFormResult) error {

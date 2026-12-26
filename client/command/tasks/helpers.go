@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"strings"
 	"text/tabwriter"
-	"time"
 
 	"github.com/bishopfox/sliver/client/console"
 	"github.com/bishopfox/sliver/client/forms"
@@ -63,32 +62,16 @@ func BeaconTaskIDCompleter(con *console.SliverClient) carapace.Action {
 		canceled := make([]string, 0)
 
 		for _, task := range beaconTasks.Tasks {
-			var desc string
-
 			switch task.State {
 			case "pending":
 				pending = append(pending, task.ID)
 				pending = append(pending, task.Description)
 
 			case "completed":
-				completedAt := time.Unix(task.CompletedAt, 0).Format(time.RFC1123)
-				if time.Unix(task.CompletedAt, 0).IsZero() {
-					completedAt = ""
-				}
-				desc += fmt.Sprintf("(completed: %s)", completedAt)
-				desc += task.Description
-
 				completed = append(completed, task.ID)
 				completed = append(completed, task.Description)
 
 			case "sent":
-				sentAt := time.Unix(task.SentAt, 0).Format(time.RFC1123)
-				if time.Unix(task.SentAt, 0).IsZero() {
-					sentAt = ""
-				}
-				desc += fmt.Sprintf("(sent: %s)", sentAt)
-				desc += task.Description
-
 				sent = append(sent, task.ID)
 				sent = append(sent, task.Description)
 

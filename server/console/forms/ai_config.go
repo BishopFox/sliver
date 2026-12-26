@@ -54,7 +54,7 @@ func SelectAIProvider(result *AIConfigFormResult) error {
 		huh.NewOption("OpenRouter", ai.ProviderOpenRouter),
 	}
 
-	providerForm := newConsoleForm(
+	providerForm := huh.NewForm(
 		huh.NewGroup(
 			huh.NewSelect[string]().
 				Title("AI provider").
@@ -95,7 +95,7 @@ func EditAIConfig(result *AIConfigFormResult) error {
 	}
 	modelsValue := formatAIModelList(result.Models)
 
-	detailsForm := newConsoleForm(
+	detailsForm := huh.NewForm(
 		huh.NewGroup(
 			huh.NewNote().
 				Title("Server AI configuration").
@@ -175,7 +175,7 @@ func providerSpecificAIConfig(result *AIConfigFormResult) error {
 }
 
 func openAIAIConfig(result *AIConfigFormResult) error {
-	form := newConsoleForm(
+	form := huh.NewForm(
 		huh.NewGroup(
 			huh.NewInput().
 				Title("Organization").
@@ -197,7 +197,7 @@ func openAIAIConfig(result *AIConfigFormResult) error {
 }
 
 func anthropicAIConfig(result *AIConfigFormResult) error {
-	form := newConsoleForm(
+	form := huh.NewForm(
 		huh.NewGroup(
 			huh.NewInput().
 				Title("Vertex project").
@@ -223,7 +223,7 @@ func anthropicAIConfig(result *AIConfigFormResult) error {
 }
 
 func googleAIConfig(result *AIConfigFormResult) error {
-	form := newConsoleForm(
+	form := huh.NewForm(
 		huh.NewGroup(
 			huh.NewInput().
 				Title("Vertex project").

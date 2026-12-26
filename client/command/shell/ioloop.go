@@ -1,7 +1,6 @@
 package shell
 
 import (
-	"bufio"
 	"bytes"
 	"io"
 	"log"
@@ -93,7 +92,6 @@ func runAttachedIO(tunnel *core.TunnelIO, con *console.SliverClient, remoteOS st
 	}
 
 	log.Printf("Exit interactive")
-	bufio.NewWriter(os.Stdout).Flush()
 	return detached, closeRequested
 }
 

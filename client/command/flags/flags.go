@@ -39,12 +39,6 @@ func RestrictTargets(filters ...string) map[string]string {
 		return nil
 	}
 
-	if len(filters) == 1 {
-		return map[string]string{
-			console.CommandFilterKey: filters[0],
-		}
-	}
-
 	filts := strings.Join(filters, ",")
 
 	return map[string]string{

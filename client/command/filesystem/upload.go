@@ -207,21 +207,6 @@ func tarDirectory(sourcePath string, pathAsSpecified string, sourceFilter string
 			fileName = fi.Name()
 		}
 
-		// If the file is a SymLink replace fileInfo and path with the symlink destination.
-		if fi.Mode()&os.ModeSymlink == os.ModeSymlink {
-			file, err = filepath.EvalSymlinks(file)
-			if err != nil {
-				unreadableFiles += 1
-				continue
-			}
-
-			fi, err = os.Lstat(file)
-			if err != nil {
-				unreadableFiles += 1
-				continue
-			}
-		}
-
 		header, err := tar.FileInfoHeader(fi, file)
 		if err != nil {
 			unreadableFiles += 1
@@ -295,10 +280,6 @@ func UploadCmd(cmd *cobra.Command, con *console.SliverClient, args []string) {
 	}
 
 	src, _ := filepath.Abs(localPath)
-
-	if remotePath == "" {
-		remotePath = fileName
-	}
 
 	dst := remotePath
 
