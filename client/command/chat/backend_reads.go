@@ -10,7 +10,7 @@ import (
 )
 
 func readStateMatches(t target, state *clientpb.ChatReadState) bool {
-	if state == nil || t.key() == "status" || state.LastReadID > state.LastEventID || state.LastEventID > math.MaxInt64 {
+	if state == nil || t.local() || state.LastReadID > state.LastEventID || state.LastEventID > math.MaxInt64 {
 		return false
 	}
 	if t.ChannelID != "" {
@@ -23,7 +23,7 @@ func (b *backend) MarkRead(ctx context.Context, t target, through uint64) (*clie
 	if err := b.available(); err != nil {
 		return nil, err
 	}
-	if t.key() == "status" || through > math.MaxInt64 {
+	if t.local() || through > math.MaxInt64 {
 		return nil, errors.New("invalid chat read position")
 	}
 	req := &clientpb.ChatMarkReadReq{ChannelID: t.ChannelID, ThroughID: through}

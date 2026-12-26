@@ -117,10 +117,7 @@ func inputStyles() textinput.Styles {
 }
 
 func inputPrompt(m *Model) string {
-	name := "status"
-	if w := m.currentWindow(); w != nil && w.target.Name != "" {
-		name = w.target.Name
-	}
+	name := m.currentWindow().target.label()
 	nick := m.self
 	if nick == "" {
 		nick = "connecting"
@@ -172,10 +169,11 @@ func (m *Model) View() tea.View {
 
 func (m *Model) paneRows(width int) []string {
 	panes := m.visiblePanes()
+	heights := m.paneHeights(len(panes))
 	rows := make([]string, 0, max(1, m.height-2))
 	for i, key := range panes {
 		w := m.findWindow(key)
-		height := m.paneTranscriptHeight(i, len(panes))
+		height := heights[i]
 		rows = append(rows, m.paneTranscript(w, width, height)...)
 		status := m.statusLineFor(w)
 		if len(panes) > 1 {
@@ -183,7 +181,7 @@ func (m *Model) paneRows(width int) []string {
 			if key == m.currentWindow().target.key() {
 				marker = "*"
 			}
-			status = fmt.Sprintf(" [%s%d:%d]", marker, i+1, m.windowIndex(key)) + status
+			status = fmt.Sprintf(" [%s%d:%d]", marker, i+1, w.number) + status
 		}
 		rows = append(rows, ircBar.Render(fitLine(status, width)))
 	}
@@ -222,9 +220,7 @@ func (m *Model) statusLineFor(w *window) string {
 	name, modes, prefix := "status", "", ""
 	var members int
 	if w != nil {
-		if w.target.Name != "" {
-			name = w.target.Name
-		}
+		name = w.target.label()
 		modes = statusChannelModes(w.channel)
 		if w.channel != nil {
 			members = len(w.channel.Members)
@@ -245,6 +241,9 @@ func (m *Model) statusLineFor(w *window) string {
 		modeLabel = "(" + modes + ")"
 	}
 	status := fmt.Sprintf(" [%s] [%s%s] [%s%s]", now.Format("15:04"), prefix, shortText(nick, 18), shortText(name, 24), modeLabel)
+	if w != nil && w.target.feed != "" {
+		status += " [read-only]"
+	}
 	if members != 0 {
 		status += fmt.Sprintf(" [%d users]", members)
 	}
@@ -256,7 +255,7 @@ func (m *Model) statusLineFor(w *window) string {
 
 func (m *Model) activityLine() string {
 	if hint := m.mentionHint(); hint != "" {
-		return fmt.Sprintf(" [Win:%d] %s", m.active, hint)
+		return fmt.Sprintf(" [Win:%d] %s", m.currentWindow().number, hint)
 	}
 	return m.windowActivityLine()
 }
@@ -273,13 +272,13 @@ func (m *Model) windowActivityLine() string {
 		if i == m.active || w.unread == 0 {
 			continue
 		}
-		entry := fmt.Sprintf("%d", i)
+		entry := fmt.Sprintf("%d", w.number)
 		if w.highlighted {
 			entry += "!"
 		}
 		activity = append(activity, entry)
 	}
-	line := fmt.Sprintf(" [sliver] [Win:%d] [%s]", m.active, state)
+	line := fmt.Sprintf(" [sliver] [Win:%d] [%s]", m.currentWindow().number, state)
 	if len(activity) != 0 {
 		line += " [Act:" + strings.Join(activity, ",") + "]"
 	}
@@ -337,6 +336,9 @@ func renderTranscriptWithMentions(w *window, width int, palette mentionPalette) 
 			body = ircSystem.Render("*** ") + text
 		} else {
 			body = renderEventWithMentions(entry.event, palette)
+			if entry.source != "" {
+				body = ircSystem.Render("["+safeText(entry.source, false)+"] ") + body
+			}
 		}
 		rows = append(rows, ansi.Wrap(prefix+body, max(1, width), ""))
 	}

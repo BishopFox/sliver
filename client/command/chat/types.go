@@ -3,11 +3,24 @@ package chat
 
 import "github.com/bishopfox/sliver/protobuf/clientpb"
 
-// A target always names a conversation on the current authenticated server.
-// An empty target identifies the local status window, never an implant.
+// Local views have no server destination. Keep their names out of Name so
+// even an operator called "activity" has an independent private conversation.
 type target struct {
 	ChannelID string
 	Name      string
+	feed      string
+}
+
+func (t target) local() bool { return t.ChannelID == "" && t.Name == "" }
+
+func (t target) label() string {
+	if t.local() {
+		return t.key()
+	}
+	if t.Name == "" {
+		return t.ChannelID
+	}
+	return t.Name
 }
 
 func (t target) key() string {
@@ -16,6 +29,9 @@ func (t target) key() string {
 	}
 	if t.Name != "" {
 		return "d:" + t.Name
+	}
+	if t.feed != "" {
+		return t.feed
 	}
 	return "status"
 }

@@ -159,7 +159,7 @@ func (m *Model) syncWindows() tea.Cmd {
 		if m.inflightHistory >= maxHistoryRequests {
 			break
 		}
-		if w.target.key() == "status" || w.loading || (!w.needsSync && !w.reloadLatest) || (w.tailMissing && !w.reloadLatest) {
+		if w.target.local() || w.loading || (!w.needsSync && !w.reloadLatest) || (w.tailMissing && !w.reloadLatest) {
 			continue
 		}
 		after := w.cursor
@@ -172,7 +172,7 @@ func (m *Model) syncWindows() tea.Cmd {
 }
 
 func (m *Model) loadHistory(w *window, after, before uint64) tea.Cmd {
-	if w.loading || w.target.key() == "status" {
+	if w.loading || w.target.local() {
 		return nil
 	}
 	w.loading = true
@@ -374,6 +374,9 @@ func (m *Model) mergeLiveEvent(w *window, event *clientpb.ChatEvent) {
 	// A late live event already covered by a confirmed page must not reappear
 	// after /clear or after the bounded local buffer evicted it.
 	if w.tailMissing && event.ID > w.cursor {
+		if !w.tailSeen[event.ID] {
+			m.routeEvents(w, []*clientpb.ChatEvent{event}, false)
+		}
 		if w.readKnown {
 			m.trackUnread(w, event)
 		} else if !w.tailSeen[event.ID] && event.Type == clientpb.ChatEventType_CHAT_EVENT_TYPE_MESSAGE && event.ActorName != m.self {

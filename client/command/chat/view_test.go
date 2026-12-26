@@ -18,13 +18,15 @@ func classicViewModel() *Model {
 	channel := &clientpb.ChatChannel{ID: "channel", Name: "#operations", Moderated: true, TopicRestricted: true, Members: []*clientpb.ChatMember{
 		{OperatorName: "alice", Role: clientpb.ChatRole_CHAT_ROLE_OWNER}, {OperatorName: "bob", Role: clientpb.ChatRole_CHAT_ROLE_VOICE},
 	}}
-	w := &window{id: 2, target: target{ChannelID: channel.ID, Name: channel.Name}, channel: channel, initialized: true, follow: true}
+	w := m.openWindow(target{ChannelID: channel.ID, Name: channel.Name}, channel)
+	w.initialized = true
 	w.lines = []line{
 		{event: &clientpb.ChatEvent{ID: 1, CreatedAt: m.now.UnixMilli(), ActorName: "bob", ChannelID: channel.ID, Body: "Ready when you are."}},
 		{event: &clientpb.ChatEvent{ID: 2, CreatedAt: m.now.UnixMilli(), ActorName: "alice", ChannelID: channel.ID, Body: "Deployment complete", MessageKind: clientpb.ChatMessageKind_CHAT_MESSAGE_KIND_ACTION}},
 		{text: "Topic: operator coordination", at: m.now},
 	}
-	m.windows = append(m.windows, w, &window{id: 3, target: target{Name: "charlie"}, unread: 2, highlighted: true})
+	dm := m.openWindow(target{Name: "charlie"}, nil)
+	dm.unread, dm.highlighted = 2, true
 	m.active = 1
 	return m
 }
