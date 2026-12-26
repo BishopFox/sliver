@@ -17,7 +17,7 @@ import (
 	"time"
 	uuid "uuid"
 
-	implantMTLS "github.com/bishopfox/sliver/implant/sliver/transports/mtls"
+	implantMTLS "github.com/bishopfox/sliver/implant/sliver/source/transports/mtls"
 	"github.com/bishopfox/sliver/protobuf/commonpb"
 	"github.com/bishopfox/sliver/protobuf/rpcpb"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"

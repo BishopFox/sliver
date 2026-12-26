@@ -31,9 +31,10 @@ import (
 
 	clientAssets "github.com/bishopfox/sliver/client/assets"
 	"github.com/bishopfox/sliver/client/transport"
+	clientVersion "github.com/bishopfox/sliver/client/version"
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/server/assets"
-	"github.com/bishopfox/sliver/server/builder"
+	"github.com/bishopfox/sliver/server/build/builder"
 	"github.com/bishopfox/sliver/server/c2"
 	"github.com/bishopfox/sliver/server/generate"
 	"github.com/bishopfox/sliver/server/log"
@@ -78,7 +79,7 @@ var builders []*builder.Builder
 
 var builderCmd = &cobra.Command{
 	Use:   "builder",
-	Short: "Start the process as an external builder",
+	Short: "Start the process as an assigned-step builder",
 	Long:  ``,
 	Run: func(cmd *cobra.Command, args []string) {
 		configPath, err := cmd.Flags().GetString(operatorConfigFlagStr)
@@ -104,7 +105,7 @@ var builderCmd = &cobra.Command{
 		if !quiet {
 			log.RootLogger.AddHook(log.NewStdoutHook(log.RootLoggerName))
 		}
-		builderLog.Infof("Initializing Sliver external builder - %s", version.FullVersion())
+		builderLog.Infof("Initializing Sliver assigned-step builder - %s", version.FullVersion())
 
 		level, err := cmd.Flags().GetInt(logLevelFlagStr)
 		if err != nil {
@@ -242,7 +243,6 @@ func createBuilder(cmd *cobra.Command, configPath string, mutex *sync.Mutex) (*b
 		return nil, err
 	}
 	externalBuilder := parseBuilderConfigFlags(cmd)
-	externalBuilder.Templates = []string{"sliver"}
 
 	// load the client configuration from the filesystem
 	config, err := clientAssets.ReadConfig(configPath)
@@ -259,6 +259,9 @@ func createBuilder(cmd *cobra.Command, configPath string, mutex *sync.Mutex) (*b
 		}
 	}
 	builderLog.Infof("Hello my name is: %s", externalBuilder.Name)
+	if err := builder.ConfigureInstalledCapabilities(externalBuilder); err != nil {
+		return nil, fmt.Errorf("prepare builder capabilities: %w", err)
+	}
 
 	// connect to the server
 	builderLog.Infof("Connecting to %s@%s:%d ...", config.Operator, config.LHost, config.LPort)
@@ -268,6 +271,9 @@ func createBuilder(cmd *cobra.Command, configPath string, mutex *sync.Mutex) (*b
 		return nil, err
 	}
 
+	if warning := clientVersion.CheckServerCompatibility(cmd.Context(), rpc); warning != "" {
+		builderLog.Warnf("%s:%d: %s", config.LHost, config.LPort, warning)
+	}
 	instance := builder.NewBuilder(externalBuilder, mutex, rpc, ln)
 	instance.DisableHostMetrics = disableMetrics
 	return instance, nil

@@ -1,47 +1,43 @@
-**⚠️ NOTE:** This document does not apply when mTLS or WireGuard are used.
+# Transport Encryption
 
-# Sliver v1.6.x
+HTTP, DNS, and origin-to-server pivot sessions establish an application traffic key with a static hybrid ML-KEM-768/X25519 HPKE recipient on the server. Direct mTLS and WireGuard connections use their own transport handshakes and envelope signatures. The hybrid application exchange does not change those transport handshakes.
 
-The following keys are embedded in each implant at compile time; the server also stores these values in its database, along with the SHA2-256 hash of the implant's peer public key:
+## Upgrading from an age-based server
 
-1. Age public key of server
-2. Age implant "peer" public key
-3. Age implant "peer" private key
-4. A minisign signature of the implant's age peer public key (signed by server's private key)
-5. The server's minisign public key
+**Existing implant builds are incompatible with the upgraded server.** HTTP, DNS, and pivot builds use a different key exchange. Direct mTLS and WireGuard builds also require a new envelope-signing seed. All transports require fresh builds after the upgrade. The `regenerate` command retrieves the archived binary, so a pre-upgrade build retrieved this way remains incompatible.
 
-### Server to Implant Key Exchange
+## Build Key Material
 
-1. Implant generates random 256-bit symmetric "session key"
-2. Implant generates:
+Each Go implant build has:
 
-- Calculate the HMAC-SHA2-256 of the session key, where the HMAC key is the SHA2-256 hash of the peer private key
-- Uses Age to encrypt the session key and HMAC-SHA256 with the server's public key
+- The server's static hybrid HPKE public key. The server stores the corresponding private key.
+- An implant-specific hybrid public/private key pair for pivot peer encryption. The server signs the public key with Minisign.
+- An independent, random 32-byte `KeyExchangeAuthSecret` shared with the server for the application key exchange. It is not derived from an X25519 private key.
+- An independent, random 32-byte `EnvelopeSigningSeed` for Ed25519 mTLS and WireGuard envelope signatures.
+- The server's Minisign public key for verifying server signatures and signed pivot peer keys.
 
-3. Implant sends `[SHA2-256 Hash of Public Key | Age Ciphertext ]` to server.
-4. Server decrypts message with its private key
-5. Server generates a session ID, encrypts it with the session key using ChaCha20Poly1305, and sends it back
-6. All messages are encrypted with the session key using ChaCha20Poly1305 and associated with the session ID
-7. Each side stores a SHA2-256 hash of each message's ciphertext to detect replayed messages
+The build record stores the peer public-key digest, authentication secret, and other material needed by the server. These secrets are embedded in generated implants; anyone who extracts them from a build can impersonate that build.
 
-### Implant to Implant Key Exchange (Pivots)
+## Implant-to-Server Session Initialization
 
-1. An implant starts a pivot listener (the listener)
-2. Another implant connects to the listener (the initiator)
-3. The initiator sends its Age public key and the minisign signature of its public key
-4. The listener verifies the initiator's public key is signed by the listener's server's minisign public key
-5. The listener generates a random session key and encrypts it with the initiator's verified public key
-6. The listener sends its Age public key, the minisign signature of its public key, and the encrypted session key back to the initiator
-7. The initiator verifies the listener's public key is signed by the initiator's server's minisign public key
-8. The initiator decrypts the session key using Age
-9. All messages are encrypted with the session key using ChaCha20Poly1305
-10. Each side stores a SHA2-256 hash of each message's ciphertext to detect replayed messages
-11. The initiator then performs a key exchange with the server using the server's embedded Age public key and the same pattern described above. This prevents upstream implants (i.e. the listener) from being able to decrypt any traffic sent between the initiator and the server.
+1. The implant generates a fresh random 32-byte seed and seals it to the server's static hybrid public key with HPKE (ML-KEM-768/X25519, HKDF-SHA-256, and ChaCha20-Poly1305).
+2. The initialization message contains `[SHA-256 of peer public key | version byte | HPKE ciphertext | HMAC-SHA-256 tag]`. Version 1 is the hybrid format; the tag authenticates the preceding fields under `KeyExchangeAuthSecret` with a protocol-specific label.
+3. The server uses the digest to find the build, validates the message size and tag, decrypts the seed, and rejects a replay. It records replay state only after authentication.
+4. Both sides derive the 32-byte session key with HKDF-SHA-256 from the seed and `KeyExchangeAuthSecret`, binding it to the hash of the complete initialization message.
+5. The server encrypts the session identifier under that key and returns it to the implant. Successful decryption confirms that both sides derived the same key.
+6. Subsequent application messages use ChaCha20-Poly1305 and per-session replay detection. Server-to-implant encrypted messages also carry a Minisign signature.
 
-### Known Limitations
+HTTP, DNS, and origin-to-server pivots use the same initialization format. The pivot's upstream implant relays the origin's message; it does not receive the origin-to-server session key.
 
-There are some known limitations, if you spot any or have ideas on improvements please file a ticket or contact us.
+## Implant-to-Implant Pivot Exchange
 
-1. Perfect Forward Secrecy: We do get some forward secrecy, since only the public-key-encrypted version of the session key is sent over the wire; therefore, recovery of the hard-coded implant keys from the binary should not result in recovery of the session key. Only when the server's private key is compromised can the session key be recovered, which we currently don't consider to be a problem.
-2. Implants can potentially be tracked via the hash of their public key. However, this value is implant-specific, so in order to track the implant this way you'd have to already have a copy of the specific implant you want to track. At which point more effective tracking mechanisms like YARA rules could be employed.
-3. While messages cannot be replayed, valid messages can potentially be re-ordered.
+1. The initiating implant sends its hybrid pivot public key and its server-issued Minisign signature to the listening implant.
+2. The listener verifies that signature, generates a random peer session key, and seals it to the initiator's hybrid public key with HPKE.
+3. The listener returns the ciphertext, its own signed hybrid public key, and its peer identity. The initiator verifies the signed key and decrypts the peer session key.
+4. Pivot peer traffic uses that key with ChaCha20-Poly1305. The initiator separately performs the implant-to-server initialization above for end-to-end traffic with the server.
+
+## Security Boundaries
+
+The hybrid KEM protects recorded initialization traffic against a future break of X25519 alone, assuming ML-KEM remains secure. This **static recipient does not provide forward secrecy** against later compromise of the server's long-term hybrid private key together with the build's authentication secret: recorded initializations can then reveal past session keys.
+
+The peer-key and server-envelope Minisign signatures remain Ed25519, and direct WireGuard tunnel security remains separate. This exchange does not make every Sliver transport or signature post-quantum. The public-key digest can identify repeated callbacks from one build, and replay detection does not prevent valid encrypted messages from being reordered.

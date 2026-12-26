@@ -70,6 +70,11 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      - name: Prepare Cargo vendor archive
+        run: |
+          cargo --version
+          go run -buildvcs=false -mod=vendor -trimpath ./util/cmd/vendor-archive
+
       - name: Download Sliver build assets
         run: go run -buildvcs=false -mod=vendor -trimpath ./util/cmd/assets
 

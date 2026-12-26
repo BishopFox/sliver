@@ -21,11 +21,8 @@ package c2
 import (
 	"bufio"
 	"bytes"
-	"crypto/ed25519"
-	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
-	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
@@ -36,15 +33,9 @@ import (
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
 	"github.com/bishopfox/sliver/server/certs"
 	"github.com/bishopfox/sliver/server/core"
-	serverCrypto "github.com/bishopfox/sliver/server/cryptography"
-	"github.com/bishopfox/sliver/server/db"
-	"github.com/bishopfox/sliver/server/db/models"
 	serverHandlers "github.com/bishopfox/sliver/server/handlers"
 	"github.com/bishopfox/sliver/server/log"
-	"github.com/bishopfox/sliver/util/minisign"
 	"github.com/hashicorp/yamux"
-	"golang.org/x/crypto/blake2b"
-	"google.golang.org/protobuf/proto"
 )
 
 const (
@@ -64,45 +55,7 @@ var (
 	mtlsLog = log.NamedLogger("c2", consts.MtlsStr)
 
 	mtlsYamuxPrefaceBytes = []byte(mtlsYamuxPreface)
-
-	mtlsImplantSigKeyCache sync.Map // map[uint64]ed25519.PublicKey
 )
-
-const mtlsEnvelopeSigningSeedPrefix = "env-signing-v1:"
-
-func deriveImplantSigningKey(peerPrivateKey string) (uint64, ed25519.PublicKey, error) {
-	if peerPrivateKey == "" {
-		return 0, nil, errors.New("[mtls] missing peer private key")
-	}
-	seed := sha256.Sum256([]byte(mtlsEnvelopeSigningSeedPrefix + peerPrivateKey))
-	priv := ed25519.NewKeyFromSeed(seed[:])
-	pub := priv.Public().(ed25519.PublicKey)
-	digest := blake2b.Sum256(pub)
-	keyID := binary.LittleEndian.Uint64(digest[:8])
-	return keyID, pub, nil
-}
-
-func lookupImplantSigKey(keyID uint64) (ed25519.PublicKey, bool, error) {
-	if cached, ok := mtlsImplantSigKeyCache.Load(keyID); ok {
-		return cached.(ed25519.PublicKey), true, nil
-	}
-
-	builds := []*models.ImplantBuild{}
-	if err := db.Session().Where(&models.ImplantBuild{}).Find(&builds).Error; err != nil {
-		return nil, false, err
-	}
-	for _, build := range builds {
-		buildKeyID, pub, err := deriveImplantSigningKey(build.PeerPrivateKey)
-		if err != nil {
-			continue
-		}
-		if buildKeyID == keyID {
-			mtlsImplantSigKeyCache.Store(keyID, pub)
-			return pub, false, nil
-		}
-	}
-	return nil, false, errors.New("[mtls] unknown implant signature key")
-}
 
 // StartMutualTLSListener - Start a mutual TLS listener
 func StartMutualTLSListener(bindIface string, port uint16) (net.Listener, error) {
@@ -208,6 +161,7 @@ func handleSliverConnectionYamuxWithDispatch(conn net.Conn, implantConn *core.Im
 		}
 	}()
 
+	identity := &envelopeIdentity{}
 	streamSem := make(chan struct{}, mtlsYamuxMaxConcurrentStreams)
 	sendSem := make(chan struct{}, mtlsYamuxMaxConcurrentSends)
 	go func() {
@@ -239,7 +193,7 @@ func handleSliverConnectionYamuxWithDispatch(conn net.Conn, implantConn *core.Im
 				defer recoverAndLogPanic(mtlsLog.Errorf, "mtls yamux stream")
 				defer stream.Close()
 
-				envelope, err := socketReadEnvelope(stream)
+				envelope, err := readSignedEnvelopeForIdentity(stream, identity)
 				if err != nil {
 					mtlsLog.Errorf("Stream read error %v", err)
 					closeDone()
@@ -338,92 +292,13 @@ func handleSliverConnectionYamuxWithDispatch(conn net.Conn, implantConn *core.Im
 	<-done
 }
 
-// socketWriteEnvelope - Writes a message to the TLS socket using length prefix framing
-// which is a fancy way of saying we write the length of the message then the message
-// e.g. [uint32 length|message] so the receiver can delimit messages properly
+// socketWriteEnvelope writes one hybrid-authenticated envelope.
 func socketWriteEnvelope(connection net.Conn, envelope *sliverpb.Envelope) error {
-	data, err := proto.Marshal(envelope)
-	if err != nil {
-		mtlsLog.Errorf("Envelope marshaling error: %v", err)
-		return err
-	}
-
-	// Prepend a fixed-length raw minisign signature (binary) so the implant can
-	// verify messages independent of the mTLS layer.
-	rawSig := minisign.SignRawBuf(*serverCrypto.MinisignServerPrivateKey(), data)
-	if _, err := connection.Write(rawSig[:]); err != nil {
-		return err
-	}
-
-	dataLengthBuf := new(bytes.Buffer)
-	if err := binary.Write(dataLengthBuf, binary.LittleEndian, uint32(len(data))); err != nil {
-		mtlsLog.Errorf("Envelope marshaling error: %v", err)
-		return err
-	}
-	if _, err := connection.Write(dataLengthBuf.Bytes()); err != nil {
-		return err
-	}
-	if _, err := connection.Write(data); err != nil {
-		return err
-	}
-	return nil
+	return writeSignedEnvelope(connection, envelope)
 }
 
-// socketReadEnvelope - Reads a message from the TLS connection using length prefix framing
-// returns messageType, message, and error
 func socketReadEnvelope(connection net.Conn) (*sliverpb.Envelope, error) {
-	rawSigBuf := make([]byte, minisign.RawSigSize)
-	// Read the first four bytes to determine data length
-	dataLengthBuf := make([]byte, 4) // Size of uint32
-	n, err := io.ReadFull(connection, rawSigBuf)
-	if err != nil || n != len(rawSigBuf) {
-		mtlsLog.Errorf("Socket error (read raw signature): %v", err)
-		return nil, err
-	}
-
-	n, err = io.ReadFull(connection, dataLengthBuf)
-	if err != nil || n != 4 {
-		mtlsLog.Errorf("Socket error (read msg-length): %v", err)
-		return nil, err
-	}
-
-	dataLength := int(binary.LittleEndian.Uint32(dataLengthBuf))
-	if dataLength <= 0 || ServerMaxMessageSize < dataLength {
-		// {{if .Config.Debug}}
-		mtlsLog.Printf("[pivot] read error: %s\n", err)
-		// {{end}}
-		return nil, errors.New("[pivot] invalid data length")
-	}
-
-	dataBuf, err := readSocketEnvelopeData(connection, dataLength, socketEnvelopeDiskSpoolThreshold)
-	if err != nil {
-		mtlsLog.Errorf("Socket error (read data): %v", err)
-		return nil, err
-	}
-
-	algorithm := binary.LittleEndian.Uint16(rawSigBuf[:2])
-	if algorithm != minisign.EdDSA {
-		return nil, errors.New("[mtls] unsupported signature algorithm")
-	}
-	keyID := binary.LittleEndian.Uint64(rawSigBuf[2:10])
-
-	pubKey, _, err := lookupImplantSigKey(keyID)
-	if err != nil {
-		return nil, err
-	}
-	signature := rawSigBuf[10:]
-	if !ed25519.Verify(pubKey, dataBuf, signature) {
-		return nil, errors.New("[mtls] invalid signature")
-	}
-
-	// Unmarshal the protobuf envelope
-	envelope := &sliverpb.Envelope{}
-	err = proto.Unmarshal(dataBuf, envelope)
-	if err != nil {
-		mtlsLog.Errorf("Un-marshaling envelope error: %v", err)
-		return nil, err
-	}
-	return envelope, nil
+	return readSignedEnvelope(connection)
 }
 
 // getServerTLSConfig - Generate the TLS configuration, we do now allow the end user

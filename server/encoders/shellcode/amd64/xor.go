@@ -105,16 +105,17 @@ func buildDecoderStub(blockCount int, key []byte) ([]byte, error) {
 	if err := patchImm32(inst, []byte{0x48, 0x81, 0xE9}, blockValue); err != nil {
 		return nil, err
 	}
+	// Patch instruction immediates before inserting the key. A random key can
+	// contain opcode bytes and would otherwise be mistaken for an instruction.
+	if err := patchImm32(inst, []byte{0x48, 0x2D}, 0xFFFFFFF8); err != nil {
+		return nil, err
+	}
 
 	keyOffset := bytes.Index(inst, []byte{0x48, 0xBB})
 	if keyOffset == -1 || keyOffset+10 > len(inst) {
 		return nil, fmt.Errorf("xor encoder: failed to locate key offset")
 	}
 	copy(inst[keyOffset+2:keyOffset+10], key)
-
-	if err := patchImm32(inst, []byte{0x48, 0x2D}, 0xFFFFFFF8); err != nil {
-		return nil, err
-	}
 
 	return inst, nil
 }

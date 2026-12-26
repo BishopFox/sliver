@@ -60,3 +60,5 @@ dist/
 
 # Asset preparation marker
 .downloaded_assets
+/server/build/core/minimal/vendor.tar.gz
+/server/build/core/minimal/vendor.tar.gz.inputs

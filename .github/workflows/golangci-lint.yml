@@ -15,6 +15,10 @@ on:
       - "go.work"
       - "go.work.sum"
       - "Makefile"
+      - "implant/zerg/source/Cargo.toml"
+      - "implant/zerg/source/Cargo.lock"
+      - "implant/zerg/source/.cargo/config.toml"
+      - "implant/zerg/source/patches/purecrypto-0.10.6-sliver-mtls.patch"
       - "vendor/**"
       - "**/*.go"
 
@@ -47,6 +51,11 @@ jobs:
         uses: actions/setup-go@v7
         with:
           go-version: "1.27.3"
+
+      - name: Prepare Cargo vendor archive
+        run: |
+          cargo --version
+          make vendor-archive
 
       - name: Run golangci-lint
         uses: golangci/golangci-lint-action@v9

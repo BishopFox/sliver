@@ -1,0 +1,22 @@
+name: Embedded Build Profiles
+
+on:
+  pull_request:
+    paths:
+      - "server/build/profile/builtin/**"
+      - ".github/workflows/build-profile-yaml.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  profile-yaml:
+    name: Validate embedded profile YAML
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: ./go-tests.sh --profile-yaml

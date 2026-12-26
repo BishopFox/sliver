@@ -19,12 +19,15 @@ package c2
 */
 
 import (
+	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
+	"github.com/bishopfox/sliver/implant/sliver/source/cryptography/signatures"
 	"os"
 	"testing"
 
-	implantCrypto "github.com/bishopfox/sliver/implant/sliver/cryptography"
+	implantCrypto "github.com/bishopfox/sliver/implant/sliver/source/cryptography"
 	"github.com/bishopfox/sliver/server/certs"
 	"github.com/bishopfox/sliver/server/cryptography"
 	"github.com/bishopfox/sliver/server/db"
@@ -32,7 +35,7 @@ import (
 )
 
 var (
-	serverAgeKeyPair *cryptography.AgeKeyPair
+	serverHybridKeyPair *cryptography.HybridKeyPair
 )
 
 func TestMain(m *testing.M) {
@@ -43,32 +46,53 @@ func TestMain(m *testing.M) {
 }
 
 func setup() *models.ImplantBuild {
-	var err error
 	certs.SetupCAs()
-	serverAgeKeyPair = cryptography.AgeServerKeyPair()
-	peerAgeKeyPair, _ := cryptography.RandomAgeKeyPair()
+	var err error
+	serverHybridKeyPair = cryptography.HybridServerKeyPair()
+	peerHybridKeyPair, err := cryptography.RandomHybridKeyPair()
+	if err != nil {
+		panic(err)
+	}
+	authSecret := make([]byte, 32)
+	if _, err := rand.Read(authSecret); err != nil {
+		panic(err)
+	}
+	signingSeed := make([]byte, 32)
+	if _, err := rand.Read(signingSeed); err != nil {
+		panic(err)
+	}
+	authSecretString := base64.RawStdEncoding.EncodeToString(authSecret)
+	signingSeedString := base64.RawStdEncoding.EncodeToString(signingSeed)
+	pqSeed, signingPublic, signingID, serverPublic := setupTestEnvelopeSigning(signingSeedString)
+	peerSignature, err := cryptography.EnvelopeServerSignPeerKey([]byte(peerHybridKeyPair.Public))
+	if err != nil {
+		panic(err)
+	}
 	implantCrypto.SetSecrets(
-		peerAgeKeyPair.Public,
-		peerAgeKeyPair.Private,
+		peerHybridKeyPair.Public,
+		peerHybridKeyPair.Private,
+		peerSignature,
+		serverHybridKeyPair.Public,
+		authSecretString,
+		signingSeedString,
 		"",
-		serverAgeKeyPair.Public,
-		cryptography.MinisignServerPublicKey(),
 	)
 
-	digest := sha256.New()
-	digest.Write([]byte(peerAgeKeyPair.Public))
-	publicKeyDigest := hex.EncodeToString(digest.Sum(nil))
-
+	digest := sha256.Sum256([]byte(peerHybridKeyPair.Public))
+	publicKeyDigest := hex.EncodeToString(digest[:])
 	implantBuild := &models.ImplantBuild{
-		Name:                "test-" + publicKeyDigest,
-		PeerPublicKey:       peerAgeKeyPair.Public,
-		PeerPublicKeyDigest: publicKeyDigest,
-		PeerPrivateKey:      peerAgeKeyPair.Private,
-
-		AgeServerPublicKey: serverAgeKeyPair.Public,
+		Name:                  "test-" + publicKeyDigest,
+		PeerPublicKey:         peerHybridKeyPair.Public,
+		PeerPublicKeyDigest:   publicKeyDigest,
+		PeerPrivateKey:        peerHybridKeyPair.Private,
+		HybridServerPublicKey: serverHybridKeyPair.Public,
+		KeyExchangeAuthSecret: authSecretString,
+		EnvelopeSigningSeed:   signingSeedString,
+		EnvelopePQSigningSeed: pqSeed, EnvelopeSigningPublicKey: signingPublic,
+		EnvelopeSigningKeyID: signingID, EnvelopeServerPublicKey: serverPublic,
+		EnvelopeSignatureSuite: signatures.SuiteEd25519MLDSA65,
 	}
-	err = db.Session().Create(implantBuild).Error
-	if err != nil {
+	if err := db.Session().Create(implantBuild).Error; err != nil {
 		panic(err)
 	}
 	return implantBuild
@@ -78,4 +102,29 @@ func cleanup(implantBuild *models.ImplantBuild) {
 	if implantBuild != nil {
 		db.Session().Delete(implantBuild)
 	}
+}
+
+// setupTestEnvelopeSigning installs independent test keys and returns their
+// persisted representation. It is also used by DNS E2E fixture provisioning.
+func setupTestEnvelopeSigning(edSeed string) (string, string, string, string) {
+	var pqSeed [32]byte
+	if _, err := rand.Read(pqSeed[:]); err != nil {
+		panic(err)
+	}
+	ed, err := base64.RawStdEncoding.Strict().DecodeString(edSeed)
+	if err != nil {
+		panic(err)
+	}
+	key, err := signatures.NewPrivateKey(ed, pqSeed[:])
+	if err != nil {
+		panic(err)
+	}
+	serverPublic, err := cryptography.EnvelopeServerPublicKey()
+	if err != nil {
+		panic(err)
+	}
+	pqEncoded := base64.RawStdEncoding.EncodeToString(pqSeed[:])
+	implantCrypto.SetEnvelopeSecrets(edSeed, pqEncoded, serverPublic)
+	id := key.PublicKey().ID()
+	return pqEncoded, base64.RawStdEncoding.EncodeToString(key.PublicKey().Bytes()), hex.EncodeToString(id[:]), serverPublic
 }

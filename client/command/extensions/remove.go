@@ -27,6 +27,7 @@ import (
 	"github.com/bishopfox/sliver/client/assets"
 	"github.com/bishopfox/sliver/client/console"
 	"github.com/bishopfox/sliver/client/forms"
+	"github.com/bishopfox/sliver/client/packages"
 	"github.com/bishopfox/sliver/util"
 	"github.com/spf13/cobra"
 )
@@ -70,8 +71,11 @@ func RemoveExtensionByCommandName(commandName string, con *console.SliverClient)
 	if _, ok := loadedExtensions[commandName]; !ok {
 		return errors.New("extension not loaded")
 	}
+	extPath, err := packages.PackageDir(assets.GetExtensionsDir(), commandName)
+	if err != nil {
+		return err
+	}
 	delete(loadedExtensions, commandName)
-	extPath := filepath.Join(assets.GetExtensionsDir(), filepath.Base(commandName))
 	if _, err := os.Stat(extPath); os.IsNotExist(err) {
 		return nil
 	}

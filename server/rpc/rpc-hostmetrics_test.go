@@ -8,6 +8,7 @@ import (
 
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/protobuf/rpcpb"
+	buildcatalog "github.com/bishopfox/sliver/server/build/catalog"
 	"github.com/bishopfox/sliver/server/hostmetrics"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -64,13 +65,14 @@ func watchNode(t *testing.T, stream rpcpb.SliverRPC_WatchHostMetricsClient, stat
 }
 
 func TestHostMetricsOverGRPC(t *testing.T) {
+	t.Setenv("SLIVER_ROOT_DIR", t.TempDir())
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 	registry := hostmetrics.NewRegistry()
 	client := metricsTestClient(t, registry)
 	regCtx, stop := context.WithCancel(metadata.AppendToOutgoingContext(ctx, hostmetrics.CapabilityHeader, "v1"))
 	defer stop()
-	reg, err := client.BuilderRegister(regCtx, &clientpb.Builder{Name: "metrics-grpc-test", GOOS: "linux"})
+	reg, err := client.BuilderRegister(regCtx, metricsTestBuilder(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,6 +83,10 @@ func TestHostMetricsOverGRPC(t *testing.T) {
 	ids := header.Get(hostmetrics.RegistrationHeader)
 	if len(ids) != 1 || ids[0] == "" {
 		t.Fatal("missing registration ID")
+	}
+	ready, err := reg.Recv()
+	if err != nil || ready.GetEventType() != "builder-ready" {
+		t.Fatalf("assigned-step registration was not ready: %v, %v", ready, err)
 	}
 	q := &clientpb.HostMetricsQuery{Kinds: []clientpb.HostMetricsKind{clientpb.HostMetricsKind_BUILDER}, IncludeHistory: true}
 	stream, err := client.WatchHostMetrics(ctx, q)
@@ -110,6 +116,33 @@ func TestHostMetricsOverGRPC(t *testing.T) {
 	}
 	if _, err := closed.CloseAndRecv(); status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("expired registration returned %v", err)
+	}
+}
+
+func metricsTestBuilder(t *testing.T) *clientpb.Builder {
+	t.Helper()
+	catalog, err := (&Server{}).buildCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := catalog.Get(buildcatalog.Reference{Name: "builtin/xor"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := &clientpb.BuildSpecRef{Name: snapshot.Reference.Name, Version: snapshot.Reference.Version, Digest: snapshot.Reference.Digest}
+	capability := proto.Clone(buildSpecProto(snapshot).Capabilities[0]).(*clientpb.BuildSpecCapability)
+	capability.Targets = []*clientpb.BuildTarget{{GOOS: "windows", GOARCH: "amd64"}}
+	return &clientpb.Builder{
+		Name: "metrics-grpc-test", GOOS: "linux", GOARCH: "amd64", SessionToken: make([]byte, 32),
+		SpecYAML: []string{string(snapshot.RawYAML)}, SpecRefs: []*clientpb.BuildSpecRef{ref},
+		Capabilities: []*clientpb.BuilderCapability{{Spec: ref, Capability: capability}},
+		Status: &clientpb.BuilderStatus{
+			EffectiveCPUCores: 4, AvailableMemoryBytes: 100_000_000,
+			Toolchains: []*clientpb.BuilderToolchainStatus{{
+				Driver: "builtin", Target: &clientpb.BuildTarget{GOOS: "windows", GOARCH: "amd64"},
+				Identity: "builtin", Available: true,
+			}},
+		},
 	}
 }
 
