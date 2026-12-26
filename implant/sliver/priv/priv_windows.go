@@ -467,9 +467,8 @@ func getProcessIntegrityLevel(processToken windows.Token) (string, error) {
 		return "Low", nil
 	} else if privilegeLevel >= SECURITY_MANDATORY_MEDIUM_RID && privilegeLevel < SECURITY_MANDATORY_HIGH_RID {
 		return "Medium", nil
-	} else {
-		return "High", nil
 	}
+	return "High", nil
 }
 
 func lookupPrivilegeNameByLUID(luid uint64) (string, string, error) {

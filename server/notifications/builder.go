@@ -108,7 +108,10 @@ func NewManager(cfg *configs.NotificationsConfig) (*Manager, error) {
 
 	expandEnv(cfg)
 
-	entries := buildEntries(cfg)
+	entries, err := buildEntries(cfg)
+	if err != nil {
+		return nil, err
+	}
 
 	templateDir, err := ensureTemplatesDir()
 	if err != nil {
@@ -134,9 +137,9 @@ func NewManager(cfg *configs.NotificationsConfig) (*Manager, error) {
 	}, nil
 }
 
-func buildEntries(cfg *configs.NotificationsConfig) []notifierEntry {
+func buildEntries(cfg *configs.NotificationsConfig) ([]notifierEntry, error) {
 	if cfg == nil || cfg.Services == nil {
-		return nil
+		return nil, nil
 	}
 
 	entries := make([]notifierEntry, 0)
@@ -434,7 +437,7 @@ func buildEntries(cfg *configs.NotificationsConfig) []notifierEntry {
 		}
 	}
 
-	return entries
+	return entries, nil
 }
 
 func buildTemplateSpecs(cfg *configs.NotificationsConfig) map[string]templateSpec {
