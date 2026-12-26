@@ -21,9 +21,6 @@ func ParseFlagArgumentsToBuffer(_ *cobra.Command, args []string, _ string, ext *
 		return nil, err
 	}
 
-	// Print debug information about parsed flags
-	//bofDebugPrintParsedFlags(fs, ext, stringValues, wstringValues, intValues, shortValues, fileValues)
-
 	// Initialize the BOF arguments buffer
 	argsBuffer := core.BOFArgsBuffer{
 		Buffer: new(bytes.Buffer),
@@ -368,37 +365,6 @@ func bofApplyDefaultValue(argDef *extensionArgument, argsBuffer core.BOFArgsBuff
 	}
 
 	return nil
-}
-
-// bofDebugPrintParsedFlags prints information about the parsed flags
-func bofDebugPrintParsedFlags(fs *flag.FlagSet, ext *ExtCommand,
-	stringValues map[string]*string,
-	wstringValues map[string]*string,
-	intValues map[string]*int,
-	shortValues map[string]*int,
-	fileValues map[string]*string) {
-
-	fmt.Println("parsed flags:")
-
-	for _, arg := range ext.Arguments {
-		flagName := arg.Name
-		wasProvided := bofFlagWasProvided(fs, flagName)
-
-		if wasProvided {
-			switch arg.Type {
-			case "string":
-				fmt.Printf("  -%s:%s\n", flagName, *stringValues[flagName])
-			case "wstring":
-				fmt.Printf("  -%s:%s\n", flagName, *wstringValues[flagName])
-			case "int", "integer":
-				fmt.Printf("  -%s:%d\n", flagName, *intValues[flagName])
-			case "short":
-				fmt.Printf("  -%s:%d\n", flagName, *shortValues[flagName])
-			case "file":
-				fmt.Printf("  -%s:%s\n", flagName, *fileValues[flagName])
-			}
-		}
-	}
 }
 
 // bofFlagWasProvided checks if a flag was explicitly set

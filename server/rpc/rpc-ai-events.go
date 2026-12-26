@@ -44,10 +44,7 @@ func aiConversationSummary(conversation *clientpb.AIConversation) *clientpb.AICo
 	if conversation == nil {
 		return nil
 	}
-	summary, ok := proto.Clone(conversation).(*clientpb.AIConversation)
-	if !ok {
-		return conversation
-	}
+	summary := proto.Clone(conversation).(*clientpb.AIConversation)
 	summary.Messages = nil
 	return summary
 }

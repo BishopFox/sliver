@@ -53,7 +53,6 @@ func NewGenericResolver(address string, port string, retryWait time.Duration, re
 			WriteTimeout: timeout,
 		},
 		base64: encoders.Base64Encoder{},
-		parent: parent,
 	}
 }
 
@@ -64,7 +63,6 @@ type GenericResolver struct {
 	retryWait time.Duration
 	resolver  *dns.Client
 	base64    encoders.Base64Encoder
-	parent    string
 }
 
 // Address - Return the address of the resolver

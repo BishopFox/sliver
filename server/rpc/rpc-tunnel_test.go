@@ -195,8 +195,6 @@ func TestTunnelDataClosesOwnedTunnelsAndSerializesSends(t *testing.T) {
 	}
 
 	for index, tunnel := range tunnels {
-		index := index
-		tunnel := tunnel
 		go tunnel.SendDataFromImplant(&sliverpb.TunnelData{
 			TunnelID: tunnel.ID,
 			Sequence: 0,

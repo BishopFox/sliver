@@ -202,15 +202,6 @@ func RegisterDialerType(scheme string, f func(*url.URL, Dialer) (Dialer, error))
 }
 
 func FromURL(u *url.URL, forward Dialer) (Dialer, error) {
-	var auth *Auth
-	if u.User != nil {
-		auth = new(Auth)
-		auth.User = u.User.Username()
-		if p, ok := u.User.Password(); ok {
-			auth.Password = p
-		}
-	}
-
 	// If the scheme doesn't match any of the built-in schemes, see if it
 	// was registered by another package.
 	if proxySchemes != nil {

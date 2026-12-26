@@ -246,9 +246,6 @@ func RootOnlyVerifyCertificate(caCertificate string, rawCerts [][]byte) error {
 	options := x509.VerifyOptions{
 		Roots: roots,
 	}
-	if options.Roots == nil {
-		panic("no root certificate")
-	}
 	if _, err := cert.Verify(options); err != nil {
 		log.Printf("Failed to verify certificate: %v", err)
 		return err

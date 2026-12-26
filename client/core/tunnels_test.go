@@ -86,7 +86,7 @@ func TestTunnelSendFailureCannotClosePublishedReplacement(t *testing.T) {
 		n, err := old.Write([]byte("old generation"))
 		writeDone <- writeResult{n: n, err: err}
 	}()
-	waitForTunnelGenerationSignal(t, stream.dataEntered, "old-generation stream send")
+	waitForTestSignal(t, stream.dataEntered, "old-generation stream send")
 	select {
 	case result := <-writeDone:
 		t.Fatalf("Write completed before stream Send: (%d, %v)", result.n, result.err)
@@ -155,7 +155,7 @@ func TestTunnelWriteWaitsForSuccessfulExactGenerationStreamSend(t *testing.T) {
 		n, err := tunnel.Write(payload)
 		writeDone <- writeResult{n: n, err: err}
 	}()
-	waitForTunnelGenerationSignal(t, stream.dataEntered, "final stream send")
+	waitForTestSignal(t, stream.dataEntered, "final stream send")
 	select {
 	case result := <-writeDone:
 		t.Fatalf("Write completed before stream Send: (%d, %v)", result.n, result.err)
@@ -204,7 +204,7 @@ func TestTunnelCloseWakesWriteWaitingForStreamSend(t *testing.T) {
 		n, err := tunnel.Write([]byte("blocked payload"))
 		writeDone <- writeResult{n: n, err: err}
 	}()
-	waitForTunnelGenerationSignal(t, stream.dataEntered, "blocked stream send")
+	waitForTestSignal(t, stream.dataEntered, "blocked stream send")
 	if !tunnels.CloseIf(tunnel) {
 		t.Fatal("failed to close tunnel with in-flight Write")
 	}
@@ -234,14 +234,5 @@ func waitForTunnelGenerationFrame(t *testing.T, frames <-chan *sliverpb.TunnelDa
 	case <-frames:
 	case <-time.After(time.Second):
 		t.Fatal("timed out waiting for tunnel stream frame")
-	}
-}
-
-func waitForTunnelGenerationSignal(t *testing.T, signal <-chan struct{}, description string) {
-	t.Helper()
-	select {
-	case <-signal:
-	case <-time.After(time.Second):
-		t.Fatalf("timed out waiting for %s", description)
 	}
 }

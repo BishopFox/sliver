@@ -35,9 +35,6 @@ func TestValueEncodingToolsRoundTrip(t *testing.T) {
 			if err := json.Unmarshal([]byte(encodedRaw), &encoded); err != nil {
 				t.Fatalf("decode encode result: %v", err)
 			}
-			if encoded.Value == "" {
-				t.Fatalf("expected encoded value from %s", tc.encodeTool)
-			}
 			if encoded.Value != tc.expected {
 				t.Fatalf("unexpected encoded value: got=%q want=%q", encoded.Value, tc.expected)
 			}

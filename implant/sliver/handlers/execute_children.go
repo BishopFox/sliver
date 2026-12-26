@@ -32,8 +32,6 @@ type executeChildEntry struct {
 	ExitCode int32
 	ExitTime int64
 	Error    string
-
-	cmd *exec.Cmd
 }
 
 var (
@@ -114,7 +112,6 @@ func startExecuteChild(cmd *exec.Cmd, track bool, path string, args []string, st
 			Stdout:    stdoutPath,
 			Stderr:    stderrPath,
 			StartTime: startTime,
-			cmd:       cmd,
 		}
 		executeChildrenMu.Lock()
 		trackedExecuteChildren[pid] = entry
@@ -144,7 +141,6 @@ func startExecuteChild(cmd *exec.Cmd, track bool, path string, args []string, st
 				entry.ExitCode = exitCode
 				entry.ExitTime = time.Now().Unix()
 				entry.Error = waitErrStr
-				entry.cmd = nil
 			}
 			executeChildrenMu.Unlock()
 		}

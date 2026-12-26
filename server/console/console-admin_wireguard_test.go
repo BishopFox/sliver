@@ -35,8 +35,8 @@ func TestNewOperatorConfigWithWireGuardConnectsToWrappedMultiplayer(t *testing.T
 	operatorName := uniqueKickOperatorName(t)
 	t.Cleanup(func() {
 		_ = removeOperator(operatorName)
-		_ = revokeOperatorClientCertificate(operatorName)
-		closeOperatorStreams(operatorName)
+		_ = certs.OperatorClientRemoveCertificate(operatorName)
+		servertransport.CloseOperatorStreams(operatorName)
 	})
 
 	port := freeUDPPort(t)
@@ -136,8 +136,8 @@ func TestNewOperatorConfigWithWireGuardConnectsToWrappedMultiplayerRepeatedly(t 
 	operatorName := uniqueKickOperatorName(t)
 	t.Cleanup(func() {
 		_ = removeOperator(operatorName)
-		_ = revokeOperatorClientCertificate(operatorName)
-		closeOperatorStreams(operatorName)
+		_ = certs.OperatorClientRemoveCertificate(operatorName)
+		servertransport.CloseOperatorStreams(operatorName)
 	})
 
 	port := freeUDPPort(t)
@@ -201,8 +201,8 @@ func runWrappedMultiplayerWireGuardUnaryWithBackgroundStreams(t *testing.T, useE
 	operatorName := uniqueKickOperatorName(t)
 	t.Cleanup(func() {
 		_ = removeOperator(operatorName)
-		_ = revokeOperatorClientCertificate(operatorName)
-		closeOperatorStreams(operatorName)
+		_ = certs.OperatorClientRemoveCertificate(operatorName)
+		servertransport.CloseOperatorStreams(operatorName)
 	})
 
 	port := freeUDPPort(t)
@@ -301,8 +301,8 @@ func TestOperatorCLIWireGuardConfigConnectsToWrappedMultiplayer(t *testing.T) {
 	operatorName := uniqueKickOperatorName(t)
 	t.Cleanup(func() {
 		_ = removeOperator(operatorName)
-		_ = revokeOperatorClientCertificate(operatorName)
-		closeOperatorStreams(operatorName)
+		_ = certs.OperatorClientRemoveCertificate(operatorName)
+		servertransport.CloseOperatorStreams(operatorName)
 	})
 
 	wd, err := os.Getwd()
@@ -359,8 +359,8 @@ func TestKickOperatorReleasesWireGuardTunnelIPReservation(t *testing.T) {
 	operatorName := uniqueKickOperatorName(t)
 	t.Cleanup(func() {
 		_ = removeOperator(operatorName)
-		_ = revokeOperatorClientCertificate(operatorName)
-		closeOperatorStreams(operatorName)
+		_ = certs.OperatorClientRemoveCertificate(operatorName)
+		servertransport.CloseOperatorStreams(operatorName)
 	})
 
 	port := freeUDPPort(t)

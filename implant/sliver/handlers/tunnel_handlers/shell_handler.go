@@ -131,18 +131,6 @@ func ShellReqHandler(envelope *sliverpb.Envelope, connection *transports.Connect
 		return
 	}
 
-	var finalizeOnce sync.Once
-	finalize := func(reason string, err error) {
-		finalizeOnce.Do(func() {
-			// {{if .Config.Debug}}
-			log.Printf("[shell] Closing tunnel request %d (%s). Err: %v", tunnel.ID, reason, err)
-			// {{end}}
-
-			shell.UnregisterSession(tunnel.ID)
-			connection.CloseTunnelLocal(tunnel)
-		})
-	}
-
 	var readers sync.WaitGroup
 	for _, rc := range tunnel.Readers {
 		if rc == nil {
@@ -175,7 +163,13 @@ func ShellReqHandler(envelope *sliverpb.Envelope, connection *transports.Connect
 		readers.Wait()
 		waitErr := systemShell.Wait()
 		session.Stop()
-		finalize("process exit", waitErr)
+		// {{if .Config.Debug}}
+		log.Printf("[shell] Closing tunnel request %d (%s). Err: %v", tunnel.ID, "process exit", waitErr)
+		// {{end}}
+		_ = waitErr
+
+		shell.UnregisterSession(tunnel.ID)
+		connection.CloseTunnelLocal(tunnel)
 	}()
 
 	// {{if .Config.Debug}}

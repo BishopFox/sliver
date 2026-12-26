@@ -113,10 +113,6 @@ func PrintMount(os string, mount *sliverpb.Mount, con *console.SliverClient) {
 	switch os {
 	case "windows":
 		tw.AppendHeader(table.Row{"Volume", "Volume Type", "Mount Point", "Label", "Filesystem", "Used Space", "Free Space", "Total Space"})
-	case "darwin":
-		fallthrough
-	case "linux":
-		fallthrough
 	default:
 		tw.AppendHeader(table.Row{"Source", "Mount Point", "Mount Root", "Filesystem Type", "Options", "Total Space"})
 	}
@@ -148,10 +144,6 @@ func mountRow(os string, mountInfo *sliverpb.MountInfo) table.Row {
 			reduceSpaceMetric(float64(mountInfo.FreeSpace)),
 			reduceSpaceMetric(float64(mountInfo.TotalSpace)),
 		}
-	case "darwin":
-		fallthrough
-	case "linux":
-		fallthrough
 	default:
 		row = table.Row{mountInfo.VolumeName,
 			mountInfo.MountPoint,

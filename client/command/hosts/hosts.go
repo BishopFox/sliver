@@ -101,11 +101,7 @@ func hostSessions(hostUUID string, con *console.SliverClient) string {
 	if len(hostSessions) == 0 {
 		return "None"
 	}
-	sessionIDs := []string{}
-	for _, hostSession := range hostSessions {
-		sessionIDs = append(sessionIDs, strings.Split(hostSession.ID, "-")[0])
-	}
-	return fmt.Sprintf("%d", len(sessionIDs))
+	return fmt.Sprintf("%d", len(hostSessions))
 }
 
 func hostBeacons(hostUUID string, con *console.SliverClient) string {

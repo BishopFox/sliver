@@ -212,10 +212,7 @@ func (p *ptyRWC) Resize(rows, cols uint32) error {
 	if errTTY == nil || errPTY == nil {
 		return nil
 	}
-	if errTTY != nil {
-		return errTTY
-	}
-	return errPTY
+	return errTTY
 }
 
 // GetSystemShellPath - Find bash or sh

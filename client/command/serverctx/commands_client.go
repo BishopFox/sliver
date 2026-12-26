@@ -345,13 +345,7 @@ type switchTUIModel struct {
 	existing *huh.Form
 	newConn  *huh.Form
 	result   switchResult
-	width    int
-	height   int
 	styles   switchStyles
-	activeID string
-	counts   map[string]int
-	initOnce bool
-	keyMap   *huh.KeyMap
 }
 
 type switchStyles struct {
@@ -359,7 +353,6 @@ type switchStyles struct {
 	header      lipgloss.Style
 	tabActive   lipgloss.Style
 	tabInactive lipgloss.Style
-	footer      lipgloss.Style
 	footerDim   lipgloss.Style
 	divider     lipgloss.Style
 }
@@ -401,7 +394,6 @@ func newSwitchTUIModel(instances []*consoleInstance, activeID string, configKeys
 			Foreground(clienttheme.DefaultMod(500)).
 			Background(clienttheme.DefaultMod(50)).
 			Padding(0, 1),
-		footer:    lipgloss.NewStyle().MarginTop(1),
 		footerDim: lipgloss.NewStyle().Foreground(clienttheme.DefaultMod(400)),
 		divider:   lipgloss.NewStyle().Foreground(clienttheme.DefaultMod(300)),
 	}
@@ -465,9 +457,6 @@ func newSwitchTUIModel(instances []*consoleInstance, activeID string, configKeys
 		existing: existingForm,
 		newConn:  newForm,
 		styles:   styles,
-		activeID: activeID,
-		counts:   counts,
-		keyMap:   keyMap,
 	}
 }
 
@@ -479,9 +468,6 @@ func (m switchTUIModel) Init() tea.Cmd {
 func (m switchTUIModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		m.width = msg.Width
-		m.height = msg.Height
-
 		// Forward to both forms so they size correctly.
 		modelA, cmdA := m.existing.Update(msg)
 		modelB, cmdB := m.newConn.Update(msg)
@@ -491,14 +477,7 @@ func (m switchTUIModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case tea.KeyPressMsg:
 		switch msg.String() {
-		case "tab":
-			if m.tab == tabExisting {
-				m.tab = tabNew
-			} else {
-				m.tab = tabExisting
-			}
-			return m, nil
-		case "shift+tab":
+		case "tab", "shift+tab":
 			if m.tab == tabExisting {
 				m.tab = tabNew
 			} else {

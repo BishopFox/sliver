@@ -809,7 +809,7 @@ func (rpc *Server) BuilderTrigger(ctx context.Context, req *clientpb.Event) (*co
 	switch req.EventType {
 
 	// Only allow certain event types to be triggered
-	case consts.ExternalBuildFailedEvent:
+	case consts.ExternalBuildFailedEvent, consts.ExternalBuildCompletedEvent:
 		buildID, _, err := splitExternalBuildProgressData(req.Data)
 		if err != nil {
 			return nil, status.Error(codes.InvalidArgument, err.Error())
@@ -831,19 +831,6 @@ func (rpc *Server) BuilderTrigger(ctx context.Context, req *clientpb.Event) (*co
 		if err != nil {
 			return nil, err
 		}
-		core.EventBroker.Publish(core.Event{
-			EventType: req.EventType,
-			Data:      req.Data,
-		})
-	case consts.ExternalBuildCompletedEvent:
-		buildID, _, err := splitExternalBuildProgressData(req.Data)
-		if err != nil {
-			return nil, status.Error(codes.InvalidArgument, err.Error())
-		}
-		if err = rpc.authorizeBuilderOperatorForExternalBuild(ctx, buildID); err != nil {
-			return nil, err
-		}
-		core.RemoveExternalBuildAssignment(buildID)
 		core.EventBroker.Publish(core.Event{
 			EventType: req.EventType,
 			Data:      req.Data,

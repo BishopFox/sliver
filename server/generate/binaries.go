@@ -390,7 +390,7 @@ func linuxShellcode(name string, build *clientpb.ImplantBuild, config *clientpb.
 		HTTPSPROXY: getGoHttpsProxy(),
 
 		Obfuscation: config.ObfuscateSymbols,
-		GOGARBLE:    goGarble(config),
+		GOGARBLE:    allGoPrivate,
 	}
 	sanitizeZigForBuild(goConfig, "c-shared")
 	buildLog.Infof(" CC: %s", goConfig.CC)
@@ -480,7 +480,7 @@ func darwinShellcode(name string, build *clientpb.ImplantBuild, config *clientpb
 		HTTPSPROXY: getGoHttpsProxy(),
 
 		Obfuscation: config.ObfuscateSymbols,
-		GOGARBLE:    goGarble(config),
+		GOGARBLE:    allGoPrivate,
 	}
 
 	config.IsSharedLib = true
@@ -557,7 +557,7 @@ func windowsShellcode(name string, build *clientpb.ImplantBuild, config *clientp
 		HTTPSPROXY: getGoHttpsProxy(),
 
 		Obfuscation: config.ObfuscateSymbols,
-		GOGARBLE:    goGarble(config),
+		GOGARBLE:    allGoPrivate,
 	}
 	pkgPath, err := renderSliverGoCode(name, build, config, goConfig, pbC2Implant)
 	if err != nil {
@@ -630,7 +630,7 @@ func SliverSharedLibrary(name string, build *clientpb.ImplantBuild, config *clie
 		HTTPSPROXY: getGoHttpsProxy(),
 
 		Obfuscation: config.ObfuscateSymbols,
-		GOGARBLE:    goGarble(config),
+		GOGARBLE:    allGoPrivate,
 	}
 	sanitizeZigForBuild(goConfig, "c-shared")
 	buildLog.Infof(" CC: %s", goConfig.CC)
@@ -738,7 +738,7 @@ func SliverArchive(name string, build *clientpb.ImplantBuild, config *clientpb.I
 		HTTPSPROXY: getGoHttpsProxy(),
 
 		Obfuscation: config.ObfuscateSymbols,
-		GOGARBLE:    goGarble(config),
+		GOGARBLE:    allGoPrivate,
 	}
 	sanitizeZigForBuild(goConfig, "c-archive")
 	buildLog.Infof(" CC: %s", goConfig.CC)
@@ -800,7 +800,7 @@ func SliverExecutable(name string, build *clientpb.ImplantBuild, config *clientp
 		HTTPSPROXY: getGoHttpsProxy(),
 
 		Obfuscation: config.ObfuscateSymbols,
-		GOGARBLE:    goGarble(config),
+		GOGARBLE:    allGoPrivate,
 	}
 
 	pkgPath, err := renderSliverGoCode(name, build, config, goConfig, pbC2Implant)
@@ -1572,20 +1572,3 @@ func getGoHttpsProxy() string {
 const (
 	allGoPrivate = "*"
 )
-
-// goGarble - Can be used to conditionally modify the GOGARBLE env variable
-// this is currently set to '*' (all packages) however in the past we've had
-// to carve out specific packages, so we left this here just in case we need
-// it in the future.
-func goGarble(_ *clientpb.ImplantConfig) string {
-	// for _, c2 := range config.C2 {
-	// 	uri, err := url.Parse(c2.URL)
-	// 	if err != nil {
-	// 		return wgGoPrivate
-	// 	}
-	// 	if uri.Scheme == "wg" {
-	// 		return wgGoPrivate
-	// 	}
-	// }
-	return allGoPrivate
-}

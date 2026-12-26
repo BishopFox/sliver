@@ -147,9 +147,6 @@ func encodeParams(rawParams map[string]string) string {
 }
 
 func encodeSQLiteParams(rawParams map[string]string, pragmas map[string]string) string {
-	if rawParams == nil {
-		rawParams = map[string]string{}
-	}
 	params := url.Values{}
 
 	// Preserve any user-provided parameters first.

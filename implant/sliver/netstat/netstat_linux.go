@@ -199,9 +199,6 @@ func getProcName(s []byte) string {
 		return ""
 	}
 	j := bytes.LastIndex(s, []byte(")"))
-	if i < 0 {
-		return ""
-	}
 	if i > j {
 		return ""
 	}

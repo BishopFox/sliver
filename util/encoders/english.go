@@ -64,13 +64,9 @@ func SetEnglishDictionary(dictionary []string) {
 	rawEnglishDictionary = dictionary
 }
 
-func getEnglishDictionary() []string {
-	return rawEnglishDictionary
-}
-
 func buildDictionary() {
 	dictionary = map[int][]string{}
-	for _, word := range getEnglishDictionary() {
+	for _, word := range rawEnglishDictionary {
 		word = strings.TrimSpace(word)
 		sum := SumWord(word)
 		dictionary[sum] = append(dictionary[sum], word)

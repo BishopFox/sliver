@@ -35,18 +35,8 @@ func MvCmd(cmd *cobra.Command, con *console.SliverClient, args []string) (err er
 	}
 
 	src := args[0]
-	// src := ctx.Args.String("src")
-	// if src == "" {
-	// 	con.PrintErrorf("Missing parameter: src\n")
-	// 	return
-	// }
 
 	dst := args[1]
-	// dst := ctx.Args.String("dst")
-	// if dst == "" {
-	// 	con.PrintErrorf("Missing parameter: dst\n")
-	// 	return
-	// }
 
 	mv, err := con.Rpc.Mv(context.Background(), &sliverpb.MvReq{
 		Request: con.ActiveTarget.Request(cmd),

@@ -48,35 +48,6 @@ func Command(con *console.SliverClient) []*cobra.Command {
 		},
 	}
 
-	// Add the relevant beacon commands as a subcommand to taskmany
-	// taskmanyCmds := map[string]bool{
-	// 	consts.ExecuteStr:     true,
-	// 	consts.LsStr:          true,
-	// 	consts.CdStr:          true,
-	// 	consts.MkdirStr:       true,
-	// 	consts.RmStr:          true,
-	// 	consts.UploadStr:      true,
-	// 	consts.DownloadStr:    true,
-	// 	consts.InteractiveStr: true,
-	// 	consts.ChmodStr:       true,
-	// 	consts.ChownStr:       true,
-	// 	consts.ChtimesStr:     true,
-	// 	consts.PwdStr:         true,
-	// 	consts.CatStr:         true,
-	// 	consts.MvStr:          true,
-	// 	consts.PingStr:        true,
-	// 	consts.NetstatStr:     true,
-	// 	consts.PsStr:          true,
-	// 	consts.IfconfigStr:    true,
-	// }
-
-	// for _, c := range SliverCommands(con)().Commands() {
-	// 	_, ok := taskmanyCmds[c.Use]
-	// 	if ok {
-	// 		taskmanyCmd.AddCommand(WrapCommand(c, con))
-	// 	}
-	// }
-
 	return []*cobra.Command{taskmanyCmd}
 }
 

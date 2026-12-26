@@ -562,9 +562,6 @@ func (con *SliverClient) SuppressEventNotifications() func() {
 	}
 	con.suppressedEventNotifs.Add(1)
 	return func() {
-		if con == nil {
-			return
-		}
 		if con.suppressedEventNotifs.Add(-1) < 0 {
 			con.suppressedEventNotifs.Store(0)
 		}

@@ -122,13 +122,11 @@ func EncoderFromNonce(nonce uint64) (uint64, Encoder, error) {
 	return 0, nil, errors.New("invalid encoder nonce")
 }
 
-func getMaxEncoderSize() int {
-	return 16 * 1024 * 1024 // 16MB
-}
+const maxEncoderSize = 16 * 1024 * 1024 // 16MB
 
 // RandomEncoder - Get a random nonce identifier and a matching encoder
 func RandomEncoder(size int) (uint64, Encoder) {
-	if size < getMaxEncoderSize() && len(EncoderMap) > 0 {
+	if size < maxEncoderSize && len(EncoderMap) > 0 {
 		return randomEncoderFromMap(EncoderMap) // Small message, use any encoder
 	} else {
 		return randomEncoderFromMap(NativeEncoderMap) // Large message, use native encoders

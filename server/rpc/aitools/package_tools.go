@@ -519,7 +519,7 @@ func (e *executor) callSearchExtensions(ctx context.Context, args searchPackages
 	})
 
 	limit := sanitizePackageSearchLimit(args.MaxResults)
-	results := make([]extensionSearchResult, 0, minInt(limit, len(ranked)))
+	results := make([]extensionSearchResult, 0, min(limit, len(ranked)))
 	for _, entry := range ranked {
 		results = append(results, entry.result)
 		if len(results) == limit {
@@ -1155,19 +1155,5 @@ func containsString(values []string, needle string) bool {
 }
 
 func copyStringSlice(values []string) []string {
-	if len(values) == 0 {
-		return nil
-	}
-	out := make([]string, 0, len(values))
-	for _, value := range values {
-		out = append(out, value)
-	}
-	return out
-}
-
-func minInt(left int, right int) int {
-	if left < right {
-		return left
-	}
-	return right
+	return append([]string(nil), values...)
 }

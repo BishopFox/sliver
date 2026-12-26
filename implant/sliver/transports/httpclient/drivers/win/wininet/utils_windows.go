@@ -314,14 +314,6 @@ func sendRequest(reqHndl uintptr, r *Request) error {
 	method = HTTPAddreqFlagAdd
 	method |= HTTPAddreqFlagCoalesceWithSemicolon
 
-	// // FIXME This is a dumb hack
-	// HTTPAddRequestHeadersW(
-	// 	reqHndl,
-	// 	"Cookie: ignore=ignore",
-	// 	HTTPAddreqFlagAddIfNew,
-	// )
-	// End dumb hack
-
 	for _, c := range r.Cookies() {
 		err = HTTPAddRequestHeadersW(
 			reqHndl,

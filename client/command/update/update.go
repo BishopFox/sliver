@@ -596,9 +596,6 @@ func readAllWithLimit(reader io.Reader, limit int64) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if int64(len(data)) > limit {
-		return nil, fmt.Errorf("downloaded %d bytes, expected %d", len(data), limit)
-	}
 	if int64(len(data)) != limit {
 		return nil, fmt.Errorf("downloaded %d bytes, expected %d", len(data), limit)
 	}
