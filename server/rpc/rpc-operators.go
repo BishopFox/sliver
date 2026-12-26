@@ -23,6 +23,7 @@ import (
 
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/protobuf/commonpb"
+	"github.com/bishopfox/sliver/server/chat"
 	"github.com/bishopfox/sliver/server/core"
 	"github.com/bishopfox/sliver/server/db"
 )
@@ -35,11 +36,17 @@ func (s *Server) GetOperators(ctx context.Context, _ *commonpb.Empty) (*clientpb
 		return nil, ErrDatabaseFailure
 	}
 	for _, dbOperator := range dbOperators {
+		if dbOperator.Name == chat.LocalServerName {
+			continue
+		}
 		operators.Operators = append(operators.Operators, &clientpb.Operator{
 			Name:   dbOperator.Name,
 			Online: isOperatorOnline(dbOperator.Name),
 		})
 	}
+	operators.Operators = append(operators.Operators, &clientpb.Operator{
+		Name: chat.LocalServerName, Online: isOperatorOnline(chat.LocalServerName),
+	})
 	return operators, nil
 }
 

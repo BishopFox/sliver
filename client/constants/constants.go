@@ -124,6 +124,9 @@ const (
 	// AIConversationEvent - Fires whenever an AI conversation or message changes.
 	AIConversationEvent = "ai-conversation"
 
+	// ChatEvent carries an authorized, durable operator chat event.
+	ChatEvent = "operator-chat"
+
 	// ClientToastEvent - Local-only event used to surface console notifications inside TUIs.
 	ClientToastEvent = "client-toast"
 )
@@ -233,6 +236,7 @@ const (
 	CdStr       = "cd"
 	PwdStr      = "pwd"
 	AIStr       = "ai"
+	ChatStr     = "chat"
 	AIConfigStr = "ai-config"
 	DocsStr     = "docs"
 	OpforStr    = "opfor"

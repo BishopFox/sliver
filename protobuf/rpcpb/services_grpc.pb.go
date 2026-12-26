@@ -25,6 +25,26 @@ const (
 	SliverRPC_GetVersion_FullMethodName                       = "/rpcpb.SliverRPC/GetVersion"
 	SliverRPC_ClientLog_FullMethodName                        = "/rpcpb.SliverRPC/ClientLog"
 	SliverRPC_GetOperators_FullMethodName                     = "/rpcpb.SliverRPC/GetOperators"
+	SliverRPC_ChatCreateChannel_FullMethodName                = "/rpcpb.SliverRPC/ChatCreateChannel"
+	SliverRPC_ChatListChannels_FullMethodName                 = "/rpcpb.SliverRPC/ChatListChannels"
+	SliverRPC_ChatGetChannel_FullMethodName                   = "/rpcpb.SliverRPC/ChatGetChannel"
+	SliverRPC_ChatUpdateChannel_FullMethodName                = "/rpcpb.SliverRPC/ChatUpdateChannel"
+	SliverRPC_ChatJoinChannel_FullMethodName                  = "/rpcpb.SliverRPC/ChatJoinChannel"
+	SliverRPC_ChatPartChannel_FullMethodName                  = "/rpcpb.SliverRPC/ChatPartChannel"
+	SliverRPC_ChatSetMemberRole_FullMethodName                = "/rpcpb.SliverRPC/ChatSetMemberRole"
+	SliverRPC_ChatInvite_FullMethodName                       = "/rpcpb.SliverRPC/ChatInvite"
+	SliverRPC_ChatKick_FullMethodName                         = "/rpcpb.SliverRPC/ChatKick"
+	SliverRPC_ChatBan_FullMethodName                          = "/rpcpb.SliverRPC/ChatBan"
+	SliverRPC_ChatUnban_FullMethodName                        = "/rpcpb.SliverRPC/ChatUnban"
+	SliverRPC_ChatListBans_FullMethodName                     = "/rpcpb.SliverRPC/ChatListBans"
+	SliverRPC_ChatSendMessage_FullMethodName                  = "/rpcpb.SliverRPC/ChatSendMessage"
+	SliverRPC_ChatGetHistory_FullMethodName                   = "/rpcpb.SliverRPC/ChatGetHistory"
+	SliverRPC_ChatListDMs_FullMethodName                      = "/rpcpb.SliverRPC/ChatListDMs"
+	SliverRPC_ChatSetAway_FullMethodName                      = "/rpcpb.SliverRPC/ChatSetAway"
+	SliverRPC_ChatGetPresence_FullMethodName                  = "/rpcpb.SliverRPC/ChatGetPresence"
+	SliverRPC_ChatMarkRead_FullMethodName                     = "/rpcpb.SliverRPC/ChatMarkRead"
+	SliverRPC_ChatSearch_FullMethodName                       = "/rpcpb.SliverRPC/ChatSearch"
+	SliverRPC_ChatOpen_FullMethodName                         = "/rpcpb.SliverRPC/ChatOpen"
 	SliverRPC_Kill_FullMethodName                             = "/rpcpb.SliverRPC/Kill"
 	SliverRPC_Reconfigure_FullMethodName                      = "/rpcpb.SliverRPC/Reconfigure"
 	SliverRPC_Rename_FullMethodName                           = "/rpcpb.SliverRPC/Rename"
@@ -249,6 +269,27 @@ type SliverRPCClient interface {
 	ClientLog(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[clientpb.ClientLogData, commonpb.Empty], error)
 	// *** Operator Commands ***
 	GetOperators(ctx context.Context, in *commonpb.Empty, opts ...grpc.CallOption) (*clientpb.Operators, error)
+	// *** Operator Chat ***
+	ChatCreateChannel(ctx context.Context, in *clientpb.ChatCreateChannelReq, opts ...grpc.CallOption) (*clientpb.ChatChannel, error)
+	ChatListChannels(ctx context.Context, in *clientpb.ChatListChannelsReq, opts ...grpc.CallOption) (*clientpb.ChatChannels, error)
+	ChatGetChannel(ctx context.Context, in *clientpb.ChatChannelReq, opts ...grpc.CallOption) (*clientpb.ChatChannel, error)
+	ChatUpdateChannel(ctx context.Context, in *clientpb.ChatUpdateChannelReq, opts ...grpc.CallOption) (*clientpb.ChatChannel, error)
+	ChatJoinChannel(ctx context.Context, in *clientpb.ChatJoinChannelReq, opts ...grpc.CallOption) (*clientpb.ChatChannel, error)
+	ChatPartChannel(ctx context.Context, in *clientpb.ChatPartChannelReq, opts ...grpc.CallOption) (*commonpb.Empty, error)
+	ChatSetMemberRole(ctx context.Context, in *clientpb.ChatMemberActionReq, opts ...grpc.CallOption) (*commonpb.Empty, error)
+	ChatInvite(ctx context.Context, in *clientpb.ChatMemberActionReq, opts ...grpc.CallOption) (*commonpb.Empty, error)
+	ChatKick(ctx context.Context, in *clientpb.ChatMemberActionReq, opts ...grpc.CallOption) (*commonpb.Empty, error)
+	ChatBan(ctx context.Context, in *clientpb.ChatMemberActionReq, opts ...grpc.CallOption) (*commonpb.Empty, error)
+	ChatUnban(ctx context.Context, in *clientpb.ChatMemberActionReq, opts ...grpc.CallOption) (*commonpb.Empty, error)
+	ChatListBans(ctx context.Context, in *clientpb.ChatChannelReq, opts ...grpc.CallOption) (*clientpb.ChatBans, error)
+	ChatSendMessage(ctx context.Context, in *clientpb.ChatSendMessageReq, opts ...grpc.CallOption) (*clientpb.ChatEvent, error)
+	ChatGetHistory(ctx context.Context, in *clientpb.ChatHistoryReq, opts ...grpc.CallOption) (*clientpb.ChatHistory, error)
+	ChatListDMs(ctx context.Context, in *clientpb.ChatListDMsReq, opts ...grpc.CallOption) (*clientpb.ChatDMs, error)
+	ChatSetAway(ctx context.Context, in *clientpb.ChatSetAwayReq, opts ...grpc.CallOption) (*clientpb.ChatPresence, error)
+	ChatGetPresence(ctx context.Context, in *clientpb.ChatPresenceReq, opts ...grpc.CallOption) (*clientpb.ChatPresence, error)
+	ChatMarkRead(ctx context.Context, in *clientpb.ChatMarkReadReq, opts ...grpc.CallOption) (*clientpb.ChatReadState, error)
+	ChatSearch(ctx context.Context, in *clientpb.ChatSearchReq, opts ...grpc.CallOption) (*clientpb.ChatSearchResults, error)
+	ChatOpen(ctx context.Context, in *commonpb.Empty, opts ...grpc.CallOption) (*clientpb.ChatOpenState, error)
 	// *** Generic ***
 	Kill(ctx context.Context, in *sliverpb.KillReq, opts ...grpc.CallOption) (*commonpb.Empty, error)
 	Reconfigure(ctx context.Context, in *sliverpb.ReconfigureReq, opts ...grpc.CallOption) (*sliverpb.Reconfigure, error)
@@ -530,6 +571,206 @@ func (c *sliverRPCClient) GetOperators(ctx context.Context, in *commonpb.Empty, 
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(clientpb.Operators)
 	err := c.cc.Invoke(ctx, SliverRPC_GetOperators_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatCreateChannel(ctx context.Context, in *clientpb.ChatCreateChannelReq, opts ...grpc.CallOption) (*clientpb.ChatChannel, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(clientpb.ChatChannel)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatCreateChannel_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatListChannels(ctx context.Context, in *clientpb.ChatListChannelsReq, opts ...grpc.CallOption) (*clientpb.ChatChannels, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(clientpb.ChatChannels)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatListChannels_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatGetChannel(ctx context.Context, in *clientpb.ChatChannelReq, opts ...grpc.CallOption) (*clientpb.ChatChannel, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(clientpb.ChatChannel)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatGetChannel_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatUpdateChannel(ctx context.Context, in *clientpb.ChatUpdateChannelReq, opts ...grpc.CallOption) (*clientpb.ChatChannel, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(clientpb.ChatChannel)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatUpdateChannel_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatJoinChannel(ctx context.Context, in *clientpb.ChatJoinChannelReq, opts ...grpc.CallOption) (*clientpb.ChatChannel, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(clientpb.ChatChannel)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatJoinChannel_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatPartChannel(ctx context.Context, in *clientpb.ChatPartChannelReq, opts ...grpc.CallOption) (*commonpb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(commonpb.Empty)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatPartChannel_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatSetMemberRole(ctx context.Context, in *clientpb.ChatMemberActionReq, opts ...grpc.CallOption) (*commonpb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(commonpb.Empty)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatSetMemberRole_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatInvite(ctx context.Context, in *clientpb.ChatMemberActionReq, opts ...grpc.CallOption) (*commonpb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(commonpb.Empty)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatInvite_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatKick(ctx context.Context, in *clientpb.ChatMemberActionReq, opts ...grpc.CallOption) (*commonpb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(commonpb.Empty)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatKick_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatBan(ctx context.Context, in *clientpb.ChatMemberActionReq, opts ...grpc.CallOption) (*commonpb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(commonpb.Empty)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatBan_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatUnban(ctx context.Context, in *clientpb.ChatMemberActionReq, opts ...grpc.CallOption) (*commonpb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(commonpb.Empty)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatUnban_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatListBans(ctx context.Context, in *clientpb.ChatChannelReq, opts ...grpc.CallOption) (*clientpb.ChatBans, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(clientpb.ChatBans)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatListBans_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatSendMessage(ctx context.Context, in *clientpb.ChatSendMessageReq, opts ...grpc.CallOption) (*clientpb.ChatEvent, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(clientpb.ChatEvent)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatSendMessage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatGetHistory(ctx context.Context, in *clientpb.ChatHistoryReq, opts ...grpc.CallOption) (*clientpb.ChatHistory, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(clientpb.ChatHistory)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatGetHistory_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatListDMs(ctx context.Context, in *clientpb.ChatListDMsReq, opts ...grpc.CallOption) (*clientpb.ChatDMs, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(clientpb.ChatDMs)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatListDMs_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatSetAway(ctx context.Context, in *clientpb.ChatSetAwayReq, opts ...grpc.CallOption) (*clientpb.ChatPresence, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(clientpb.ChatPresence)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatSetAway_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatGetPresence(ctx context.Context, in *clientpb.ChatPresenceReq, opts ...grpc.CallOption) (*clientpb.ChatPresence, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(clientpb.ChatPresence)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatGetPresence_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatMarkRead(ctx context.Context, in *clientpb.ChatMarkReadReq, opts ...grpc.CallOption) (*clientpb.ChatReadState, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(clientpb.ChatReadState)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatMarkRead_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatSearch(ctx context.Context, in *clientpb.ChatSearchReq, opts ...grpc.CallOption) (*clientpb.ChatSearchResults, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(clientpb.ChatSearchResults)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatSearch_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sliverRPCClient) ChatOpen(ctx context.Context, in *commonpb.Empty, opts ...grpc.CallOption) (*clientpb.ChatOpenState, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(clientpb.ChatOpenState)
+	err := c.cc.Invoke(ctx, SliverRPC_ChatOpen_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -2711,6 +2952,27 @@ type SliverRPCServer interface {
 	ClientLog(grpc.ClientStreamingServer[clientpb.ClientLogData, commonpb.Empty]) error
 	// *** Operator Commands ***
 	GetOperators(context.Context, *commonpb.Empty) (*clientpb.Operators, error)
+	// *** Operator Chat ***
+	ChatCreateChannel(context.Context, *clientpb.ChatCreateChannelReq) (*clientpb.ChatChannel, error)
+	ChatListChannels(context.Context, *clientpb.ChatListChannelsReq) (*clientpb.ChatChannels, error)
+	ChatGetChannel(context.Context, *clientpb.ChatChannelReq) (*clientpb.ChatChannel, error)
+	ChatUpdateChannel(context.Context, *clientpb.ChatUpdateChannelReq) (*clientpb.ChatChannel, error)
+	ChatJoinChannel(context.Context, *clientpb.ChatJoinChannelReq) (*clientpb.ChatChannel, error)
+	ChatPartChannel(context.Context, *clientpb.ChatPartChannelReq) (*commonpb.Empty, error)
+	ChatSetMemberRole(context.Context, *clientpb.ChatMemberActionReq) (*commonpb.Empty, error)
+	ChatInvite(context.Context, *clientpb.ChatMemberActionReq) (*commonpb.Empty, error)
+	ChatKick(context.Context, *clientpb.ChatMemberActionReq) (*commonpb.Empty, error)
+	ChatBan(context.Context, *clientpb.ChatMemberActionReq) (*commonpb.Empty, error)
+	ChatUnban(context.Context, *clientpb.ChatMemberActionReq) (*commonpb.Empty, error)
+	ChatListBans(context.Context, *clientpb.ChatChannelReq) (*clientpb.ChatBans, error)
+	ChatSendMessage(context.Context, *clientpb.ChatSendMessageReq) (*clientpb.ChatEvent, error)
+	ChatGetHistory(context.Context, *clientpb.ChatHistoryReq) (*clientpb.ChatHistory, error)
+	ChatListDMs(context.Context, *clientpb.ChatListDMsReq) (*clientpb.ChatDMs, error)
+	ChatSetAway(context.Context, *clientpb.ChatSetAwayReq) (*clientpb.ChatPresence, error)
+	ChatGetPresence(context.Context, *clientpb.ChatPresenceReq) (*clientpb.ChatPresence, error)
+	ChatMarkRead(context.Context, *clientpb.ChatMarkReadReq) (*clientpb.ChatReadState, error)
+	ChatSearch(context.Context, *clientpb.ChatSearchReq) (*clientpb.ChatSearchResults, error)
+	ChatOpen(context.Context, *commonpb.Empty) (*clientpb.ChatOpenState, error)
 	// *** Generic ***
 	Kill(context.Context, *sliverpb.KillReq) (*commonpb.Empty, error)
 	Reconfigure(context.Context, *sliverpb.ReconfigureReq) (*sliverpb.Reconfigure, error)
@@ -2973,6 +3235,66 @@ func (UnimplementedSliverRPCServer) ClientLog(grpc.ClientStreamingServer[clientp
 }
 func (UnimplementedSliverRPCServer) GetOperators(context.Context, *commonpb.Empty) (*clientpb.Operators, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetOperators not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatCreateChannel(context.Context, *clientpb.ChatCreateChannelReq) (*clientpb.ChatChannel, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatCreateChannel not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatListChannels(context.Context, *clientpb.ChatListChannelsReq) (*clientpb.ChatChannels, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatListChannels not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatGetChannel(context.Context, *clientpb.ChatChannelReq) (*clientpb.ChatChannel, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatGetChannel not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatUpdateChannel(context.Context, *clientpb.ChatUpdateChannelReq) (*clientpb.ChatChannel, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatUpdateChannel not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatJoinChannel(context.Context, *clientpb.ChatJoinChannelReq) (*clientpb.ChatChannel, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatJoinChannel not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatPartChannel(context.Context, *clientpb.ChatPartChannelReq) (*commonpb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatPartChannel not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatSetMemberRole(context.Context, *clientpb.ChatMemberActionReq) (*commonpb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatSetMemberRole not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatInvite(context.Context, *clientpb.ChatMemberActionReq) (*commonpb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatInvite not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatKick(context.Context, *clientpb.ChatMemberActionReq) (*commonpb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatKick not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatBan(context.Context, *clientpb.ChatMemberActionReq) (*commonpb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatBan not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatUnban(context.Context, *clientpb.ChatMemberActionReq) (*commonpb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatUnban not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatListBans(context.Context, *clientpb.ChatChannelReq) (*clientpb.ChatBans, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatListBans not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatSendMessage(context.Context, *clientpb.ChatSendMessageReq) (*clientpb.ChatEvent, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatSendMessage not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatGetHistory(context.Context, *clientpb.ChatHistoryReq) (*clientpb.ChatHistory, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatGetHistory not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatListDMs(context.Context, *clientpb.ChatListDMsReq) (*clientpb.ChatDMs, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatListDMs not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatSetAway(context.Context, *clientpb.ChatSetAwayReq) (*clientpb.ChatPresence, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatSetAway not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatGetPresence(context.Context, *clientpb.ChatPresenceReq) (*clientpb.ChatPresence, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatGetPresence not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatMarkRead(context.Context, *clientpb.ChatMarkReadReq) (*clientpb.ChatReadState, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatMarkRead not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatSearch(context.Context, *clientpb.ChatSearchReq) (*clientpb.ChatSearchResults, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatSearch not implemented")
+}
+func (UnimplementedSliverRPCServer) ChatOpen(context.Context, *commonpb.Empty) (*clientpb.ChatOpenState, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChatOpen not implemented")
 }
 func (UnimplementedSliverRPCServer) Kill(context.Context, *sliverpb.KillReq) (*commonpb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method Kill not implemented")
@@ -3670,6 +3992,366 @@ func _SliverRPC_GetOperators_Handler(srv interface{}, ctx context.Context, dec f
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SliverRPCServer).GetOperators(ctx, req.(*commonpb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatCreateChannel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(clientpb.ChatCreateChannelReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatCreateChannel(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatCreateChannel_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatCreateChannel(ctx, req.(*clientpb.ChatCreateChannelReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatListChannels_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(clientpb.ChatListChannelsReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatListChannels(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatListChannels_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatListChannels(ctx, req.(*clientpb.ChatListChannelsReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatGetChannel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(clientpb.ChatChannelReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatGetChannel(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatGetChannel_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatGetChannel(ctx, req.(*clientpb.ChatChannelReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatUpdateChannel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(clientpb.ChatUpdateChannelReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatUpdateChannel(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatUpdateChannel_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatUpdateChannel(ctx, req.(*clientpb.ChatUpdateChannelReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatJoinChannel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(clientpb.ChatJoinChannelReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatJoinChannel(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatJoinChannel_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatJoinChannel(ctx, req.(*clientpb.ChatJoinChannelReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatPartChannel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(clientpb.ChatPartChannelReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatPartChannel(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatPartChannel_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatPartChannel(ctx, req.(*clientpb.ChatPartChannelReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatSetMemberRole_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(clientpb.ChatMemberActionReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatSetMemberRole(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatSetMemberRole_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatSetMemberRole(ctx, req.(*clientpb.ChatMemberActionReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatInvite_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(clientpb.ChatMemberActionReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatInvite(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatInvite_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatInvite(ctx, req.(*clientpb.ChatMemberActionReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatKick_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(clientpb.ChatMemberActionReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatKick(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatKick_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatKick(ctx, req.(*clientpb.ChatMemberActionReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatBan_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(clientpb.ChatMemberActionReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatBan(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatBan_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatBan(ctx, req.(*clientpb.ChatMemberActionReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatUnban_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(clientpb.ChatMemberActionReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatUnban(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatUnban_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatUnban(ctx, req.(*clientpb.ChatMemberActionReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatListBans_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(clientpb.ChatChannelReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatListBans(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatListBans_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatListBans(ctx, req.(*clientpb.ChatChannelReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatSendMessage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(clientpb.ChatSendMessageReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatSendMessage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatSendMessage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatSendMessage(ctx, req.(*clientpb.ChatSendMessageReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatGetHistory_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(clientpb.ChatHistoryReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatGetHistory(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatGetHistory_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatGetHistory(ctx, req.(*clientpb.ChatHistoryReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatListDMs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(clientpb.ChatListDMsReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatListDMs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatListDMs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatListDMs(ctx, req.(*clientpb.ChatListDMsReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatSetAway_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(clientpb.ChatSetAwayReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatSetAway(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatSetAway_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatSetAway(ctx, req.(*clientpb.ChatSetAwayReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatGetPresence_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(clientpb.ChatPresenceReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatGetPresence(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatGetPresence_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatGetPresence(ctx, req.(*clientpb.ChatPresenceReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatMarkRead_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(clientpb.ChatMarkReadReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatMarkRead(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatMarkRead_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatMarkRead(ctx, req.(*clientpb.ChatMarkReadReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatSearch_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(clientpb.ChatSearchReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatSearch(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatSearch_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatSearch(ctx, req.(*clientpb.ChatSearchReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SliverRPC_ChatOpen_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(commonpb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SliverRPCServer).ChatOpen(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SliverRPC_ChatOpen_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SliverRPCServer).ChatOpen(ctx, req.(*commonpb.Empty))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -7443,6 +8125,86 @@ var SliverRPC_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetOperators",
 			Handler:    _SliverRPC_GetOperators_Handler,
+		},
+		{
+			MethodName: "ChatCreateChannel",
+			Handler:    _SliverRPC_ChatCreateChannel_Handler,
+		},
+		{
+			MethodName: "ChatListChannels",
+			Handler:    _SliverRPC_ChatListChannels_Handler,
+		},
+		{
+			MethodName: "ChatGetChannel",
+			Handler:    _SliverRPC_ChatGetChannel_Handler,
+		},
+		{
+			MethodName: "ChatUpdateChannel",
+			Handler:    _SliverRPC_ChatUpdateChannel_Handler,
+		},
+		{
+			MethodName: "ChatJoinChannel",
+			Handler:    _SliverRPC_ChatJoinChannel_Handler,
+		},
+		{
+			MethodName: "ChatPartChannel",
+			Handler:    _SliverRPC_ChatPartChannel_Handler,
+		},
+		{
+			MethodName: "ChatSetMemberRole",
+			Handler:    _SliverRPC_ChatSetMemberRole_Handler,
+		},
+		{
+			MethodName: "ChatInvite",
+			Handler:    _SliverRPC_ChatInvite_Handler,
+		},
+		{
+			MethodName: "ChatKick",
+			Handler:    _SliverRPC_ChatKick_Handler,
+		},
+		{
+			MethodName: "ChatBan",
+			Handler:    _SliverRPC_ChatBan_Handler,
+		},
+		{
+			MethodName: "ChatUnban",
+			Handler:    _SliverRPC_ChatUnban_Handler,
+		},
+		{
+			MethodName: "ChatListBans",
+			Handler:    _SliverRPC_ChatListBans_Handler,
+		},
+		{
+			MethodName: "ChatSendMessage",
+			Handler:    _SliverRPC_ChatSendMessage_Handler,
+		},
+		{
+			MethodName: "ChatGetHistory",
+			Handler:    _SliverRPC_ChatGetHistory_Handler,
+		},
+		{
+			MethodName: "ChatListDMs",
+			Handler:    _SliverRPC_ChatListDMs_Handler,
+		},
+		{
+			MethodName: "ChatSetAway",
+			Handler:    _SliverRPC_ChatSetAway_Handler,
+		},
+		{
+			MethodName: "ChatGetPresence",
+			Handler:    _SliverRPC_ChatGetPresence_Handler,
+		},
+		{
+			MethodName: "ChatMarkRead",
+			Handler:    _SliverRPC_ChatMarkRead_Handler,
+		},
+		{
+			MethodName: "ChatSearch",
+			Handler:    _SliverRPC_ChatSearch_Handler,
+		},
+		{
+			MethodName: "ChatOpen",
+			Handler:    _SliverRPC_ChatOpen_Handler,
 		},
 		{
 			MethodName: "Kill",

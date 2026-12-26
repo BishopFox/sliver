@@ -382,7 +382,9 @@ func TestCrackPayloadLoggingDecidersAlwaysSuppressSensitiveRPCs(t *testing.T) {
 			t.Fatalf("metadata-only payload logging was disabled for %s", method)
 		}
 	}
-	if !deciderStream(context.Background(), "/rpcpb.SliverRPC/Events", nil) {
+	// Events now carries private operator chat and deliberately suppresses
+	// payload logging. Keep the positive control on an unrelated stream.
+	if !deciderStream(context.Background(), "/rpcpb.SliverRPC/BuilderRegister", nil) {
 		t.Fatal("unrelated stream payload logging was disabled")
 	}
 }
