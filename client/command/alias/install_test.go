@@ -55,6 +55,33 @@ func aliasInstallFixture(t *testing.T, name, content string, archive bool) strin
 	return path
 }
 
+func setupAliasInstallTest(t *testing.T) (string, *console.SliverClient, []string) {
+	t.Helper()
+	root := t.TempDir()
+	t.Setenv("SLIVER_CLIENT_ROOT_DIR", root)
+	con := console.NewConsole(false)
+	commands := func() *cobra.Command { return &cobra.Command{Use: "test"} }
+	if err := console.StartClient(con, nil, nil, nil, commands, commands, false, ""); err != nil {
+		t.Fatal(err)
+	}
+	markers := []string{filepath.Join(root, "keep.txt"), filepath.Join(assets.GetAliasesDir(), "keep.txt")}
+	for _, marker := range markers {
+		if err := os.WriteFile(marker, []byte("keep"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return root, con, markers
+}
+
+func assertAliasClientState(t *testing.T, markers []string) {
+	t.Helper()
+	for _, marker := range markers {
+		if data, err := os.ReadFile(marker); err != nil || string(data) != "keep" {
+			t.Fatalf("client state changed: %s: %q, %v", marker, data, err)
+		}
+	}
+}
+
 func TestAliasInstallAndRemovePreserveClientState(t *testing.T) {
 	for _, archive := range []bool{false, true} {
 		kind := "directory"
@@ -63,19 +90,7 @@ func TestAliasInstallAndRemovePreserveClientState(t *testing.T) {
 		}
 		for _, name := range []string{".", "..", "safe alias"} {
 			t.Run(kind+"/"+name, func(t *testing.T) {
-				root := t.TempDir()
-				t.Setenv("SLIVER_CLIENT_ROOT_DIR", root)
-				con := console.NewConsole(false)
-				commands := func() *cobra.Command { return &cobra.Command{Use: "test"} }
-				if err := console.StartClient(con, nil, nil, nil, commands, commands, false, ""); err != nil {
-					t.Fatal(err)
-				}
-				markers := []string{filepath.Join(root, "keep.txt"), filepath.Join(assets.GetAliasesDir(), "keep.txt")}
-				for _, marker := range markers {
-					if err := os.WriteFile(marker, []byte("keep"), 0o600); err != nil {
-						t.Fatal(err)
-					}
-				}
+				root, con, markers := setupAliasInstallTest(t)
 				AliasesInstallCmd(&cobra.Command{}, con, []string{aliasInstallFixture(t, name, "first", archive)})
 				original := loadedAliases
 				loadedAliases = map[string]*loadedAlias{name: {}}
@@ -99,11 +114,7 @@ func TestAliasInstallAndRemovePreserveClientState(t *testing.T) {
 				} else if err := RemoveAliasByCommandName(name, nil); err == nil {
 					t.Fatal("unsafe removal succeeded")
 				}
-				for _, marker := range markers {
-					if data, err := os.ReadFile(marker); err != nil || string(data) != "keep" {
-						t.Fatalf("client state changed: %s: %q, %v", marker, data, err)
-					}
-				}
+				assertAliasClientState(t, markers)
 			})
 		}
 	}
