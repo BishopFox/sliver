@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/bishopfox/sliver/client/assets"
@@ -131,5 +132,40 @@ func TestInstallFromDirReturnsMissingArtifactAndCleansUp(t *testing.T) {
 	installRoot := filepath.Join(assets.GetExtensionsDir(), "test-extension")
 	if _, err := os.Stat(installRoot); !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("install directory was not cleaned up: %v", err)
+	}
+}
+
+func TestExtensionInstallRejectsUnsafePackageDirectory(t *testing.T) {
+	for _, name := range []string{".", ".."} {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			t.Setenv("SLIVER_CLIENT_ROOT_DIR", root)
+			con := testInstallConsole(t)
+			markers := []string{filepath.Join(root, "keep.txt"), filepath.Join(assets.GetExtensionsDir(), "keep.txt")}
+			for _, marker := range markers {
+				if err := os.WriteFile(marker, []byte("keep"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			manifest := strings.Replace(installTestManifest, "test-extension", name, 1)
+			archivePath := writeInstallArchive(t, "./",
+				installArchiveMember{name: ManifestFileName, data: []byte(manifest)},
+				installArchiveMember{name: "foo/test.dll", data: []byte("payload")},
+			)
+			if err := InstallFromDir(archivePath, false, con, true); err == nil {
+				t.Fatal("unsafe installation succeeded")
+			}
+			original := loadedExtensions
+			loadedExtensions = map[string]*ExtCommand{name: {CommandName: name}}
+			t.Cleanup(func() { loadedExtensions = original })
+			if err := RemoveExtensionByCommandName(name, nil); err == nil {
+				t.Fatal("unsafe removal succeeded")
+			}
+			for _, marker := range markers {
+				if data, err := os.ReadFile(marker); err != nil || string(data) != "keep" {
+					t.Fatalf("client state changed: %s: %q, %v", marker, data, err)
+				}
+			}
+		})
 	}
 }

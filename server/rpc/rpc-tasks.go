@@ -509,16 +509,21 @@ func rvaToFoa(rva uint32, pefile *pe.File) uint32 {
 	return offset
 }
 
-func getFuncName(index uint32, rawData []byte, fpe *pe.File) string {
+func getFuncName(index uint32, rawData []byte, fpe *pe.File) (string, error) {
+	if uint64(index)+4 > uint64(len(rawData)) {
+		return "", errors.New("export name pointer is outside DLL data")
+	}
 	nameRva := binary.LittleEndian.Uint32(rawData[index:])
 	nameFOA := rvaToFoa(nameRva, fpe)
+	if uint64(nameFOA) >= uint64(len(rawData)) {
+		return "", errors.New("export name is outside DLL data")
+	}
 	funcNameBytes, err := bytes.NewBuffer(rawData[nameFOA:]).ReadBytes(0)
 	if err != nil {
-		tasksLog.Fatal(err)
-		return ""
+		return "", fmt.Errorf("read export name: %w", err)
 	}
 	funcName := string(funcNameBytes[:len(funcNameBytes)-1])
-	return funcName
+	return funcName, nil
 }
 
 func getOrdinal(index uint32, rawData []byte, fpe *pe.File, funcArrayFoa uint32) uint32 {
@@ -602,7 +607,10 @@ func getExportOffsetFromMemory(rawData []byte, exportName string) (funcOffset ui
 
 	for i := uint32(0); i < exportDir.NumberOfNames; i++ {
 		index := nameArrayFOA + i*8
-		name := getFuncName(index, rawData, fpe)
+		name, err := getFuncName(index, rawData, fpe)
+		if err != nil {
+			return 0, err
+		}
 		if strings.Contains(name, exportName) {
 			ordIndex := ordinalArrayFOA + i*2
 			funcOffset = getOrdinal(ordIndex, rawData, fpe, funcArrayFoa)

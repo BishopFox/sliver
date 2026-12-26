@@ -27,6 +27,7 @@ import (
 	"github.com/bishopfox/sliver/client/assets"
 	"github.com/bishopfox/sliver/client/console"
 	"github.com/bishopfox/sliver/client/forms"
+	"github.com/bishopfox/sliver/client/packages"
 	"github.com/bishopfox/sliver/util"
 	"github.com/spf13/cobra"
 )
@@ -92,7 +93,11 @@ func InstallFromDir(extLocalPath string, promptToOverwrite bool, con *console.Sl
 	packageID := extensionPackageID(manifestF)
 
 	//create repo path
-	minstallPath := filepath.Join(assets.GetExtensionsDir(), filepath.Base(packageID))
+	minstallPath, err := packages.PackageDir(assets.GetExtensionsDir(), packageID)
+	if err != nil {
+		con.PrintErrorf("%s\n", err)
+		return err
+	}
 	if _, err := os.Stat(minstallPath); !os.IsNotExist(err) {
 		if promptToOverwrite {
 			con.PrintInfof("Extension '%s' already exists", manifestF.Name)

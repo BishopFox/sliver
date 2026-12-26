@@ -22,11 +22,11 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 
 	"github.com/bishopfox/sliver/client/assets"
 	"github.com/bishopfox/sliver/client/console"
 	"github.com/bishopfox/sliver/client/forms"
+	"github.com/bishopfox/sliver/client/packages"
 	"github.com/spf13/cobra"
 )
 
@@ -60,13 +60,16 @@ func RemoveAliasByCommandName(commandName string, con *console.SliverClient) err
 	if _, ok := loadedAliases[commandName]; !ok {
 		return errors.New("alias not loaded")
 	}
+	extPath, err := packages.PackageDir(assets.GetAliasesDir(), commandName)
+	if err != nil {
+		return err
+	}
 	delete(loadedAliases, commandName)
 	// con.App.Commands().Remove(commandName)
-	extPath := filepath.Join(assets.GetAliasesDir(), filepath.Base(commandName))
 	if _, err := os.Stat(extPath); os.IsNotExist(err) {
 		return nil
 	}
-	err := os.RemoveAll(extPath)
+	err = os.RemoveAll(extPath)
 	if err != nil {
 		return err
 	}
