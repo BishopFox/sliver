@@ -26,8 +26,8 @@ const (
 	WINHTTP_ACCESS_TYPE_NO_PROXY = 0x00000001
 )
 
-// noinspection SpellCheckingInspection
 type (
+	// Lpwstr points to a NUL-terminated UTF-16 string.
 	Lpwstr    *uint16
 	Dword     uint32
 	HInternet uintptr
@@ -291,7 +291,8 @@ func GetDefaultProxyConfiguration() (*ProxyInfo, error) {
 	return nil, err
 }
 
-// noinspection SpellCheckingInspection
+// LpwstrToString decodes a NUL-terminated UTF-16 string.
+// It returns an empty string for nil or when no terminator is found within 512 KiB.
 func LpwstrToString(d Lpwstr) string {
 	if d == nil {
 		return ""
@@ -310,7 +311,8 @@ func LpwstrToString(d Lpwstr) string {
 	return ""
 }
 
-// noinspection SpellCheckingInspection
+// StringToLpwstr returns a pointer to the NUL-terminated UTF-16 encoding of s.
+// It returns nil if s is empty or contains a NUL character.
 func StringToLpwstr(s string) *uint16 {
 	if s == "" {
 		return nil
@@ -323,7 +325,7 @@ func StringToLpwstr(s string) *uint16 {
 	return r
 }
 
-// noinspection SpellCheckingInspection
+// Free releases the allocated proxy and bypass strings in p.
 func (p *ProxyInfo) Free() error {
 	if p == nil {
 		return nil
@@ -335,7 +337,7 @@ func (p *ProxyInfo) Free() error {
 	return rerr
 }
 
-// noinspection SpellCheckingInspection
+// Free releases the allocated auto-configuration URL, proxy, and bypass strings in p.
 func (p *CurrentUserIEProxyConfig) Free() error {
 	if p == nil {
 		return nil
