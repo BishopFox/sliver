@@ -154,6 +154,14 @@ func buildSessionsTable(sessions map[string]*clientpb.Session, filter string, fi
 	tw := table.NewWriter()
 	tw.SetStyle(settings.GetTableStyle(con))
 
+	hasActiveOperators := false
+	for _, session := range sessions {
+		if len(session.ActiveOperators) > 0 {
+			hasActiveOperators = true
+			break
+		}
+	}
+
 	if layout.Compact {
 		tw.AppendHeader(table.Row{
 			"ID",
@@ -180,6 +188,9 @@ func buildSessionsTable(sessions map[string]*clientpb.Session, filter string, fi
 		header = append(header, "Operating System")
 		if layout.IncludeLocale {
 			header = append(header, "Locale")
+		}
+		if hasActiveOperators {
+			header = append(header, "Operators")
 		}
 		header = append(header, "Last Message", "Health")
 		tw.AppendHeader(header)
@@ -219,9 +230,11 @@ func buildSessionsTable(sessions map[string]*clientpb.Session, filter string, fi
 		if hasIntegrity {
 			canonicalEntries = append(canonicalEntries, session.Integrity)
 		}
+		activeOperators := strings.Join(session.ActiveOperators, ", ")
 		canonicalEntries = append(canonicalEntries,
 			fmt.Sprintf("%s/%s", session.OS, session.Arch),
 			session.Locale,
+			activeOperators,
 			lastMessage,
 			burned+health,
 		)
@@ -273,6 +286,9 @@ func buildSessionsTable(sessions map[string]*clientpb.Session, filter string, fi
 			rowEntries = append(rowEntries, style.Render(fmt.Sprintf("%s/%s", session.OS, session.Arch)))
 			if layout.IncludeLocale {
 				rowEntries = append(rowEntries, style.Render(session.Locale))
+			}
+			if hasActiveOperators {
+				rowEntries = append(rowEntries, style.Render(activeOperators))
 			}
 			rowEntries = append(rowEntries, lastMessage, burned+sessionHealth)
 		}

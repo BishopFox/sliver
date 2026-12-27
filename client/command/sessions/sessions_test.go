@@ -274,3 +274,31 @@ func assertSessionTableFits(t *testing.T, rendered string, width int) {
 		t.Fatalf("rendered table width %d exceeds terminal width %d:\n%s", got, width, rendered)
 	}
 }
+
+func TestRenderSessionsShowsActiveOperatorsColumn(t *testing.T) {
+	session := sessionsTestSession("linux", "/opt/sliver/implant")
+	con := sessionsTestConsole()
+
+	// Without active operators, the Operators column is omitted.
+	plainRendered := renderedSessionTable(renderSessions(sessionMap(session), "", nil, con, 999, sessionsTestNow))
+	if strings.Contains(plainRendered, "Operators") {
+		t.Fatalf("expected Operators column to be omitted when no operators are active:\n%s", plainRendered)
+	}
+
+	// When operators are using the session, the Operators column displays them and supports filtering.
+	session.ActiveOperators = []string{"alice", "bob"}
+	withOpsRendered := renderedSessionTable(renderSessions(sessionMap(session), "", nil, con, 999, sessionsTestNow))
+	if !strings.Contains(withOpsRendered, "Operators") || !strings.Contains(withOpsRendered, "alice, bob") {
+		t.Fatalf("expected Operators column with 'alice, bob':\n%s", withOpsRendered)
+	}
+
+	filteredRendered := renderedSessionTable(renderSessions(sessionMap(session), "alice", nil, con, 999, sessionsTestNow))
+	if !strings.Contains(filteredRendered, "alice, bob") {
+		t.Fatalf("expected filter 'alice' to match session:\n%s", filteredRendered)
+	}
+
+	missRendered := renderedSessionTable(renderSessions(sessionMap(session), "charlie", nil, con, 999, sessionsTestNow))
+	if strings.Contains(missRendered, "winterfell-session") {
+		t.Fatalf("expected filter 'charlie' to exclude session:\n%s", missRendered)
+	}
+}
