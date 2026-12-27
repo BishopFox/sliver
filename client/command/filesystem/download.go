@@ -83,18 +83,7 @@ func prettifyDownloadName(path string) string {
 		return path
 	}
 
-	pathNoSeparators := strings.ReplaceAll(path, "\\", "_")
-	pathNoSeparators = strings.ReplaceAll(pathNoSeparators, "/", "_")
-
-	filteredString := nonAlphaNumericRegex.ReplaceAllString(pathNoSeparators, "_")
-
-	// Collapse multiple underscores into one
-	multipleUnderscoreRegex, err := regexp.Compile("_{2,}")
-	if err != nil {
-		return filteredString
-	}
-
-	filteredString = multipleUnderscoreRegex.ReplaceAllString(filteredString, "_")
+	filteredString := nonAlphaNumericRegex.ReplaceAllString(path, "_")
 
 	// If there is an underscore at the front of the filename, strip that off
 	filteredString, _ = strings.CutPrefix(filteredString, "_")

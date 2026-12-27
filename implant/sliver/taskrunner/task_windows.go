@@ -20,7 +20,6 @@ package taskrunner
 
 import (
 	"bytes"
-	"encoding/binary"
 
 	// {{if .Config.Debug}}
 	"log"
@@ -525,10 +524,4 @@ func protectAndExec(handle windows.Handle, startAddr uintptr, threadStartAddr ui
 		return
 	}
 	return
-}
-
-func convertIntToByteArr(num int) []byte {
-	buff := make([]byte, 4)
-	binary.LittleEndian.PutUint32(buff, uint32(num))
-	return buff
 }

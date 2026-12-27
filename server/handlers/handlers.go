@@ -121,7 +121,7 @@ func (opening *reverseTunnelOpening) requestClose() {
 	tunnel := opening.tunnel
 	opening.tunnelMu.Unlock()
 	if tunnel != nil {
-		_ = closeReverseTunnelRemote(tunnel)
+		_ = rtunnels.CloseRemoteIfActive(tunnel)
 	}
 }
 
@@ -150,7 +150,7 @@ func (opening *reverseTunnelOpening) attachTunnel(tunnel *rtunnels.RTunnel) {
 	closing := opening.closing.Load()
 	opening.tunnelMu.Unlock()
 	if closing {
-		_ = closeReverseTunnelRemote(tunnel)
+		_ = rtunnels.CloseRemoteIfActive(tunnel)
 	}
 }
 

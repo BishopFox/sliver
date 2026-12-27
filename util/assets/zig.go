@@ -26,9 +26,7 @@ type zigPlatform struct {
 func (r *runner) buildZigAssets() error {
 	r.logger.Section("Zig")
 
-	if err := r.loadZigMirrors(); err != nil {
-		return err
-	}
+	r.loadZigMirrors()
 
 	platforms := []zigPlatform{
 		{os: "darwin", arch: "amd64", remoteName: fmt.Sprintf("zig-x86_64-macos-%s.tar.xz", zigVersion), localName: "zig.tar.xz"},
@@ -48,9 +46,9 @@ func (r *runner) buildZigAssets() error {
 	return nil
 }
 
-func (r *runner) loadZigMirrors() error {
+func (r *runner) loadZigMirrors() {
 	if len(r.zigMirrors) > 0 {
-		return nil
+		return
 	}
 
 	client := *r.httpClient
@@ -62,13 +60,12 @@ func (r *runner) loadZigMirrors() error {
 			mirrors, err := parseZigMirrors(resp.Body)
 			if err == nil && len(mirrors) > 0 {
 				r.zigMirrors = mirrors
-				return nil
+				return
 			}
 		}
 	}
 
 	r.zigMirrors = append([]string{}, defaultZigMirrors...)
-	return nil
 }
 
 func parseZigMirrors(reader io.Reader) ([]string, error) {

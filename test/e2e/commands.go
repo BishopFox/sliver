@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -808,7 +809,6 @@ func (s *suite) exerciseProcesses(target implantTarget, transport string) error 
 	}); err != nil {
 		return err
 	}
-	childPID = 0
 	return nil
 }
 
@@ -1185,24 +1185,12 @@ func grepHasExactMatchWithContext(response *sliverpb.Grep, expectedPath string, 
 			continue
 		}
 		for _, match := range result.FileResults {
-			if match.LineNumber == expectedLine && len(match.Positions) > 0 && strings.Contains(match.Line, marker) && stringSlicesEqual(match.LinesBefore, before) && stringSlicesEqual(match.LinesAfter, after) {
+			if match.LineNumber == expectedLine && len(match.Positions) > 0 && strings.Contains(match.Line, marker) && slices.Equal(match.LinesBefore, before) && slices.Equal(match.LinesAfter, after) {
 				return true
 			}
 		}
 	}
 	return false
-}
-
-func stringSlicesEqual(left, right []string) bool {
-	if len(left) != len(right) {
-		return false
-	}
-	for index := range left {
-		if left[index] != right[index] {
-			return false
-		}
-	}
-	return true
 }
 
 func samePath(left string, right string) bool {
@@ -1267,16 +1255,8 @@ func mapKeys[T any](values map[string]T) []string {
 	for key := range values {
 		keys = append(keys, key)
 	}
-	slicesSort(keys)
+	slices.Sort(keys)
 	return keys
-}
-
-func slicesSort(values []string) {
-	for index := 1; index < len(values); index++ {
-		for cursor := index; cursor > 0 && values[cursor] < values[cursor-1]; cursor-- {
-			values[cursor], values[cursor-1] = values[cursor-1], values[cursor]
-		}
-	}
 }
 
 func archiveContentBySuffix(entries map[string][]byte, suffix string) ([]byte, error) {

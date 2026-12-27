@@ -13,10 +13,5 @@ func newFilterReader(reader io.Reader) *filterReader {
 }
 
 func (r *filterReader) Read(data []byte) (int, error) {
-	n, err := r.reader.Read(data)
-	if err != nil {
-		return n, err
-	}
-
-	return n, nil
+	return r.reader.Read(data)
 }

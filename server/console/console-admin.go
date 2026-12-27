@@ -202,10 +202,6 @@ func NewOperatorConfig(operatorName string, lhost string, lport uint16, permissi
 		if err != nil {
 			return nil, err
 		}
-		operatorSaved = true
-	}
-	if !operatorSaved {
-		return nil, errors.New("failed to persist operator")
 	}
 
 	publicKey, privateKey, err := certs.OperatorClientGenerateCertificate(operatorName)
@@ -307,14 +303,6 @@ func deleteOperatorRecords(operator string) error {
 	return nil
 }
 
-func revokeOperatorClientCertificate(operator string) error {
-	return certs.OperatorClientRemoveCertificate(operator)
-}
-
-func closeOperatorStreams(operator string) {
-	transport.CloseOperatorStreams(operator)
-}
-
 func kickOperator(operator string) error {
 	dbOperators, err := operatorRecordsByName(operator)
 	if err != nil {
@@ -324,13 +312,13 @@ func kickOperator(operator string) error {
 	if err := deleteOperatorRecords(operator); err != nil {
 		return err
 	}
-	defer closeOperatorStreams(operator)
+	defer transport.CloseOperatorStreams(operator)
 	for _, dbOperator := range dbOperators {
 		publishOperatorWGPeerRemoval(dbOperator)
 	}
 	// Continue revocation even if reservation cleanup fails. A later retry can
 	// find the reservation by owner after the operator record has gone.
-	return errors.Join(db.ReleaseOperatorWGIPs(operator), revokeOperatorClientCertificate(operator))
+	return errors.Join(db.ReleaseOperatorWGIPs(operator), certs.OperatorClientRemoveCertificate(operator))
 }
 
 func operatorNeedsRevocation(operator string) (bool, error) {

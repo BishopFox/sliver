@@ -48,9 +48,6 @@ func SocksStartCmd(cmd *cobra.Command, con *console.SliverClient, args []string)
 		return
 	}
 	username, _ := cmd.Flags().GetString("user")
-	if err != nil {
-		return
-	}
 	password := ""
 	if username != "" {
 		con.PrintWarnf("SOCKS proxy authentication credentials are tunneled to the implant\n")

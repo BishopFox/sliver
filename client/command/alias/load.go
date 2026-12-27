@@ -141,7 +141,6 @@ func (a *AliasManifest) getFileForTarget(_ string, targetOS string, targetArch s
 // AliasesLoadCmd - Locally load a alias into the Sliver shell.
 func AliasesLoadCmd(cmd *cobra.Command, con *console.SliverClient, args []string) {
 	dirPath := args[0]
-	// dirPath := ctx.Args.String("dir-path")
 	alias, err := LoadAlias(dirPath, cmd.Root(), con)
 	if err != nil {
 		con.PrintErrorf("Failed to load alias: %s\n", err)
@@ -362,7 +361,6 @@ func runAliasCommand(cmd *cobra.Command, con *console.SliverClient, args []strin
 		con.PrintErrorf("Fail to find alias file: %s\n", err)
 		return
 	}
-	// args := ctx.Args.StringList("arguments")
 	var extArgsStr string
 	if len(aliasManifest.DefaultArgs) != 0 && len(args) == 0 {
 		extArgsStr = aliasManifest.DefaultArgs
@@ -593,13 +591,7 @@ func getOutputWithSchema(schema *packages.OutputSchema, result string) string {
 
 // PrintSpawnDLLOutput - Prints the output of a spawn dll command.
 func PrintSpawnDLLOutput(cmdName string, schema *packages.OutputSchema, spawnDllResp *sliverpb.SpawnDll, outFilePath *os.File, con *console.SliverClient) {
-	var result string
-
-	if schema != nil {
-		result = getOutputWithSchema(schema, spawnDllResp.GetResult())
-	} else {
-		result = spawnDllResp.GetResult()
-	}
+	result := getOutputWithSchema(schema, spawnDllResp.GetResult())
 	con.PrintInfof("%s output:\n%s", cmdName, result)
 
 	// Output the raw result to the file
@@ -611,13 +603,7 @@ func PrintSpawnDLLOutput(cmdName string, schema *packages.OutputSchema, spawnDll
 
 // PrintSideloadOutput - Prints the output of a sideload command.
 func PrintSideloadOutput(cmdName string, schema *packages.OutputSchema, sideloadResp *sliverpb.Sideload, outFilePath *os.File, con *console.SliverClient) {
-	var result string
-
-	if schema != nil {
-		result = getOutputWithSchema(schema, sideloadResp.GetResult())
-	} else {
-		result = sideloadResp.GetResult()
-	}
+	result := getOutputWithSchema(schema, sideloadResp.GetResult())
 	con.PrintInfof("%s output:\n%s", cmdName, result)
 
 	// Output the raw result to the file
@@ -629,13 +615,7 @@ func PrintSideloadOutput(cmdName string, schema *packages.OutputSchema, sideload
 
 // PrintAssemblyOutput - Prints the output of an execute-assembly command.
 func PrintAssemblyOutput(cmdName string, schema *packages.OutputSchema, execAsmResp *sliverpb.ExecuteAssembly, outFilePath *os.File, con *console.SliverClient) {
-	var result string
-
-	if schema != nil {
-		result = getOutputWithSchema(schema, string(execAsmResp.GetOutput()))
-	} else {
-		result = string(execAsmResp.GetOutput())
-	}
+	result := getOutputWithSchema(schema, string(execAsmResp.GetOutput()))
 	con.PrintInfof("%s output:\n%s", cmdName, result)
 
 	// Output the raw result to the file
@@ -651,25 +631,17 @@ func makeAliasPlatformFilters(alias *AliasManifest) map[string]string {
 
 	var all []string
 
-	// Only add filters for architectures when there OS matters.
 	for _, file := range alias.Files {
 		filtersOS[file.OS] = true
-
-		if filtersOS[file.OS] {
-			filtersArch[file.Arch] = true
-		}
+		filtersArch[file.Arch] = true
 	}
 
-	for os, enabled := range filtersOS {
-		if enabled {
-			all = append(all, os)
-		}
+	for os := range filtersOS {
+		all = append(all, os)
 	}
 
-	for arch, enabled := range filtersArch {
-		if enabled {
-			all = append(all, arch)
-		}
+	for arch := range filtersArch {
+		all = append(all, arch)
 	}
 
 	if len(all) == 0 {

@@ -104,32 +104,3 @@ func makeBind(cmd *cobra.Command, con *client.SliverClient) func(group string, c
 		}
 	}
 }
-
-// commandBinder is a helper used to bind commands to a given menu, for a given "command help group".
-//
-// @group - Name of the group under which the command should be shown. Preferably use a string in the constants package.
-// @ cmds - A list of functions returning a list of root commands to bind. See any package's `commands.go` file and function.
-// type commandBinder func(group string, cmds ...func(con *client.SliverClient) []*cobra.Command)
-
-// [ Core ]
-// [ Sessions ]
-// [ Execution ]
-// [ Filesystem ]
-// [ Info ]
-// [ Network (C2)]
-// [ Network tools ]
-// [ Payloads ]
-// [ Privileges ]
-// [ Processes ]
-// [ Aliases ]
-// [ Extensions ]
-
-// Commands not to bind in CLI:
-// - portforwarders
-// - Socks (and wg-socks ?)
-// - shell ?
-
-// Take care of:
-// - double bind help command
-// - double bind session commands
-// - don't bind readline command in CLI.

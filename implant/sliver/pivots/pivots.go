@@ -60,9 +60,6 @@ var (
 
 	// MyPeerID - This implant's Peer ID, a per-execution instance ID
 	MyPeerID = generatePeerID()
-
-	pivotReadDeadline  = 10 * time.Second
-	pivotWriteDeadline = 10 * time.Second
 )
 
 // generatePeerID - Generate a new pivot id
@@ -252,13 +249,11 @@ func (p *PivotListener) Start() {
 		}
 		// handle connection like any other net.Conn
 		pivotConn := &NetConnPivot{
-			conn:          conn,
-			readMutex:     &sync.Mutex{},
-			writeMutex:    &sync.Mutex{},
-			readDeadline:  pivotReadDeadline,
-			writeDeadline: pivotWriteDeadline,
-			upstream:      p.Upstream,
-			Downstream:    make(chan *pb.Envelope),
+			conn:       conn,
+			readMutex:  &sync.Mutex{},
+			writeMutex: &sync.Mutex{},
+			upstream:   p.Upstream,
+			Downstream: make(chan *pb.Envelope),
 		}
 		go pivotConn.Start(p.PivotConnections)
 	}
@@ -296,8 +291,6 @@ type NetConnPivot struct {
 	readMutex        *sync.Mutex
 	writeMutex       *sync.Mutex
 	cipherCtx        *cryptography.CipherContext
-	readDeadline     time.Duration
-	writeDeadline    time.Duration
 
 	upstream   EnvelopeSender
 	Downstream chan *pb.Envelope

@@ -17,7 +17,6 @@ func TestDialector(t *testing.T) {
 	const CustomDriverName = "my_custom_driver"
 
 	// Register the custom SQlite3 driver.
-	// It will have one custom function called "my_custom_function".
 
 	sql.Register(CustomDriverName,
 		&sqlite.Driver{},
@@ -57,16 +56,6 @@ func TestDialector(t *testing.T) {
 			},
 			openSuccess: false,
 		},
-		// {
-		// 	description: "Explicit default driver, custom function",
-		// 	dialector: &Dialector{
-		// 		DriverName: DriverName,
-		// 		DSN:        InMemoryDSN,
-		// 	},
-		// 	openSuccess:  true,
-		// 	query:        "SELECT my_custom_function()",
-		// 	querySuccess: false,
-		// },
 		{
 			description: "Custom driver",
 			dialector: &Dialector{
@@ -77,16 +66,6 @@ func TestDialector(t *testing.T) {
 			query:        "SELECT 1",
 			querySuccess: true,
 		},
-		// {
-		// 	description: "Custom driver, custom function",
-		// 	dialector: &Dialector{
-		// 		DriverName: CustomDriverName,
-		// 		DSN:        InMemoryDSN,
-		// 	},
-		// 	openSuccess:  true,
-		// 	query:        "SELECT my_custom_function()",
-		// 	querySuccess: true,
-		// },
 	}
 	for rowIndex, row := range rows {
 		t.Run(fmt.Sprintf("%d/%s", rowIndex, row.description), func(t *testing.T) {

@@ -21,7 +21,6 @@ package pivots
 import (
 	"strings"
 	"sync"
-	"time"
 
 	// {{if .Config.Debug}}
 	"log"
@@ -32,11 +31,6 @@ import (
 )
 
 const PipeAllowAllAccess = 0
-
-var (
-	namedpipePivotReadDeadline  = 10 * time.Second
-	namedpipePivotWriteDeadline = 10 * time.Second
-)
 
 // CreateNamedPipePivotListener - Starts a named pipe listener
 func CreateNamedPipePivotListener(address string, upstream EnvelopeSender, opts ...bool) (*PivotListener, error) {
@@ -78,13 +72,11 @@ func namedPipeAcceptConnections(pivotListener *PivotListener) {
 		}
 		// handle connection like any other net.Conn
 		pivotConn := &NetConnPivot{
-			conn:          conn,
-			readMutex:     &sync.Mutex{},
-			writeMutex:    &sync.Mutex{},
-			readDeadline:  namedpipePivotReadDeadline,
-			writeDeadline: namedpipePivotWriteDeadline,
-			upstream:      pivotListener.Upstream,
-			Downstream:    make(chan *pb.Envelope),
+			conn:       conn,
+			readMutex:  &sync.Mutex{},
+			writeMutex: &sync.Mutex{},
+			upstream:   pivotListener.Upstream,
+			Downstream: make(chan *pb.Envelope),
 		}
 		go pivotConn.Start(pivotListener.PivotConnections)
 	}

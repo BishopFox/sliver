@@ -43,11 +43,10 @@ type managedShell struct {
 	EnablePTY   bool
 	CreatedAt   time.Time
 
-	mu       sync.RWMutex
-	state    shellState
-	tunnel   *core.TunnelIO
-	output   *swapWriter
-	readerWG sync.WaitGroup
+	mu     sync.RWMutex
+	state  shellState
+	tunnel *core.TunnelIO
+	output *swapWriter
 }
 
 func (s *managedShell) State() shellState {
@@ -73,11 +72,11 @@ func (s *managedShell) SetOutput(w io.Writer) {
 }
 
 func (s *managedShell) startReader(remove func()) {
-	s.readerWG.Go(func() {
+	go func() {
 		_, err := io.Copy(s.output, s.tunnel)
 		log.Printf("Shell tunnel reader (id=%d tunnel=%d) exited: %v", s.ID, s.TunnelID, err)
 		remove()
-	})
+	}()
 }
 
 // swapWriter is an io.Writer whose underlying destination can be swapped at runtime.

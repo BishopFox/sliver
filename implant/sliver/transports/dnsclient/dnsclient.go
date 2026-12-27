@@ -508,13 +508,6 @@ func (s *SliverDNSClient) ReadEnvelope() (*pb.Envelope, error) {
 		return nil, err
 	}
 
-	if len(respData) < 1 {
-		// {{if .Config.Debug}}
-		log.Printf("[dns] no data received in message")
-		// {{end}}
-		return nil, nil
-	}
-
 	plaintext, err := s.cipherCtx.Decrypt(ciphertext)
 	if err != nil && err != cryptography.ErrReplayAttack {
 		return nil, err

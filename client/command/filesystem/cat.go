@@ -83,10 +83,7 @@ func CatCmd(cmd *cobra.Command, con *console.SliverClient, args []string) {
 
 // PrintCat - Print the download to stdout.
 func PrintCat(originalFileName string, download *sliverpb.Download, cmd *cobra.Command, con *console.SliverClient) {
-	var (
-		lootDownload bool = true
-		err          error
-	)
+	var err error
 	saveLoot, _ := cmd.Flags().GetBool("loot")
 	lootName, _ := cmd.Flags().GetString("name")
 	userLootFileType, _ := cmd.Flags().GetString("file-type")
@@ -104,10 +101,8 @@ func PrintCat(originalFileName string, download *sliverpb.Download, cmd *cobra.C
 
 	if saveLoot {
 		fileType := loot.ValidateLootFileType(userLootFileType, download.Data)
-		if lootDownload {
-			loot.LootDownload(download, lootName, fileType, cmd, con)
-			con.Printf("\n")
-		}
+		loot.LootDownload(download, lootName, fileType, cmd, con)
+		con.Printf("\n")
 	}
 	if !strings.Contains(download.Path, originalFileName) {
 		con.PrintInfof("Supplied pattern %s matched file %s\n\n", originalFileName, download.Path)

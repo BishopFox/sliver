@@ -144,31 +144,10 @@ func ImplantBuildNameCompleter(con *console.SliverClient) carapace.Action {
 			return carapace.ActionMessage("failed to get implant builds: %s", err.Error())
 		}
 
-		filters := &ImplantBuildFilter{}
-
 		results := []string{}
 		sessions := []string{}
 
 		for name, config := range builds.Configs {
-			if filters.GOOS != "" && config.GOOS != filters.GOOS {
-				continue
-			}
-			if filters.GOARCH != "" && config.GOARCH != filters.GOARCH {
-				continue
-			}
-			if filters.Beacon && !config.IsBeacon {
-				continue
-			}
-			if filters.Session && config.IsBeacon {
-				continue
-			}
-			if filters.Debug && config.Debug {
-				continue
-			}
-			if filters.Format != "" && !strings.EqualFold(config.Format.String(), filters.Format) {
-				continue
-			}
-
 			osArch := fmt.Sprintf("[%s/%s]", config.GOOS, config.GOARCH)
 			buildFormat := config.Format.String()
 

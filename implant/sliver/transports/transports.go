@@ -91,15 +91,12 @@ func C2Generator(abort <-chan struct{}, temporaryC2 ...string) <-chan *url.URL {
 				next = c2Servers[c2Counter%uint(len(c2Servers))]()
 			}
 
-			// check if reconfig used to set a new C2-URI 
+			// check if reconfig used to set a new C2-URI
 			if dynamic := GetC2URI(); dynamic != "" {
 				next = dynamic
 			}
 
 			c2Counter++
-			if ^uint(0) < c2Counter {
-				panic("counter overflow")
-			}
 			uri, err := url.Parse(next)
 			if err != nil {
 				// {{if .Config.Debug}}

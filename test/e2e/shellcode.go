@@ -500,26 +500,11 @@ func (s *suite) buildShellcodeRunner(ctx context.Context) (string, error) {
 
 func (s *suite) recordAllShellcodeFailures(recorder *shellcodecoverage.Recorder, detail string) error {
 	var recordErrors []error
-	target := e2ecoverage.Target{OS: s.opts.targetOS, Arch: s.opts.targetArch}
 	for _, transport := range s.opts.transports {
 		for _, mode := range s.opts.modes {
 			for _, compression := range shellcodecoverage.Compressions() {
-				for _, encoder := range shellcodecoverage.Encoders() {
-					if !shellcodecoverage.EncoderSupported(target, encoder) {
-						continue
-					}
-					if err := recorder.Add(shellcodecoverage.Observation{
-						Transport:        transport,
-						ImplantMode:      mode,
-						Compression:      compression,
-						Encoder:          encoder,
-						Status:           e2ecoverage.StatusFail,
-						Detail:           shellcodeFailureDetail(detail),
-						RequiredSamples:  shellcodeEncoderSamples(encoder, s.opts.sgnSamples),
-						CompletedSamples: 0,
-					}); err != nil {
-						recordErrors = append(recordErrors, err)
-					}
+				if err := s.recordShellcodeBuildFailures(recorder, transport, mode, compression, 0, detail); err != nil {
+					recordErrors = append(recordErrors, err)
 				}
 			}
 		}

@@ -174,34 +174,13 @@ func (report GlobalReport) Validate() error {
 
 // FailedRecords returns a sorted copy of every explicitly failed observation.
 func (report GlobalReport) FailedRecords() []Record {
-	failed := make([]Record, 0, report.Summary.Fail)
-	for _, record := range report.Records {
-		if record.Status == coverage.StatusFail {
-			failed = append(failed, record)
-		}
-	}
-	return sortedRecords(failed)
+	return failedRecords(report.Records)
 }
 
 // NotRunIdentities returns every required identity without an observation.
 // Unsupported encoder cells are N/A and are intentionally excluded.
 func (report GlobalReport) NotRunIdentities() []Identity {
-	missing := make([]Identity, 0, report.Summary.NotRun)
-	for _, row := range report.Matrix {
-		for _, cell := range row.Cells {
-			if cell.Status != MatrixStatusNotRun {
-				continue
-			}
-			missing = append(missing, Identity{
-				Target:      row.Target,
-				Transport:   row.Transport,
-				ImplantMode: row.ImplantMode,
-				Compression: row.Compression,
-				Encoder:     cell.Encoder,
-			})
-		}
-	}
-	return missing
+	return notRunIdentities(report.Matrix)
 }
 
 // GateError returns nil only when all 168 required combinations explicitly

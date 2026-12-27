@@ -292,10 +292,7 @@ func normalizeOpenAIStrictSchema(schema map[string]any) map[string]any {
 		}
 	}
 
-	cloned, ok := cloneJSONValue(schema).(map[string]any)
-	if !ok || cloned == nil {
-		return schema
-	}
+	cloned := cloneJSONValue(schema).(map[string]any)
 
 	normalizeOpenAIStrictSchemaNode(cloned)
 	return cloned
@@ -567,11 +564,7 @@ func agenticToolOutput(ctx context.Context, tools AgenticToolExecutor, toolCall 
 
 	output = strings.TrimSpace(output)
 	if output == "" {
-		empty, marshalErr := json.Marshal(map[string]any{"ok": true})
-		if marshalErr != nil {
-			return `{"ok":true}`, nil
-		}
-		return string(empty), nil
+		return `{"ok":true}`, nil
 	}
 	return output, nil
 }

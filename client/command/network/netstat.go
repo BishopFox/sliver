@@ -48,7 +48,6 @@ func NetstatCmd(cmd *cobra.Command, con *console.SliverClient, args []string) {
 	numeric, _ := cmd.Flags().GetBool("numeric")
 
 	implantPID := getPID(session, beacon)
-	activeC2 := getActiveC2(session, beacon)
 
 	netstat, err := con.Rpc.Netstat(context.Background(), &sliverpb.NetstatReq{
 		Request:   con.ActiveTarget.Request(cmd),
@@ -69,11 +68,11 @@ func NetstatCmd(cmd *cobra.Command, con *console.SliverClient, args []string) {
 				con.PrintErrorf("Failed to decode response %s\n", err)
 				return
 			}
-			PrintNetstat(netstat, implantPID, activeC2, numeric, con)
+			PrintNetstat(netstat, implantPID, "", numeric, con)
 		})
 		con.PrintAsyncResponse(netstat.Response)
 	} else {
-		PrintNetstat(netstat, implantPID, activeC2, numeric, con)
+		PrintNetstat(netstat, implantPID, "", numeric, con)
 	}
 }
 
@@ -115,16 +114,6 @@ func PrintNetstat(netstat *sliverpb.Netstat, implantPID int32, activeC2 string, 
 		}
 	}
 	con.Printf("%s\n", tw.Render())
-}
-
-func getActiveC2(session *clientpb.Session, beacon *clientpb.Beacon) string {
-	if session != nil {
-		return session.ActiveC2
-	}
-	if beacon != nil {
-		return beacon.ActiveC2
-	}
-	return ""
 }
 
 func getPID(session *clientpb.Session, beacon *clientpb.Beacon) int32 {

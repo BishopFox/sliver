@@ -73,13 +73,7 @@ func GunzipBuf(data []byte) []byte {
 
 // Encode - Compress data with gzip
 func (g Gzip) Encode(data []byte) ([]byte, error) {
-	var buf bytes.Buffer
-	gzipWriter := gzipWriterPools.Get().(*gzip.Writer)
-	gzipWriter.Reset(&buf)
-	gzipWriter.Write(data)
-	gzipWriter.Close()
-	gzipWriterPools.Put(gzipWriter)
-	return buf.Bytes(), nil
+	return GzipBuf(data)
 }
 
 // Decode - Uncompressed data with gzip

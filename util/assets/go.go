@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 type goPlatform struct {
@@ -154,7 +155,7 @@ func (r *runner) buildGoAssets() error {
 
 func removePaths(root string, paths []string) error {
 	for _, path := range paths {
-		path = trimLeadingDot(path)
+		path = strings.TrimPrefix(path, "./")
 		if path == "" {
 			continue
 		}

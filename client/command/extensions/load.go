@@ -122,8 +122,6 @@ type ExtCommand struct {
 	Manifest *ExtensionManifest
 }
 
-//type MultiManifest []*ExtensionManifest
-
 type extensionFile struct {
 	OS   string `json:"os"`
 	Arch string `json:"arch"`

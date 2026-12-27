@@ -35,7 +35,7 @@ func SelectOperator(title string, operators []string, value *string) error {
 			return nil
 		})
 
-	form := newConsoleForm(huh.NewGroup(field))
+	form := huh.NewForm(huh.NewGroup(field))
 	return runConsoleForm(form)
 }
 

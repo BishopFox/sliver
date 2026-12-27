@@ -99,21 +99,6 @@ func buildOSRelease(properties map[string]string) string {
 	return fmt.Sprintf("%s %s (%s)", productName, productVersion, productBuildVersion)
 }
 
-func normalizeArch(arch string) string {
-	arch = strings.TrimSpace(arch)
-	if arch == "" {
-		return ""
-	}
-	switch strings.ToLower(arch) {
-	case "amd64":
-		return "x86_64"
-	case "i386", "i486", "i586", "i686", "x86":
-		return "x86"
-	default:
-		return arch
-	}
-}
-
 func formatDetailedVersion(osRelease, kernel, arch string) string {
 	parts := make([]string, 0, 3)
 	if osRelease != "" {

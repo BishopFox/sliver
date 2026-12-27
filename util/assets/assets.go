@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 )
 
@@ -151,8 +150,4 @@ func ensureDir(path string) error {
 		return errors.New("empty directory path")
 	}
 	return os.MkdirAll(path, 0o755)
-}
-
-func trimLeadingDot(path string) string {
-	return strings.TrimPrefix(path, "./")
 }

@@ -44,8 +44,8 @@ func TestKickOperatorClosesActiveEventStreams(t *testing.T) {
 	operatorName := uniqueKickOperatorName(t)
 	t.Cleanup(func() {
 		_ = removeOperator(operatorName)
-		_ = revokeOperatorClientCertificate(operatorName)
-		closeOperatorStreams(operatorName)
+		_ = certs.OperatorClientRemoveCertificate(operatorName)
+		servertransport.CloseOperatorStreams(operatorName)
 	})
 
 	config := mustNewOperatorAssetsConfig(t, operatorName)
@@ -118,8 +118,8 @@ func TestKickOperatorRevokesAccessWhenWireGuardIPReleaseFails(t *testing.T) {
 	operatorName := uniqueKickOperatorName(t)
 	t.Cleanup(func() {
 		_ = removeOperator(operatorName)
-		_ = revokeOperatorClientCertificate(operatorName)
-		closeOperatorStreams(operatorName)
+		_ = certs.OperatorClientRemoveCertificate(operatorName)
+		servertransport.CloseOperatorStreams(operatorName)
 	})
 
 	config := mustNewWireGuardKickOperatorConfig(t, operatorName)

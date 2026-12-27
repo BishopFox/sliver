@@ -207,7 +207,6 @@ var dataIsLoopbackHost = []struct {
 	{"", false},
 	{"1.2.3.4", false},
 	{"test.endpoint.rapid7.com", false},
-	{"test.endpoint.rapid7.com", false},
 }
 
 func TestIsLoopbackHost(t *testing.T) {

@@ -582,13 +582,7 @@ func ListenerByJobID(JobID uint32) (*clientpb.ListenerJob, error) {
 	err := Session().Where(&models.ListenerJob{JobID: JobID}).Find(&listenerJob).Error
 
 	switch listenerJob.Type {
-	case constants.HttpStr:
-		HttpListener := models.HTTPListener{}
-		err = Session().Where(&models.HTTPListener{
-			ListenerJobID: listenerJob.ID,
-		}).Find(&HttpListener).Error
-		listenerJob.HttpListener = HttpListener
-	case constants.HttpsStr:
+	case constants.HttpStr, constants.HttpsStr:
 		HttpListener := models.HTTPListener{}
 		err = Session().Where(&models.HTTPListener{
 			ListenerJobID: listenerJob.ID,

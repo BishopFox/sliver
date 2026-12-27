@@ -241,19 +241,7 @@ func QueryDebugTargets(debugURL string) ([]ChromeDebugTarget, error) {
 
 // QueryExtensionDebugTargets - Query debug listener using HTTP client for Extensions only
 func QueryExtensionDebugTargets(debugURL string) ([]ChromeDebugTarget, error) {
-	resp, err := http.Get(debugURL)
-	if err != nil {
-		return nil, err
-	}
-	if resp.StatusCode != 200 {
-		return nil, errors.New("non-200 status code")
-	}
-	data, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-	debugContexts := []ChromeDebugTarget{}
-	err = json.Unmarshal(data, &debugContexts)
+	debugContexts, err := QueryDebugTargets(debugURL)
 	if err != nil {
 		return nil, err
 	}

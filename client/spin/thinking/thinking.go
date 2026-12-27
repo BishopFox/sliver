@@ -401,9 +401,6 @@ func makeGradientRamp(size int, stops ...color.Color) []color.Color {
 	}
 
 	numSegments := len(stops) - 1
-	if numSegments == 0 {
-		return nil
-	}
 	blended := make([]color.Color, 0, size)
 
 	segmentSizes := make([]int, numSegments)
@@ -422,9 +419,6 @@ func makeGradientRamp(size int, stops ...color.Color) []color.Color {
 		segmentSize := segmentSizes[i]
 
 		for j := range segmentSize {
-			if segmentSize == 0 {
-				continue
-			}
 			t := float64(j) / float64(segmentSize)
 			c := c1.BlendHcl(c2, t)
 			blended = append(blended, c)

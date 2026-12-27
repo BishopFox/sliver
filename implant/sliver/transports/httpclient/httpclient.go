@@ -374,7 +374,7 @@ func (s *SliverHTTPClient) establishSessionID(sessionInit []byte) error {
 	payload, _ := encoder.Encode(sessionInit)
 	reqBody := bytes.NewReader(payload)
 
-	uri := s.startSessionURL()
+	uri := s.parseSegments()
 	s.NonceQueryArgument(uri, nonce)
 
 	req := s.newHTTPRequest(http.MethodPost, uri, reqBody)
@@ -641,11 +641,6 @@ func (s *SliverHTTPClient) parseSegments() *url.URL {
 
 	curl.Path = s.pathJoinURL(s.randomPath(paths, files, extensions))
 
-	return curl
-}
-
-func (s *SliverHTTPClient) startSessionURL() *url.URL {
-	curl := s.parseSegments()
 	return curl
 }
 

@@ -1651,8 +1651,8 @@ func (m *aiModel) renderModal() string {
 }
 
 func (m *aiModel) renderInfoModal() string {
-	boxWidth := minInt(maxInt(20, m.width-4), 84)
-	bodyWidth := maxInt(20, boxWidth-6)
+	boxWidth := min(max(20, m.width-4), 84)
+	bodyWidth := max(20, boxWidth-6)
 	bodyLines := wrapText(m.modal.body, bodyWidth)
 
 	lines := []string{
@@ -1677,8 +1677,8 @@ func (m *aiModel) renderInfoModal() string {
 }
 
 func (m *aiModel) renderDeleteConfirmModal() string {
-	boxWidth := minInt(maxInt(20, m.width-4), 84)
-	bodyWidth := maxInt(20, boxWidth-6)
+	boxWidth := min(max(20, m.width-4), 84)
+	bodyWidth := max(20, boxWidth-6)
 	bodyLines := wrapText(m.modal.body, bodyWidth)
 
 	lines := []string{
@@ -1700,8 +1700,8 @@ func (m *aiModel) renderDeleteConfirmModal() string {
 }
 
 func (m *aiModel) renderContextModal() string {
-	boxWidth := minInt(maxInt(44, m.width-6), 96)
-	bodyWidth := maxInt(24, boxWidth-6)
+	boxWidth := min(max(44, m.width-6), 96)
+	bodyWidth := max(24, boxWidth-6)
 
 	lines := []string{
 		lipgloss.NewStyle().
@@ -1722,9 +1722,9 @@ func (m *aiModel) renderContextModal() string {
 	}
 
 	dismissHint := m.styles.chip.Width(bodyWidth).Render("esc / enter / q closes")
-	maxLines := maxInt(6, m.height-6)
+	maxLines := max(6, m.height-6)
 	if len(lines)+2 > maxLines {
-		lines = headLines(lines, maxInt(1, maxLines-3))
+		lines = headLines(lines, max(1, maxLines-3))
 		lines = append(lines, m.styles.subtleText.Width(bodyWidth).Render("Resize the terminal to view more context."))
 	}
 	lines = append(lines, "", dismissHint)
@@ -1739,8 +1739,8 @@ func (m *aiModel) renderContextModal() string {
 }
 
 func (m *aiModel) renderNewConversationModal() string {
-	boxWidth := minInt(maxInt(36, m.width-6), 84)
-	bodyWidth := maxInt(24, boxWidth-6)
+	boxWidth := min(max(36, m.width-6), 84)
+	bodyWidth := max(24, boxWidth-6)
 
 	lines := []string{
 		lipgloss.NewStyle().
@@ -1769,8 +1769,8 @@ func (m *aiModel) renderNewConversationModal() string {
 }
 
 func (m *aiModel) renderThinkingLevelModal() string {
-	boxWidth := minInt(maxInt(52, m.width-6), 96)
-	bodyWidth := maxInt(28, boxWidth-6)
+	boxWidth := min(max(52, m.width-6), 96)
+	bodyWidth := max(28, boxWidth-6)
 
 	lines := []string{
 		lipgloss.NewStyle().
@@ -1802,8 +1802,8 @@ func (m *aiModel) renderThinkingLevelModal() string {
 }
 
 func (m *aiModel) renderTargetSelectModal() string {
-	boxWidth := minInt(maxInt(60, m.width-6), 112)
-	bodyWidth := maxInt(32, boxWidth-6)
+	boxWidth := min(max(60, m.width-6), 112)
+	bodyWidth := max(32, boxWidth-6)
 
 	description := "Select the session or beacon to make active in this AI view."
 	if m.currentConversation != nil && strings.TrimSpace(m.currentConversation.GetID()) != "" {
@@ -1827,7 +1827,7 @@ func (m *aiModel) renderTargetSelectModal() string {
 		}
 		lines = append(lines, m.styles.subtleText.Width(bodyWidth).Render(status))
 	} else {
-		maxOptionLines := maxInt(6, m.height-16)
+		maxOptionLines := max(6, m.height-16)
 		for _, optionLine := range m.renderTargetSelectModalOptions(bodyWidth, maxOptionLines) {
 			lines = append(lines, optionLine)
 		}
@@ -1848,8 +1848,8 @@ func (m *aiModel) renderTargetSelectModal() string {
 }
 
 func (m *aiModel) renderExperimentalWarningModal() string {
-	boxWidth := minInt(maxInt(44, m.width-6), 100)
-	bodyWidth := maxInt(24, boxWidth-6)
+	boxWidth := min(max(44, m.width-6), 100)
+	bodyWidth := max(24, boxWidth-6)
 	bodyLines := wrapText(m.modal.body, bodyWidth)
 
 	lines := []string{
@@ -1890,7 +1890,7 @@ func (m *aiModel) renderThinkingLevelModalOptions(width int) []string {
 		}
 		lines = append(lines, style.Width(width).Render(truncateText(prefix+option.label, width)))
 		if option.description != "" {
-			for _, line := range wrapText(option.description, maxInt(1, width-3)) {
+			for _, line := range wrapText(option.description, max(1, width-3)) {
 				lines = append(lines, m.styles.subtleText.Width(width).Render("   "+line))
 			}
 		}
@@ -1936,7 +1936,7 @@ func (m *aiModel) renderTargetSelectModalOption(width int, idx int, option aiTar
 		if strings.TrimSpace(metadata) == "" {
 			continue
 		}
-		for _, line := range wrapText(metadata, maxInt(1, width-3)) {
+		for _, line := range wrapText(metadata, max(1, width-3)) {
 			lines = append(lines, m.styles.subtleText.Width(width).Render("   "+line))
 		}
 	}
@@ -2060,7 +2060,7 @@ func (m *aiModel) renderContextModalSection(width int, section aiContextSection)
 
 func (m *aiModel) renderContextModalFieldLines(width int, field aiContextField) []string {
 	labelWidth := clampInt(width/6, 8, 12)
-	valueWidth := maxInt(1, width-(labelWidth+4))
+	valueWidth := max(1, width-(labelWidth+4))
 	value := strings.TrimSpace(field.value)
 	if value == "" {
 		value = "<unset>"
@@ -2098,8 +2098,8 @@ func (m *aiModel) renderModalOverlay(base string) string {
 	box := m.renderModal()
 	boxWidth := lipgloss.Width(box)
 	boxHeight := lipgloss.Height(box)
-	left := maxInt(0, (m.width-boxWidth)/2)
-	top := maxInt(0, (m.height-boxHeight)/2)
+	left := max(0, (m.width-boxWidth)/2)
+	top := max(0, (m.height-boxHeight)/2)
 	return overlayContent(base, box, left, top, m.width)
 }
 
@@ -2109,7 +2109,7 @@ func (m *aiModel) renderToastOverlay(base string) string {
 		return base
 	}
 	boxWidth := lipgloss.Width(box)
-	left := maxInt(0, m.width-boxWidth-2)
+	left := max(0, m.width-boxWidth-2)
 	return overlayContent(base, box, left, 1, m.width)
 }
 
@@ -2118,7 +2118,7 @@ func (m *aiModel) renderToastStack() string {
 		return ""
 	}
 
-	blocks := make([]string, 0, minInt(len(m.toasts), aiToastStackLimit))
+	blocks := make([]string, 0, min(len(m.toasts), aiToastStackLimit))
 	for _, toast := range m.toasts {
 		if block := m.renderToast(toast); block != "" {
 			blocks = append(blocks, block)
@@ -2138,8 +2138,8 @@ func (m *aiModel) renderToast(toast *aiToastState) string {
 		return ""
 	}
 
-	boxWidth := minInt(maxInt(28, m.width/3), 72)
-	bodyWidth := maxInt(20, boxWidth-6)
+	boxWidth := min(max(28, m.width/3), 72)
+	bodyWidth := max(20, boxWidth-6)
 	backgroundColor := clienttheme.DefaultMod(25)
 
 	title := "Event"
@@ -2218,7 +2218,7 @@ func (m *aiModel) renderBody(height int) string {
 	switch {
 	case m.width >= 78:
 		sidebarWidth := clampInt(m.width/4, 24, 28)
-		transcriptWidth := maxInt(40, m.width-sidebarWidth)
+		transcriptWidth := max(40, m.width-sidebarWidth)
 		return lipgloss.JoinHorizontal(
 			lipgloss.Top,
 			m.renderSidebar(sidebarWidth, height),
@@ -2227,7 +2227,7 @@ func (m *aiModel) renderBody(height int) string {
 
 	default:
 		sidebarHeight := clampInt(height/4, 5, 7)
-		transcriptHeight := maxInt(6, height-sidebarHeight)
+		transcriptHeight := max(6, height-sidebarHeight)
 		return lipgloss.JoinVertical(
 			lipgloss.Left,
 			m.renderSidebar(m.width, sidebarHeight),
@@ -2252,9 +2252,9 @@ func (m *aiModel) renderSidebar(width, height int) string {
 		return m.renderPane(width, height, aiFocusSidebar, headLines(lines, innerHeight))
 	}
 
-	bodyHeight := maxInt(1, innerHeight-1)
+	bodyHeight := max(1, innerHeight-1)
 	for i, conversation := range m.conversations {
-		line := conversationListLabel(conversation, maxInt(1, innerWidth-2))
+		line := conversationListLabel(conversation, max(1, innerWidth-2))
 		if i == m.selectedConversation {
 			line = "> " + line
 			style := m.styles.itemSelected
@@ -2279,7 +2279,7 @@ func (m *aiModel) renderTranscript(width, height int) string {
 	contentWidth := m.transcriptContentWidth(innerWidth)
 	content := m.renderTranscriptDisplayContent(contentWidth)
 	contentLines := transcriptContentStyledLines(content)
-	bodyHeight := maxInt(1, innerHeight-m.transcriptHeaderLineCount())
+	bodyHeight := max(1, innerHeight-m.transcriptHeaderLineCount())
 	headerLines := m.renderTranscriptHeaderLines(innerWidth, bodyHeight, contentLines)
 	lines := append([]string(nil), headerLines...)
 	lines = append(lines, m.visibleTranscriptLines(content, bodyHeight)...)
@@ -2290,7 +2290,7 @@ func (m *aiModel) renderTranscript(width, height int) string {
 		pane = overlayContent(
 			pane,
 			scrollbar,
-			maxInt(0, width-4),
+			max(0, width-4),
 			1+m.transcriptHeaderLineCount(),
 			width,
 		)
@@ -2298,7 +2298,7 @@ func (m *aiModel) renderTranscript(width, height int) string {
 	return overlayContent(
 		pane,
 		m.renderTranscriptRightEdge(height),
-		maxInt(0, width-1),
+		max(0, width-1),
 		0,
 		width,
 	)
@@ -2343,7 +2343,7 @@ func (m *aiModel) renderPendingPromptContent(width int) []aiTranscriptContentLin
 		OperatorName: m.ctx.connection.Operator,
 		Role:         "user",
 	})
-	return renderTranscriptBoxBlockContent(width, label, "user", []string{"pending"}, wrapText(prompt, maxInt(1, width-4)), true)
+	return renderTranscriptBoxBlockContent(width, label, "user", []string{"pending"}, wrapText(prompt, max(1, width-4)), true)
 }
 
 func (m *aiModel) renderAwaitingResponseLines(width int) []string {
@@ -2450,7 +2450,7 @@ func (m *aiModel) renderNewConversationSystemPromptInput(width int) string {
 }
 
 func (m *aiModel) renderNewConversationField(width int, labelText string, placeholder string, focus aiModalFocusTarget) string {
-	contentWidth := maxInt(1, width-4)
+	contentWidth := max(1, width-4)
 	label := lipgloss.NewStyle().
 		Bold(true).
 		Foreground(clienttheme.Primary()).
@@ -2478,7 +2478,7 @@ func (m *aiModel) renderNewConversationFieldContent(width int, placeholder strin
 	}
 	focused := m.modal.focus == focus
 	if len(input) == 0 {
-		placeholder = truncateText(placeholder, maxInt(1, width))
+		placeholder = truncateText(placeholder, max(1, width))
 		if focused {
 			if width == 1 {
 				return m.styles.cursor.Render(" ")
@@ -2591,14 +2591,14 @@ func (m *aiModel) startAIStartup() tea.Cmd {
 
 func (m *aiModel) renderInputLine(width int) string {
 	prefix := m.styles.roleUser.Render(">>>")
-	available := maxInt(1, width-4)
+	available := max(1, width-4)
 	content := m.renderInputContent(available)
 	return prefix + " " + content
 }
 
 func (m *aiModel) renderInputContent(width int) string {
 	if len(m.input) == 0 {
-		placeholder := truncateText("Ask Sliver AI about the active target...", maxInt(1, width))
+		placeholder := truncateText("Ask Sliver AI about the active target...", max(1, width))
 		if m.focus == aiFocusComposer {
 			if width == 1 {
 				return m.styles.cursor.Render(" ")
@@ -2628,7 +2628,7 @@ func (m *aiModel) layoutHeights() (int, int, int, int) {
 	headerHeight := 1
 	composerHeight := 4
 	footerHeight := 1
-	bodyHeight := maxInt(1, m.height-headerHeight-composerHeight-footerHeight)
+	bodyHeight := max(1, m.height-headerHeight-composerHeight-footerHeight)
 	return headerHeight, composerHeight, footerHeight, bodyHeight
 }
 
@@ -2654,7 +2654,7 @@ func (m *aiModel) currentPaneRects() aiPaneRects {
 			transcript: aiPaneRect{
 				x:      sidebarWidth,
 				y:      bodyY,
-				width:  maxInt(40, m.width-sidebarWidth),
+				width:  max(40, m.width-sidebarWidth),
 				height: bodyHeight,
 			},
 			composer: aiPaneRect{
@@ -2677,7 +2677,7 @@ func (m *aiModel) currentPaneRects() aiPaneRects {
 				x:      0,
 				y:      bodyY + sidebarHeight,
 				width:  m.width,
-				height: maxInt(6, bodyHeight-sidebarHeight),
+				height: max(6, bodyHeight-sidebarHeight),
 			},
 			composer: aiPaneRect{
 				x:      0,
@@ -2714,7 +2714,7 @@ func (m *aiModel) sidebarConversationIndexAt(x, y int) (int, bool) {
 		return 0, false
 	}
 
-	maxVisible := minInt(len(m.conversations), maxInt(1, innerPaneHeight(rect.height)-1))
+	maxVisible := min(len(m.conversations), max(1, innerPaneHeight(rect.height)-1))
 	idx := innerY - 1
 	if idx < 0 || idx >= maxVisible {
 		return 0, false
@@ -2728,10 +2728,10 @@ func (m *aiModel) currentTranscriptPaneSize() (int, int) {
 	switch {
 	case m.width >= 78:
 		sidebarWidth := clampInt(m.width/4, 24, 28)
-		return maxInt(40, m.width-sidebarWidth), bodyHeight
+		return max(40, m.width-sidebarWidth), bodyHeight
 	default:
 		sidebarHeight := clampInt(bodyHeight/4, 5, 7)
-		return m.width, maxInt(6, bodyHeight-sidebarHeight)
+		return m.width, max(6, bodyHeight-sidebarHeight)
 	}
 }
 
@@ -2739,7 +2739,7 @@ func (m *aiModel) currentTranscriptViewportSize() (int, int) {
 	paneWidth, paneHeight := m.currentTranscriptPaneSize()
 	innerWidth := innerPaneWidth(paneWidth)
 	innerHeight := innerPaneHeight(paneHeight)
-	return m.transcriptContentWidth(innerWidth), maxInt(1, innerHeight-m.transcriptHeaderLineCount())
+	return m.transcriptContentWidth(innerWidth), max(1, innerHeight-m.transcriptHeaderLineCount())
 }
 
 func (m *aiModel) transcriptHeaderLineCount() int {
@@ -2754,9 +2754,9 @@ func (m *aiModel) renderTranscriptHeaderLines(width, viewportHeight int, content
 	}
 	usageWidth := clampInt(width/3, 12, 34)
 	usage := m.renderContextWindowUsageHeader(usageWidth)
-	titleWidth := maxInt(1, width-lipgloss.Width(line1Label)-1)
+	titleWidth := max(1, width-lipgloss.Width(line1Label)-1)
 	if usage != "" {
-		titleWidth = maxInt(1, width-lipgloss.Width(line1Label)-lipgloss.Width(usage)-2)
+		titleWidth = max(1, width-lipgloss.Width(line1Label)-lipgloss.Width(usage)-2)
 	}
 	left := line1Label + " " + m.styles.heading.Render(truncateText(title, titleWidth))
 	line1 := joinStyledLeftRight(width, left, usage)
@@ -2792,20 +2792,20 @@ func (m *aiModel) transcriptScrollSummary(viewportHeight, totalLines int) string
 	if viewportHeight <= 0 || totalLines <= 0 {
 		return ""
 	}
-	maxScroll := maxInt(0, totalLines-viewportHeight)
+	maxScroll := max(0, totalLines-viewportHeight)
 	scroll := clampInt(m.transcriptScroll, 0, maxScroll)
 	if maxScroll == 0 {
-		end := minInt(totalLines, scroll+viewportHeight)
+		end := min(totalLines, scroll+viewportHeight)
 		return fmt.Sprintf("lines %d/%d", end, totalLines)
 	}
 	if m.transcriptFollow || scroll >= maxScroll {
 		scroll = maxScroll
-		start := minInt(totalLines, scroll+1)
-		end := minInt(totalLines, scroll+viewportHeight)
+		start := min(totalLines, scroll+1)
+		end := min(totalLines, scroll+viewportHeight)
 		return fmt.Sprintf("latest %d-%d/%d", start, end, totalLines)
 	}
-	start := minInt(totalLines, scroll+1)
-	end := minInt(totalLines, scroll+viewportHeight)
+	start := min(totalLines, scroll+1)
+	end := min(totalLines, scroll+viewportHeight)
 	return fmt.Sprintf("lines %d-%d/%d", start, end, totalLines)
 }
 
@@ -2815,7 +2815,7 @@ func (m *aiModel) visibleTranscriptLines(content []aiTranscriptContentLine, view
 	}
 
 	scroll, end := m.currentTranscriptScrollRange(len(content), viewportHeight)
-	visible := make([]string, 0, maxInt(0, end-scroll))
+	visible := make([]string, 0, max(0, end-scroll))
 	for idx := scroll; idx < end; idx++ {
 		visible = append(visible, m.renderVisibleTranscriptLine(content, idx))
 	}
@@ -2827,15 +2827,15 @@ func (m *aiModel) transcriptScrollbarCells(viewportHeight, totalLines int) []boo
 		return nil
 	}
 
-	maxScroll := maxInt(1, totalLines-viewportHeight)
+	maxScroll := max(1, totalLines-viewportHeight)
 	scroll := clampInt(m.transcriptScroll, 0, maxScroll)
 	if m.transcriptFollow {
 		scroll = maxScroll
 	}
 
-	thumbHeight := maxInt(1, (viewportHeight*viewportHeight+totalLines/2)/totalLines)
-	thumbHeight = minInt(viewportHeight, thumbHeight)
-	trackSpan := maxInt(0, viewportHeight-thumbHeight)
+	thumbHeight := max(1, (viewportHeight*viewportHeight+totalLines/2)/totalLines)
+	thumbHeight = min(viewportHeight, thumbHeight)
+	trackSpan := max(0, viewportHeight-thumbHeight)
 	thumbStart := 0
 	if trackSpan > 0 {
 		thumbStart = (scroll*trackSpan + maxScroll/2) / maxScroll
@@ -2869,12 +2869,12 @@ func (m *aiModel) currentTranscriptScrollRange(totalLines, viewportHeight int) (
 		return 0, 0
 	}
 
-	maxScroll := maxInt(0, totalLines-viewportHeight)
+	maxScroll := max(0, totalLines-viewportHeight)
 	scroll := clampInt(m.transcriptScroll, 0, maxScroll)
 	if m.transcriptFollow {
 		scroll = maxScroll
 	}
-	return scroll, minInt(totalLines, scroll+viewportHeight)
+	return scroll, min(totalLines, scroll+viewportHeight)
 }
 
 func (m *aiModel) transcriptScrollbarRowAt(x, y int, clamp bool) (int, bool) {
@@ -2908,7 +2908,6 @@ func (m *aiModel) transcriptScrollbarRowAt(x, y int, clamp bool) (int, bool) {
 		if !clamp {
 			return 0, false
 		}
-		innerX = clampInt(innerX, contentWidth, maxInt(contentWidth, innerWidth-1))
 	}
 
 	innerY := y - rect.y - 1
@@ -2977,7 +2976,7 @@ func (m *aiModel) syncTranscriptViewport() {
 	}
 
 	contentLines := m.renderTranscriptDisplayContentLines(width)
-	maxScroll := maxInt(0, len(contentLines)-viewportHeight)
+	maxScroll := max(0, len(contentLines)-viewportHeight)
 	if m.transcriptFollow {
 		m.transcriptScroll = maxScroll
 		return
@@ -2997,7 +2996,7 @@ func (m *aiModel) scrollTranscript(delta int) {
 	}
 
 	contentLines := m.renderTranscriptDisplayContentLines(width)
-	maxScroll := maxInt(0, len(contentLines)-viewportHeight)
+	maxScroll := max(0, len(contentLines)-viewportHeight)
 	if maxScroll == 0 {
 		m.transcriptScroll = 0
 		m.transcriptFollow = true
@@ -3019,7 +3018,7 @@ func (m *aiModel) scrollTranscriptToScrollbarRow(row int) {
 	}
 
 	totalLines := len(m.renderTranscriptDisplayContent(width))
-	maxScroll := maxInt(0, totalLines-viewportHeight)
+	maxScroll := max(0, totalLines-viewportHeight)
 	if maxScroll == 0 {
 		m.transcriptScroll = 0
 		m.transcriptFollow = true
@@ -3027,9 +3026,9 @@ func (m *aiModel) scrollTranscriptToScrollbarRow(row int) {
 	}
 
 	row = clampInt(row, 0, viewportHeight-1)
-	thumbHeight := maxInt(1, (viewportHeight*viewportHeight+totalLines/2)/totalLines)
-	thumbHeight = minInt(viewportHeight, thumbHeight)
-	trackSpan := maxInt(0, viewportHeight-thumbHeight)
+	thumbHeight := max(1, (viewportHeight*viewportHeight+totalLines/2)/totalLines)
+	thumbHeight = min(viewportHeight, thumbHeight)
+	trackSpan := max(0, viewportHeight-thumbHeight)
 	if trackSpan == 0 {
 		m.transcriptScroll = maxScroll
 		m.transcriptFollow = true
@@ -3043,7 +3042,7 @@ func (m *aiModel) scrollTranscriptToScrollbarRow(row int) {
 
 func (m *aiModel) scrollTranscriptPage(delta int) {
 	_, viewportHeight := m.currentTranscriptViewportSize()
-	m.scrollTranscript(delta * maxInt(1, viewportHeight-1))
+	m.scrollTranscript(delta * max(1, viewportHeight-1))
 }
 
 func (m *aiModel) scrollTranscriptToTop() {
@@ -3053,7 +3052,7 @@ func (m *aiModel) scrollTranscriptToTop() {
 	}
 
 	contentLines := m.renderTranscriptDisplayContentLines(width)
-	maxScroll := maxInt(0, len(contentLines)-viewportHeight)
+	maxScroll := max(0, len(contentLines)-viewportHeight)
 	m.transcriptScroll = 0
 	m.transcriptFollow = maxScroll == 0
 }
@@ -3325,10 +3324,7 @@ func (m *aiModel) defaultSystemPrompt() string {
 			}
 		}
 	}
-	if m.config != nil {
-		return m.serverDefaultSystemPrompt()
-	}
-	return ""
+	return m.serverDefaultSystemPrompt()
 }
 
 func (m *aiModel) serverDefaultSystemPrompt() string {
@@ -3575,7 +3571,7 @@ func (m *aiModel) applyOptimisticPrompt(conversation *clientpb.AIConversation, m
 
 			m.upsertConversationMessage(optimistic, pending)
 
-			lastUpdate := maxInt64(pending.GetUpdatedAt(), pending.GetCreatedAt())
+			lastUpdate := max(pending.GetUpdatedAt(), pending.GetCreatedAt())
 			if lastUpdate == 0 {
 				lastUpdate = time.Now().Unix()
 			}
@@ -3799,12 +3795,12 @@ func (m *aiModel) transcriptDisplayContent(width int) []aiTranscriptContentLine 
 		placeholder = "Loading conversation..."
 	}
 	return []aiTranscriptContentLine{{
-		styled: m.styles.subtleText.Width(maxInt(1, width)).Render(truncateText(placeholder, maxInt(1, width))),
+		styled: m.styles.subtleText.Width(max(1, width)).Render(truncateText(placeholder, max(1, width))),
 	}}
 }
 
 func (m *aiModel) transcriptContentWidth(innerWidth int) int {
-	return maxInt(1, innerWidth-m.transcriptScrollbarColumns(innerWidth))
+	return max(1, innerWidth-m.transcriptScrollbarColumns(innerWidth))
 }
 
 func (m *aiModel) transcriptScrollbarColumns(innerWidth int) int {
@@ -3854,58 +3850,6 @@ func (m *aiModel) scheduleTranscriptRender() tea.Cmd {
 			content:  content,
 		}
 	}
-}
-
-func (m *aiModel) shouldSkipConversationEventReload(conversation *clientpb.AIConversation) bool {
-	if conversation == nil || !m.awaitingResponse {
-		return false
-	}
-	if isAIConversationDeleteEvent(conversation) {
-		return false
-	}
-	if !conversationAwaitingResponse(m.currentConversation) {
-		return false
-	}
-
-	currentID := strings.TrimSpace(m.currentConversation.GetID())
-	eventID := strings.TrimSpace(conversation.GetID())
-	if currentID == "" || eventID == "" || currentID != eventID {
-		return false
-	}
-
-	eventUpdatedAt := conversation.GetUpdatedAt()
-	currentUpdatedAt := m.currentConversation.GetUpdatedAt()
-	if eventUpdatedAt > currentUpdatedAt {
-		return false
-	}
-
-	// Ignore redundant sync events for the same optimistic user message and keep
-	// the local pending animation running until the assistant reply arrives.
-	return true
-}
-
-func isAIConversationDeleteEvent(conversation *clientpb.AIConversation) bool {
-	if conversation == nil {
-		return false
-	}
-	if strings.TrimSpace(conversation.GetID()) == "" {
-		return false
-	}
-	if conversation.GetCreatedAt() != 0 || conversation.GetUpdatedAt() != 0 {
-		return false
-	}
-	if len(conversation.GetMessages()) != 0 {
-		return false
-	}
-	if strings.TrimSpace(conversation.GetProvider()) != "" ||
-		strings.TrimSpace(conversation.GetModel()) != "" ||
-		strings.TrimSpace(conversation.GetThinkingLevel()) != "" ||
-		strings.TrimSpace(conversation.GetTitle()) != "" ||
-		strings.TrimSpace(conversation.GetSummary()) != "" ||
-		strings.TrimSpace(conversation.GetSystemPrompt()) != "" {
-		return false
-	}
-	return true
 }
 
 func (m aiFocus) String() string {
@@ -4391,7 +4335,7 @@ func renderMarkdownWithGlow(width int, markdown string) (string, error) {
 	// which can leak OSC/CSI responses back into the TUI input stream.
 	renderer, err := glamour.NewTermRenderer(
 		glamour.WithStandardStyle("dark"),
-		glamour.WithWordWrap(maxInt(8, width)),
+		glamour.WithWordWrap(max(8, width)),
 		glamour.WithPreservedNewLines(),
 	)
 	if err != nil {
@@ -4459,9 +4403,6 @@ func selectedConversationID(conversation *clientpb.AIConversation, fallbackID st
 
 func conversationIndexByID(conversations []*clientpb.AIConversation, id string) int {
 	if strings.TrimSpace(id) == "" {
-		if len(conversations) == 0 {
-			return 0
-		}
 		return 0
 	}
 	for i, conversation := range conversations {
@@ -4625,7 +4566,7 @@ func renderAIContextWindowBar(width int, usage *clientpb.AIContextWindowUsage) s
 	fraction := aiContextWindowFraction(usage)
 	filled := int(float64(width)*fraction + 0.5)
 	filled = clampInt(filled, 0, width)
-	empty := maxInt(0, width-filled)
+	empty := max(0, width-filled)
 
 	fill := lipgloss.NewStyle().Foreground(aiContextWindowAccentColor(usage)).Render(strings.Repeat("█", filled))
 	background := lipgloss.NewStyle().Foreground(clienttheme.DefaultMod(300)).Render(strings.Repeat("░", empty))
@@ -5002,8 +4943,8 @@ func sortConversationMessages(messages []*clientpb.AIConversationMessage) {
 		if left.GetSequence() != right.GetSequence() {
 			return left.GetSequence() < right.GetSequence()
 		}
-		leftCreated := maxInt64(left.GetCreatedAt(), left.GetUpdatedAt())
-		rightCreated := maxInt64(right.GetCreatedAt(), right.GetUpdatedAt())
+		leftCreated := max(left.GetCreatedAt(), left.GetUpdatedAt())
+		rightCreated := max(right.GetCreatedAt(), right.GetUpdatedAt())
 		if leftCreated != rightCreated {
 			return leftCreated < rightCreated
 		}
@@ -5105,13 +5046,6 @@ func lastConversationMessage(conversation *clientpb.AIConversation) *clientpb.AI
 		}
 	}
 	return nil
-}
-
-func maxInt64(a, b int64) int64 {
-	if a > b {
-		return a
-	}
-	return b
 }
 
 func providerDisplay(provider *clientpb.AIProviderConfig) string {
@@ -5318,13 +5252,13 @@ func renderConversationTranscript(width int, conversation *clientpb.AIConversati
 	}
 
 	if conversation == nil {
-		return renderTranscriptSectionBlockContent(width, "Conversation", "system", nil, wrapText("Create a new conversation or submit a prompt to start one.", maxInt(1, width)))
+		return renderTranscriptSectionBlockContent(width, "Conversation", "system", nil, wrapText("Create a new conversation or submit a prompt to start one.", max(1, width)))
 	}
 
 	lines := []aiTranscriptContentLine{}
 
 	if summary := strings.TrimSpace(conversation.GetSummary()); summary != "" {
-		lines = appendTranscriptContentBlock(lines, renderTranscriptSectionBlockContent(width, "Summary", "system", nil, wrapText(summary, maxInt(1, width))))
+		lines = appendTranscriptContentBlock(lines, renderTranscriptSectionBlockContent(width, "Summary", "system", nil, wrapText(summary, max(1, width))))
 	}
 
 	messageCount := 0
@@ -5348,13 +5282,13 @@ func renderConversationTranscript(width int, conversation *clientpb.AIConversati
 			messageBlockLabel(conversation, message),
 			messageBlockRole(message),
 			meta,
-			renderConversationMessageBodyLines(maxInt(1, width-4), message),
+			renderConversationMessageBodyLines(max(1, width-4), message),
 			true,
 		))
 	}
 
 	if messageCount == 0 {
-		lines = appendTranscriptContentBlock(lines, renderTranscriptSectionBlockContent(width, "Conversation", "system", nil, wrapText("No messages yet. Type a prompt below to start this thread.", maxInt(1, width))))
+		lines = appendTranscriptContentBlock(lines, renderTranscriptSectionBlockContent(width, "Conversation", "system", nil, wrapText("No messages yet. Type a prompt below to start this thread.", max(1, width))))
 	}
 
 	return lines
@@ -5380,7 +5314,7 @@ func renderConversationMessageBlockLines(width int, conversation *clientpb.AICon
 		messageBlockLabel(conversation, message),
 		messageBlockRole(message),
 		meta,
-		renderConversationMessageBodyLines(maxInt(1, width-4), message),
+		renderConversationMessageBodyLines(max(1, width-4), message),
 	)
 }
 
@@ -5409,7 +5343,7 @@ func renderTranscriptMarkdownBodyLines(width int, content string, empty string) 
 		return []string{empty}
 	}
 
-	rendered, err := renderMarkdownWithGlow(maxInt(8, width), content)
+	rendered, err := renderMarkdownWithGlow(max(8, width), content)
 	if err != nil {
 		return wrapText(content, width)
 	}
@@ -5434,7 +5368,7 @@ func renderTranscriptPlainBodyLines(width int, content string, empty string) []s
 			lines = append(lines, "")
 			continue
 		}
-		lines = append(lines, wrapText(rawLine, maxInt(1, width))...)
+		lines = append(lines, wrapText(rawLine, max(1, width))...)
 	}
 	if len(lines) == 0 {
 		return []string{empty}
@@ -5601,7 +5535,7 @@ func renderTranscriptBoxBlockContent(width int, label, role string, meta []strin
 		pieces = append(pieces, styles.meta.Render(metaText))
 	}
 
-	header := fitStyledPieces(maxInt(1, width-3), pieces)
+	header := fitStyledPieces(max(1, width-3), pieces)
 	lines := []aiTranscriptContentLine{{styled: renderTranscriptBoxTopLine(width, styles.border, header)}}
 	for _, line := range contentLines {
 		text := ansi.Strip(line)
@@ -5702,10 +5636,6 @@ func transcriptSpeakerStyle(label, role string) transcriptSpeakerStyles {
 	accent := transcriptSpeakerPalette()[transcriptSpeakerPaletteIndex(label, role)]
 	borderColor := accent
 	headerColor := accent
-	if role == "user" {
-		borderColor = clienttheme.Primary()
-		headerColor = clienttheme.Primary()
-	}
 	return transcriptSpeakerStyles{
 		border: lipgloss.NewStyle().Foreground(borderColor),
 		label: lipgloss.NewStyle().
@@ -5821,7 +5751,7 @@ func inputWindow(input []rune, cursor, width int) ([]rune, int) {
 			start = len(input) - width
 		}
 	}
-	end := minInt(len(input), start+width)
+	end := min(len(input), start+width)
 	return input[start:end], cursor - start
 }
 
@@ -6054,7 +5984,7 @@ func renderSelectedTranscriptText(text string, start, end int, style lipgloss.St
 	if start >= width {
 		return text
 	}
-	end = minInt(end, width)
+	end = min(end, width)
 	if end <= start {
 		return text
 	}
@@ -6105,13 +6035,13 @@ func joinStyledLeftRight(width int, left string, right string) string {
 	}
 
 	leftWidth := ansi.StringWidth(left)
-	availableLeft := maxInt(0, width-rightWidth-1)
+	availableLeft := max(0, width-rightWidth-1)
 	if leftWidth > availableLeft {
 		left = ansi.Cut(left, 0, availableLeft)
 		leftWidth = ansi.StringWidth(left)
 	}
 
-	gap := maxInt(1, width-leftWidth-rightWidth)
+	gap := max(1, width-leftWidth-rightWidth)
 	return padANSIRight(left, leftWidth) + strings.Repeat(" ", gap) + right
 }
 
@@ -6122,7 +6052,7 @@ func overlayContent(base string, overlay string, left, top, width int) string {
 
 	baseLines := strings.Split(base, "\n")
 	overlayLines := strings.Split(overlay, "\n")
-	requiredHeight := maxInt(len(baseLines), top+len(overlayLines))
+	requiredHeight := max(len(baseLines), top+len(overlayLines))
 	for len(baseLines) < requiredHeight {
 		baseLines = append(baseLines, "")
 	}
@@ -6143,19 +6073,19 @@ func overlayLineAt(baseLine string, overlayLine string, left, width int) string 
 		left = 0
 	}
 	if width <= 0 {
-		width = maxInt(
+		width = max(
 			ansi.StringWidth(baseLine),
 			left+ansi.StringWidth(overlayLine),
 		)
 	}
 
-	prefix := ansi.Cut(baseLine, 0, minInt(left, width))
+	prefix := ansi.Cut(baseLine, 0, min(left, width))
 	prefixWidth := ansi.StringWidth(prefix)
 	if prefixWidth < left {
 		prefix += strings.Repeat(" ", left-prefixWidth)
 	}
 
-	suffixStart := minInt(width, left+ansi.StringWidth(overlayLine))
+	suffixStart := min(width, left+ansi.StringWidth(overlayLine))
 	suffix := ansi.Cut(baseLine, suffixStart, width)
 	visibleWidth := left + ansi.StringWidth(overlayLine) + ansi.StringWidth(suffix)
 	if visibleWidth < width {
@@ -6273,11 +6203,11 @@ func tailLines(lines []string, count int) []string {
 }
 
 func innerPaneWidth(width int) int {
-	return maxInt(1, width-aiPaneHorizontalChrome)
+	return max(1, width-aiPaneHorizontalChrome)
 }
 
 func innerPaneHeight(height int) int {
-	return maxInt(1, height-aiPaneVerticalChrome)
+	return max(1, height-aiPaneVerticalChrome)
 }
 
 func clampInt(value, low, high int) int {
@@ -6298,18 +6228,4 @@ func clampFloat64(value, low, high float64) float64 {
 		return high
 	}
 	return value
-}
-
-func minInt(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
-}
-
-func maxInt(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
 }

@@ -46,13 +46,6 @@ var validHives = []string{
 	"HKCR",
 }
 
-// var validTypes = []string{
-// 	"binary",
-// 	"dword",
-// 	"qword",
-// 	"string",
-// }
-
 func checkHive(hive string) error {
 	for _, h := range validHives {
 		if h == hive {
