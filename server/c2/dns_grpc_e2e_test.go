@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"fmt"
 	"net"
@@ -15,9 +16,10 @@ import (
 	"testing"
 	"time"
 
-	implantCrypto "github.com/bishopfox/sliver/implant/sliver/cryptography"
-	implantHandlers "github.com/bishopfox/sliver/implant/sliver/handlers"
-	"github.com/bishopfox/sliver/implant/sliver/transports/dnsclient"
+	implantCrypto "github.com/bishopfox/sliver/implant/sliver/source/cryptography"
+	"github.com/bishopfox/sliver/implant/sliver/source/cryptography/signatures"
+	implantHandlers "github.com/bishopfox/sliver/implant/sliver/source/handlers"
+	"github.com/bishopfox/sliver/implant/sliver/source/transports/dnsclient"
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/protobuf/commonpb"
 	"github.com/bishopfox/sliver/protobuf/rpcpb"
@@ -35,6 +37,15 @@ import (
 const dnsE2EEchoMsgType = uint32(0x7fffffff)
 
 func TestDNS_EndToEndPingRPC(t *testing.T) {
+	for _, noTXT := range []bool{false, true} {
+		t.Run(fmt.Sprintf("AAAA=%t", noTXT), func(t *testing.T) {
+			testDNSEndToEndPingRPC(t, noTXT)
+		})
+	}
+}
+
+func testDNSEndToEndPingRPC(t *testing.T, noTXT bool) {
+	t.Helper()
 	// NOTE: If you run this test in a restricted environment where writes to
 	// `~/.sliver` are blocked, set `SLIVER_ROOT_DIR` to a writable temp dir.
 
@@ -86,7 +97,7 @@ func TestDNS_EndToEndPingRPC(t *testing.T) {
 	// Give the UDP listener a moment to bind before the implant starts sending queries.
 	time.Sleep(50 * time.Millisecond)
 
-	stopImplant := startTestDNSImplant(t, dnsParent, dnsPort)
+	stopImplant := startTestDNSImplant(t, dnsParent, dnsPort, noTXT)
 	t.Cleanup(stopImplant)
 
 	sessionID := waitForSessionID(t, 10*time.Second)
@@ -162,29 +173,65 @@ func setupDNSKeyExImplantBuild(t *testing.T) {
 	t.Helper()
 
 	certs.SetupCAs()
-	serverAgeKeyPair := serverCrypto.AgeServerKeyPair()
-	peerAgeKeyPair, err := serverCrypto.RandomAgeKeyPair()
+	serverHybridKeyPair := serverCrypto.HybridServerKeyPair()
+	peerHybridKeyPair, err := serverCrypto.RandomHybridKeyPair()
 	if err != nil {
-		t.Fatalf("random age key pair: %v", err)
+		t.Fatalf("random hybrid key pair: %v", err)
 	}
-
+	authSecret := make([]byte, 32)
+	if _, err := rand.Read(authSecret); err != nil {
+		t.Fatalf("random authentication secret: %v", err)
+	}
+	signingSeed := make([]byte, 32)
+	if _, err := rand.Read(signingSeed); err != nil {
+		t.Fatalf("random envelope signing seed: %v", err)
+	}
+	authSecretString := base64.RawStdEncoding.EncodeToString(authSecret)
+	signingSeedString := base64.RawStdEncoding.EncodeToString(signingSeed)
+	pqSeedBytes := make([]byte, signatures.SeedSize)
+	if _, err := rand.Read(pqSeedBytes); err != nil {
+		t.Fatal(err)
+	}
+	signer, err := signatures.NewPrivateKey(signingSeed, pqSeedBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pqSeed := base64.RawStdEncoding.EncodeToString(pqSeedBytes)
+	signingPublic := base64.RawStdEncoding.EncodeToString(signer.PublicKey().Bytes())
+	signingKeyID := signer.PublicKey().ID()
+	signingID := hex.EncodeToString(signingKeyID[:])
+	serverPublic, err := serverCrypto.EnvelopeServerPublicKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	implantCrypto.SetEnvelopeSecrets(signingSeedString, pqSeed, serverPublic)
+	peerSignature, err := serverCrypto.EnvelopeServerSignPeerKey([]byte(peerHybridKeyPair.Public))
+	if err != nil {
+		t.Fatal(err)
+	}
 	implantCrypto.SetSecrets(
-		peerAgeKeyPair.Public,
-		peerAgeKeyPair.Private,
+		peerHybridKeyPair.Public,
+		peerHybridKeyPair.Private,
+		peerSignature,
+		serverHybridKeyPair.Public,
+		authSecretString,
+		signingSeedString,
 		"",
-		serverAgeKeyPair.Public,
-		serverCrypto.MinisignServerPublicKey(),
 	)
 
-	digest := sha256.Sum256([]byte(peerAgeKeyPair.Public))
+	digest := sha256.Sum256([]byte(peerHybridKeyPair.Public))
 	publicKeyDigest := hex.EncodeToString(digest[:])
-
 	implantBuild := &models.ImplantBuild{
-		Name:                "test-" + publicKeyDigest,
-		PeerPublicKey:       peerAgeKeyPair.Public,
-		PeerPublicKeyDigest: publicKeyDigest,
-		PeerPrivateKey:      peerAgeKeyPair.Private,
-		AgeServerPublicKey:  serverAgeKeyPair.Public,
+		Name:                  "test-" + publicKeyDigest,
+		PeerPublicKey:         peerHybridKeyPair.Public,
+		PeerPublicKeyDigest:   publicKeyDigest,
+		PeerPrivateKey:        peerHybridKeyPair.Private,
+		HybridServerPublicKey: serverHybridKeyPair.Public,
+		KeyExchangeAuthSecret: authSecretString,
+		EnvelopeSigningSeed:   signingSeedString,
+		EnvelopePQSigningSeed: pqSeed, EnvelopeSigningPublicKey: signingPublic,
+		EnvelopeSigningKeyID: signingID, EnvelopeServerPublicKey: serverPublic,
+		EnvelopeSignatureSuite: signatures.SuiteEd25519MLDSA65,
 	}
 
 	if err := db.Session().Create(implantBuild).Error; err != nil {
@@ -195,7 +242,7 @@ func setupDNSKeyExImplantBuild(t *testing.T) {
 	})
 }
 
-func startTestDNSImplant(t *testing.T, dnsParent string, dnsPort uint32) func() {
+func startTestDNSImplant(t *testing.T, dnsParent string, dnsPort uint32, noTXT bool) func() {
 	t.Helper()
 
 	opts := &dnsclient.DNSOptions{
@@ -204,7 +251,7 @@ func startTestDNSImplant(t *testing.T, dnsParent string, dnsPort uint32) func() 
 		RetryCount:         10,
 		MaxErrors:          10,
 		WorkersPerResolver: 1,
-		NoTXT:              false,
+		NoTXT:              noTXT,
 		ForceResolvers:     fmt.Sprintf("127.0.0.1:%d", dnsPort),
 	}
 

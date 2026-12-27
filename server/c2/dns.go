@@ -25,7 +25,7 @@ package c2
 	"message ID." 16,777,216 can probably be bruteforced but it'll at least be slow.
 
 	DNS command and control outline:
-		1. Implant generates a random DNS Session ID and sends an INIT (Age key exchange)
+		1. Implant generates a random DNS Session ID and sends an INIT (hybrid key exchange)
 		2. DNS server validates INIT and allocates session state
 		3. Requests with valid DNS session IDs enable the server to respond with CRC32 responses
 		4. Implant establishes encrypted session
@@ -76,7 +76,8 @@ const (
 	defaultPendingDNSInitGCInterval = 30 * time.Second
 
 	// INIT carries only key-exchange material and should remain small.
-	defaultMaxDNSInitSize = 16 * 1024
+	defaultMaxDNSInitSize      = 16 * 1024
+	defaultMaxDNSBootstrapSize = 16 * 1024
 
 	// An implant must poll and clear staged messages to release them. Bound the
 	// retained queue so an unreachable or malicious implant cannot make the
@@ -135,6 +136,13 @@ type DNSSession struct {
 
 	maxOutgoingMessages int
 	maxOutgoingBytes    int
+
+	// Bootstrap uses the normal outgoing chunk store without entering the poll
+	// queue. Keep the INIT bytes briefly so a lost manifest can be retried.
+	bootstrapInit     []byte
+	bootstrapInitID   uint32
+	bootstrapMsgID    uint32
+	bootstrapDeadline time.Time
 
 	incomingEnvelopes map[uint32]*PendingEnvelope
 	incomingMutex     *sync.Mutex
@@ -233,6 +241,10 @@ func (s *DNSSession) PopOutgoingMsgID(msg *dnspb.DNSMessage) (uint32, uint32, er
 func (s *DNSSession) OutgoingRead(msgID uint32, start uint32, stop uint32) ([]byte, error) {
 	s.outgoingMutex.RLock()
 	defer s.outgoingMutex.RUnlock()
+	if msgID == s.bootstrapMsgID && !s.bootstrapDeadline.IsZero() &&
+		(!time.Now().Before(s.bootstrapDeadline) || stop-start > 192) {
+		return nil, ErrInvalidMsg
+	}
 
 	outgoingBuf, ok := s.outgoingBuffers[msgID]
 	if !ok {
@@ -256,6 +268,9 @@ func (s *DNSSession) ClearOutgoingEnvelope(msgID uint32) {
 		return
 	}
 	delete(s.outgoingBuffers, msgID)
+	if msgID == s.bootstrapMsgID {
+		s.clearBootstrapLocked()
+	}
 	s.outgoingBytes -= len(ciphertext)
 	if s.outgoingBytes < 0 {
 		s.outgoingBytes = 0
@@ -282,6 +297,54 @@ func (s *DNSSession) clearOutgoingEnvelopes() {
 	clear(s.outgoingBuffers)
 	s.outgoingMsgIDs = nil
 	s.outgoingBytes = 0
+	s.clearBootstrapLocked()
+}
+
+func (s *DNSSession) clearBootstrapLocked() {
+	clear(s.bootstrapInit)
+	s.bootstrapInit = nil
+	s.bootstrapInitID = 0
+	s.bootstrapMsgID = 0
+	s.bootstrapDeadline = time.Time{}
+}
+
+func (s *DNSSession) stageBootstrap(initID uint32, initData, ciphertext []byte) (*dnspb.DNSMessage, error) {
+	if len(initData) == 0 || len(initData) > defaultMaxDNSInitSize || len(ciphertext) == 0 || len(ciphertext) > defaultMaxDNSBootstrapSize {
+		return nil, ErrInvalidMsg
+	}
+	s.outgoingMutex.Lock()
+	defer s.outgoingMutex.Unlock()
+	maxMessages, maxBytes := s.outgoingLimits()
+	if len(s.outgoingBuffers) >= maxMessages || len(ciphertext) > maxBytes-s.outgoingBytes || len(s.bootstrapInit) != 0 {
+		return nil, ErrDNSOutgoingLimit
+	}
+	msgID, ok := s.nextAvailableMsgIDLocked()
+	if !ok {
+		return nil, ErrDNSOutgoingLimit
+	}
+	s.outgoingBuffers[msgID] = ciphertext
+	s.outgoingBytes += len(ciphertext)
+	s.bootstrapInit = bytes.Clone(initData)
+	s.bootstrapInitID = initID
+	s.bootstrapMsgID = msgID
+	s.bootstrapDeadline = time.Now().Add(defaultPendingDNSInitTTL)
+	return &dnspb.DNSMessage{Type: dnspb.DNSMessageType_MANIFEST, ID: msgID, Size: uint32(len(ciphertext))}, nil
+}
+
+func (s *DNSSession) bootstrapManifest(msg *dnspb.DNSMessage) (*dnspb.DNSMessage, bool) {
+	s.outgoingMutex.RLock()
+	defer s.outgoingMutex.RUnlock()
+	if !time.Now().Before(s.bootstrapDeadline) || msg.ID != s.bootstrapInitID ||
+		msg.Size != uint32(len(s.bootstrapInit)) || msg.Start > msg.Size || len(msg.Data) == 0 ||
+		len(msg.Data) > len(s.bootstrapInit)-int(msg.Start) ||
+		!bytes.Equal(msg.Data, s.bootstrapInit[int(msg.Start):int(msg.Start)+len(msg.Data)]) {
+		return nil, false
+	}
+	ciphertext, ok := s.outgoingBuffers[s.bootstrapMsgID]
+	if !ok {
+		return nil, false
+	}
+	return &dnspb.DNSMessage{Type: dnspb.DNSMessageType_MANIFEST, ID: s.bootstrapMsgID, Size: uint32(len(ciphertext))}, true
 }
 
 func (s *DNSSession) lookupOutgoingEnvelope(dnsID uint32) (uint32, uint32, bool) {
@@ -348,6 +411,14 @@ func (s *DNSSession) ForwardCompletedEnvelope(msgID uint32, pending *PendingEnve
 	if err != nil {
 		dnsLog.Errorf("Failed to unmarshal message %d: %s", msgID, err)
 		return
+	}
+	// The first authenticated envelope also acknowledges bootstrap completion,
+	// covering a lost transport-level CLEAR response or request.
+	s.outgoingMutex.RLock()
+	bootstrapID := s.bootstrapMsgID
+	s.outgoingMutex.RUnlock()
+	if bootstrapID != 0 {
+		s.ClearOutgoingEnvelope(bootstrapID)
 	}
 	select {
 	case <-s.ImplantConn.Done():
@@ -558,6 +629,19 @@ func (s *SliverDNSServer) gcPendingInits() {
 	if deleted > 0 {
 		s.pendingInits.Add(-deleted)
 	}
+	s.sessions.Range(func(_, value any) bool {
+		dnsSession, ok := value.(*DNSSession)
+		if !ok || dnsSession == nil {
+			return true
+		}
+		dnsSession.outgoingMutex.RLock()
+		expired := !dnsSession.bootstrapDeadline.IsZero() && !now.Before(dnsSession.bootstrapDeadline)
+		dnsSession.outgoingMutex.RUnlock()
+		if expired {
+			s.closeDNSSession(dnsSession)
+		}
+		return true
+	})
 }
 
 // ---------------------------
@@ -790,10 +874,11 @@ func (s *SliverDNSServer) handleDNSSessionInit(domain string, msg *dnspb.DNSMess
 		return s.refusedErrorResp(req)
 	}
 	if existing, ok := s.sessions.Load(sessionID); ok {
-		// Defensive: INIT should only be called once per session ID.
 		if dnsSession, ok := existing.(*DNSSession); ok && dnsSession != nil && dnsSession.CipherCtx != nil {
-			dnsLog.Warnf("[session init] session is already initialized")
-			return s.refusedErrorResp(req)
+			if manifest, ok := dnsSession.bootstrapManifest(msg); ok {
+				data, _ := proto.Marshal(manifest)
+				return s.dnsDataResponse(req, data)
+			}
 		}
 		dnsLog.Warnf("[session init] session already exists")
 		return s.refusedErrorResp(req)
@@ -808,6 +893,9 @@ func (s *SliverDNSServer) handleDNSSessionInit(domain string, msg *dnspb.DNSMess
 		return s.emptySuccessResp(req)
 	}
 	msg.Data = initData
+	if len(msg.Data) < 32 {
+		return s.refusedErrorResp(req)
+	}
 
 	var publicKeyDigest [32]byte
 	copy(publicKeyDigest[:], msg.Data[:32])
@@ -817,15 +905,10 @@ func (s *SliverDNSServer) handleDNSSessionInit(domain string, msg *dnspb.DNSMess
 		return s.refusedErrorResp(req)
 	}
 
-	serverKeyPair := cryptography.AgeServerKeyPair()
-	sessionInit, err := cryptography.AgeKeyExFromImplant(serverKeyPair.Private, implantBuild.PeerPrivateKey, msg.Data[32:])
+	serverKeyPair := cryptography.HybridServerKeyPair()
+	sessionKey, err := cryptography.OpenKeyExchange(serverKeyPair.Private, implantBuild.KeyExchangeAuthSecret, msg.Data)
 	if err != nil {
-		dnsLog.Errorf("[session init] error decrypting session init data: %s", err)
-		return s.refusedErrorResp(req)
-	}
-	sessionKey, err := cryptography.KeyFromBytes(sessionInit)
-	if err != nil {
-		dnsLog.Errorf("[session init] invalid session key: %s", err)
+		dnsLog.Errorf("[session init] hybrid key exchange failed: %s", err)
 		return s.refusedErrorResp(req)
 	}
 
@@ -845,21 +928,29 @@ func (s *SliverDNSServer) handleDNSSessionInit(domain string, msg *dnspb.DNSMess
 	dnsSession.ImplantConn = core.NewImplantConnection("dns", "n/a")
 	dnsSession.CipherCtx = cryptography.NewCipherContext(sessionKey)
 
-	if _, loaded := s.sessions.LoadOrStore(sessionID, dnsSession); loaded {
-		dnsLog.Warnf("[session init] session id collision for %d", sessionID)
-		return s.refusedErrorResp(req)
-	}
-
-	s.startDNSSessionSendLoop(dnsSession)
 	buf := make([]byte, 4)
 	binary.LittleEndian.PutUint32(buf, dnsSession.ID)
-	respData, err := dnsSession.CipherCtx.Encrypt(buf)
+	bootstrap, err := dnsSession.CipherCtx.EncryptBootstrap(buf)
 	if err != nil {
 		dnsLog.Errorf("[session init] failed to encrypt msg with session key: %s", err)
 		s.closeDNSSession(dnsSession)
 		return s.refusedErrorResp(req)
 	}
+	manifest, err := dnsSession.stageBootstrap(msg.ID, initData, bootstrap)
+	if err != nil {
+		s.closeDNSSession(dnsSession)
+		return s.refusedErrorResp(req)
+	}
+	if _, loaded := s.sessions.LoadOrStore(sessionID, dnsSession); loaded {
+		s.closeDNSSession(dnsSession)
+		return s.refusedErrorResp(req)
+	}
+	s.startDNSSessionSendLoop(dnsSession)
+	respData, _ := proto.Marshal(manifest)
+	return s.dnsDataResponse(req, respData)
+}
 
+func (s *SliverDNSServer) dnsDataResponse(req *dns.Msg, respData []byte) *dns.Msg {
 	resp := new(dns.Msg)
 	resp.SetReply(req)
 	resp.Authoritative = true

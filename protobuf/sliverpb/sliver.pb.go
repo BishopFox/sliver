@@ -5900,51 +5900,6 @@ func (x *UnsetEnv) GetResponse() *commonpb.Response {
 	return nil
 }
 
-// HTTP Sepecific message
-type HTTPSessionInit struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Key           []byte                 `protobuf:"bytes,1,opt,name=Key,proto3" json:"Key,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *HTTPSessionInit) Reset() {
-	*x = HTTPSessionInit{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[84]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *HTTPSessionInit) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*HTTPSessionInit) ProtoMessage() {}
-
-func (x *HTTPSessionInit) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[84]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use HTTPSessionInit.ProtoReflect.Descriptor instead.
-func (*HTTPSessionInit) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{84}
-}
-
-func (x *HTTPSessionInit) GetKey() []byte {
-	if x != nil {
-		return x.Key
-	}
-	return nil
-}
-
 // ScreenshotReq - Request the implant take a screenshot
 type ScreenshotReq struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -5955,7 +5910,7 @@ type ScreenshotReq struct {
 
 func (x *ScreenshotReq) Reset() {
 	*x = ScreenshotReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[85]
+	mi := &file_sliverpb_sliver_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5967,7 +5922,7 @@ func (x *ScreenshotReq) String() string {
 func (*ScreenshotReq) ProtoMessage() {}
 
 func (x *ScreenshotReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[85]
+	mi := &file_sliverpb_sliver_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5980,7 +5935,7 @@ func (x *ScreenshotReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScreenshotReq.ProtoReflect.Descriptor instead.
 func (*ScreenshotReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{85}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *ScreenshotReq) GetRequest() *commonpb.Request {
@@ -6000,7 +5955,7 @@ type Screenshot struct {
 
 func (x *Screenshot) Reset() {
 	*x = Screenshot{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[86]
+	mi := &file_sliverpb_sliver_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6012,7 +5967,7 @@ func (x *Screenshot) String() string {
 func (*Screenshot) ProtoMessage() {}
 
 func (x *Screenshot) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[86]
+	mi := &file_sliverpb_sliver_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6025,7 +5980,7 @@ func (x *Screenshot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Screenshot.ProtoReflect.Descriptor instead.
 func (*Screenshot) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{86}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *Screenshot) GetData() []byte {
@@ -6056,7 +6011,7 @@ type StartServiceReq struct {
 
 func (x *StartServiceReq) Reset() {
 	*x = StartServiceReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[87]
+	mi := &file_sliverpb_sliver_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6068,7 +6023,7 @@ func (x *StartServiceReq) String() string {
 func (*StartServiceReq) ProtoMessage() {}
 
 func (x *StartServiceReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[87]
+	mi := &file_sliverpb_sliver_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6081,7 +6036,7 @@ func (x *StartServiceReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartServiceReq.ProtoReflect.Descriptor instead.
 func (*StartServiceReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{87}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *StartServiceReq) GetServiceName() string {
@@ -6135,7 +6090,7 @@ type ServiceInfo struct {
 
 func (x *ServiceInfo) Reset() {
 	*x = ServiceInfo{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[88]
+	mi := &file_sliverpb_sliver_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6147,7 +6102,7 @@ func (x *ServiceInfo) String() string {
 func (*ServiceInfo) ProtoMessage() {}
 
 func (x *ServiceInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[88]
+	mi := &file_sliverpb_sliver_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6160,7 +6115,7 @@ func (x *ServiceInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServiceInfo.ProtoReflect.Descriptor instead.
 func (*ServiceInfo) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{88}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *ServiceInfo) GetResponse() *commonpb.Response {
@@ -6180,7 +6135,7 @@ type ServiceInfoReq struct {
 
 func (x *ServiceInfoReq) Reset() {
 	*x = ServiceInfoReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[89]
+	mi := &file_sliverpb_sliver_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6192,7 +6147,7 @@ func (x *ServiceInfoReq) String() string {
 func (*ServiceInfoReq) ProtoMessage() {}
 
 func (x *ServiceInfoReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[89]
+	mi := &file_sliverpb_sliver_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6205,7 +6160,7 @@ func (x *ServiceInfoReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServiceInfoReq.ProtoReflect.Descriptor instead.
 func (*ServiceInfoReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{89}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *ServiceInfoReq) GetServiceName() string {
@@ -6232,7 +6187,7 @@ type StopServiceReq struct {
 
 func (x *StopServiceReq) Reset() {
 	*x = StopServiceReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[90]
+	mi := &file_sliverpb_sliver_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6244,7 +6199,7 @@ func (x *StopServiceReq) String() string {
 func (*StopServiceReq) ProtoMessage() {}
 
 func (x *StopServiceReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[90]
+	mi := &file_sliverpb_sliver_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6257,7 +6212,7 @@ func (x *StopServiceReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopServiceReq.ProtoReflect.Descriptor instead.
 func (*StopServiceReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{90}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *StopServiceReq) GetServiceInfo() *ServiceInfoReq {
@@ -6284,7 +6239,7 @@ type RemoveServiceReq struct {
 
 func (x *RemoveServiceReq) Reset() {
 	*x = RemoveServiceReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[91]
+	mi := &file_sliverpb_sliver_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6296,7 +6251,7 @@ func (x *RemoveServiceReq) String() string {
 func (*RemoveServiceReq) ProtoMessage() {}
 
 func (x *RemoveServiceReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[91]
+	mi := &file_sliverpb_sliver_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6309,7 +6264,7 @@ func (x *RemoveServiceReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveServiceReq.ProtoReflect.Descriptor instead.
 func (*RemoveServiceReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{91}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *RemoveServiceReq) GetServiceInfo() *ServiceInfoReq {
@@ -6339,7 +6294,7 @@ type RegistryReadReq struct {
 
 func (x *RegistryReadReq) Reset() {
 	*x = RegistryReadReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[92]
+	mi := &file_sliverpb_sliver_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6351,7 +6306,7 @@ func (x *RegistryReadReq) String() string {
 func (*RegistryReadReq) ProtoMessage() {}
 
 func (x *RegistryReadReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[92]
+	mi := &file_sliverpb_sliver_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6364,7 +6319,7 @@ func (x *RegistryReadReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegistryReadReq.ProtoReflect.Descriptor instead.
 func (*RegistryReadReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{92}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *RegistryReadReq) GetHive() string {
@@ -6414,7 +6369,7 @@ type RegistryRead struct {
 
 func (x *RegistryRead) Reset() {
 	*x = RegistryRead{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[93]
+	mi := &file_sliverpb_sliver_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6426,7 +6381,7 @@ func (x *RegistryRead) String() string {
 func (*RegistryRead) ProtoMessage() {}
 
 func (x *RegistryRead) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[93]
+	mi := &file_sliverpb_sliver_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6439,7 +6394,7 @@ func (x *RegistryRead) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegistryRead.ProtoReflect.Descriptor instead.
 func (*RegistryRead) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{93}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *RegistryRead) GetValue() string {
@@ -6488,7 +6443,7 @@ type RegistryWriteReq struct {
 
 func (x *RegistryWriteReq) Reset() {
 	*x = RegistryWriteReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[94]
+	mi := &file_sliverpb_sliver_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6500,7 +6455,7 @@ func (x *RegistryWriteReq) String() string {
 func (*RegistryWriteReq) ProtoMessage() {}
 
 func (x *RegistryWriteReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[94]
+	mi := &file_sliverpb_sliver_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6513,7 +6468,7 @@ func (x *RegistryWriteReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegistryWriteReq.ProtoReflect.Descriptor instead.
 func (*RegistryWriteReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{94}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *RegistryWriteReq) GetHive() string {
@@ -6595,7 +6550,7 @@ type RegistryWrite struct {
 
 func (x *RegistryWrite) Reset() {
 	*x = RegistryWrite{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[95]
+	mi := &file_sliverpb_sliver_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6607,7 +6562,7 @@ func (x *RegistryWrite) String() string {
 func (*RegistryWrite) ProtoMessage() {}
 
 func (x *RegistryWrite) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[95]
+	mi := &file_sliverpb_sliver_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6620,7 +6575,7 @@ func (x *RegistryWrite) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegistryWrite.ProtoReflect.Descriptor instead.
 func (*RegistryWrite) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{95}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *RegistryWrite) GetResponse() *commonpb.Response {
@@ -6643,7 +6598,7 @@ type RegistryCreateKeyReq struct {
 
 func (x *RegistryCreateKeyReq) Reset() {
 	*x = RegistryCreateKeyReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[96]
+	mi := &file_sliverpb_sliver_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6655,7 +6610,7 @@ func (x *RegistryCreateKeyReq) String() string {
 func (*RegistryCreateKeyReq) ProtoMessage() {}
 
 func (x *RegistryCreateKeyReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[96]
+	mi := &file_sliverpb_sliver_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6668,7 +6623,7 @@ func (x *RegistryCreateKeyReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegistryCreateKeyReq.ProtoReflect.Descriptor instead.
 func (*RegistryCreateKeyReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{96}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *RegistryCreateKeyReq) GetHive() string {
@@ -6715,7 +6670,7 @@ type RegistryCreateKey struct {
 
 func (x *RegistryCreateKey) Reset() {
 	*x = RegistryCreateKey{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[97]
+	mi := &file_sliverpb_sliver_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6727,7 +6682,7 @@ func (x *RegistryCreateKey) String() string {
 func (*RegistryCreateKey) ProtoMessage() {}
 
 func (x *RegistryCreateKey) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[97]
+	mi := &file_sliverpb_sliver_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6740,7 +6695,7 @@ func (x *RegistryCreateKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegistryCreateKey.ProtoReflect.Descriptor instead.
 func (*RegistryCreateKey) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{97}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *RegistryCreateKey) GetResponse() *commonpb.Response {
@@ -6763,7 +6718,7 @@ type RegistryDeleteKeyReq struct {
 
 func (x *RegistryDeleteKeyReq) Reset() {
 	*x = RegistryDeleteKeyReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[98]
+	mi := &file_sliverpb_sliver_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6775,7 +6730,7 @@ func (x *RegistryDeleteKeyReq) String() string {
 func (*RegistryDeleteKeyReq) ProtoMessage() {}
 
 func (x *RegistryDeleteKeyReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[98]
+	mi := &file_sliverpb_sliver_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6788,7 +6743,7 @@ func (x *RegistryDeleteKeyReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegistryDeleteKeyReq.ProtoReflect.Descriptor instead.
 func (*RegistryDeleteKeyReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{98}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *RegistryDeleteKeyReq) GetHive() string {
@@ -6835,7 +6790,7 @@ type RegistryDeleteKey struct {
 
 func (x *RegistryDeleteKey) Reset() {
 	*x = RegistryDeleteKey{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[99]
+	mi := &file_sliverpb_sliver_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6847,7 +6802,7 @@ func (x *RegistryDeleteKey) String() string {
 func (*RegistryDeleteKey) ProtoMessage() {}
 
 func (x *RegistryDeleteKey) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[99]
+	mi := &file_sliverpb_sliver_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6860,7 +6815,7 @@ func (x *RegistryDeleteKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegistryDeleteKey.ProtoReflect.Descriptor instead.
 func (*RegistryDeleteKey) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{99}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *RegistryDeleteKey) GetResponse() *commonpb.Response {
@@ -6883,7 +6838,7 @@ type RegistrySubKeyListReq struct {
 
 func (x *RegistrySubKeyListReq) Reset() {
 	*x = RegistrySubKeyListReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[100]
+	mi := &file_sliverpb_sliver_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6895,7 +6850,7 @@ func (x *RegistrySubKeyListReq) String() string {
 func (*RegistrySubKeyListReq) ProtoMessage() {}
 
 func (x *RegistrySubKeyListReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[100]
+	mi := &file_sliverpb_sliver_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6908,7 +6863,7 @@ func (x *RegistrySubKeyListReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegistrySubKeyListReq.ProtoReflect.Descriptor instead.
 func (*RegistrySubKeyListReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{100}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *RegistrySubKeyListReq) GetHive() string {
@@ -6949,7 +6904,7 @@ type RegistrySubKeyList struct {
 
 func (x *RegistrySubKeyList) Reset() {
 	*x = RegistrySubKeyList{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[101]
+	mi := &file_sliverpb_sliver_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6961,7 +6916,7 @@ func (x *RegistrySubKeyList) String() string {
 func (*RegistrySubKeyList) ProtoMessage() {}
 
 func (x *RegistrySubKeyList) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[101]
+	mi := &file_sliverpb_sliver_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6974,7 +6929,7 @@ func (x *RegistrySubKeyList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegistrySubKeyList.ProtoReflect.Descriptor instead.
 func (*RegistrySubKeyList) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{101}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *RegistrySubKeyList) GetSubkeys() []string {
@@ -7004,7 +6959,7 @@ type RegistryListValuesReq struct {
 
 func (x *RegistryListValuesReq) Reset() {
 	*x = RegistryListValuesReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[102]
+	mi := &file_sliverpb_sliver_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7016,7 +6971,7 @@ func (x *RegistryListValuesReq) String() string {
 func (*RegistryListValuesReq) ProtoMessage() {}
 
 func (x *RegistryListValuesReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[102]
+	mi := &file_sliverpb_sliver_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7029,7 +6984,7 @@ func (x *RegistryListValuesReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegistryListValuesReq.ProtoReflect.Descriptor instead.
 func (*RegistryListValuesReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{102}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *RegistryListValuesReq) GetHive() string {
@@ -7070,7 +7025,7 @@ type RegistryValuesList struct {
 
 func (x *RegistryValuesList) Reset() {
 	*x = RegistryValuesList{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[103]
+	mi := &file_sliverpb_sliver_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7082,7 +7037,7 @@ func (x *RegistryValuesList) String() string {
 func (*RegistryValuesList) ProtoMessage() {}
 
 func (x *RegistryValuesList) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[103]
+	mi := &file_sliverpb_sliver_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7095,7 +7050,7 @@ func (x *RegistryValuesList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegistryValuesList.ProtoReflect.Descriptor instead.
 func (*RegistryValuesList) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{103}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{102}
 }
 
 func (x *RegistryValuesList) GetValueNames() []string {
@@ -7123,7 +7078,7 @@ type RegistryReadHiveReq struct {
 
 func (x *RegistryReadHiveReq) Reset() {
 	*x = RegistryReadHiveReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[104]
+	mi := &file_sliverpb_sliver_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7135,7 +7090,7 @@ func (x *RegistryReadHiveReq) String() string {
 func (*RegistryReadHiveReq) ProtoMessage() {}
 
 func (x *RegistryReadHiveReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[104]
+	mi := &file_sliverpb_sliver_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7148,7 +7103,7 @@ func (x *RegistryReadHiveReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegistryReadHiveReq.ProtoReflect.Descriptor instead.
 func (*RegistryReadHiveReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{104}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *RegistryReadHiveReq) GetRootHive() string {
@@ -7183,7 +7138,7 @@ type RegistryReadHive struct {
 
 func (x *RegistryReadHive) Reset() {
 	*x = RegistryReadHive{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[105]
+	mi := &file_sliverpb_sliver_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7195,7 +7150,7 @@ func (x *RegistryReadHive) String() string {
 func (*RegistryReadHive) ProtoMessage() {}
 
 func (x *RegistryReadHive) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[105]
+	mi := &file_sliverpb_sliver_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7208,7 +7163,7 @@ func (x *RegistryReadHive) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegistryReadHive.ProtoReflect.Descriptor instead.
 func (*RegistryReadHive) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{105}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{104}
 }
 
 func (x *RegistryReadHive) GetData() []byte {
@@ -7243,7 +7198,7 @@ type Tunnel struct {
 
 func (x *Tunnel) Reset() {
 	*x = Tunnel{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[106]
+	mi := &file_sliverpb_sliver_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7255,7 +7210,7 @@ func (x *Tunnel) String() string {
 func (*Tunnel) ProtoMessage() {}
 
 func (x *Tunnel) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[106]
+	mi := &file_sliverpb_sliver_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7268,7 +7223,7 @@ func (x *Tunnel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Tunnel.ProtoReflect.Descriptor instead.
 func (*Tunnel) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{106}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *Tunnel) GetTunnelID() uint64 {
@@ -7302,7 +7257,7 @@ type TunnelData struct {
 
 func (x *TunnelData) Reset() {
 	*x = TunnelData{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[107]
+	mi := &file_sliverpb_sliver_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7314,7 +7269,7 @@ func (x *TunnelData) String() string {
 func (*TunnelData) ProtoMessage() {}
 
 func (x *TunnelData) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[107]
+	mi := &file_sliverpb_sliver_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7327,7 +7282,7 @@ func (x *TunnelData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TunnelData.ProtoReflect.Descriptor instead.
 func (*TunnelData) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{107}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{106}
 }
 
 func (x *TunnelData) GetData() []byte {
@@ -7409,7 +7364,7 @@ type ShellReq struct {
 
 func (x *ShellReq) Reset() {
 	*x = ShellReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[108]
+	mi := &file_sliverpb_sliver_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7421,7 +7376,7 @@ func (x *ShellReq) String() string {
 func (*ShellReq) ProtoMessage() {}
 
 func (x *ShellReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[108]
+	mi := &file_sliverpb_sliver_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7434,7 +7389,7 @@ func (x *ShellReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShellReq.ProtoReflect.Descriptor instead.
 func (*ShellReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{108}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{107}
 }
 
 func (x *ShellReq) GetPath() string {
@@ -7500,7 +7455,7 @@ type Shell struct {
 
 func (x *Shell) Reset() {
 	*x = Shell{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[109]
+	mi := &file_sliverpb_sliver_proto_msgTypes[108]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7512,7 +7467,7 @@ func (x *Shell) String() string {
 func (*Shell) ProtoMessage() {}
 
 func (x *Shell) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[109]
+	mi := &file_sliverpb_sliver_proto_msgTypes[108]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7525,7 +7480,7 @@ func (x *Shell) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Shell.ProtoReflect.Descriptor instead.
 func (*Shell) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{109}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{108}
 }
 
 func (x *Shell) GetPath() string {
@@ -7575,7 +7530,7 @@ type ShellResizeReq struct {
 
 func (x *ShellResizeReq) Reset() {
 	*x = ShellResizeReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[110]
+	mi := &file_sliverpb_sliver_proto_msgTypes[109]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7587,7 +7542,7 @@ func (x *ShellResizeReq) String() string {
 func (*ShellResizeReq) ProtoMessage() {}
 
 func (x *ShellResizeReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[110]
+	mi := &file_sliverpb_sliver_proto_msgTypes[109]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7600,7 +7555,7 @@ func (x *ShellResizeReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShellResizeReq.ProtoReflect.Descriptor instead.
 func (*ShellResizeReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{110}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{109}
 }
 
 func (x *ShellResizeReq) GetRows() uint32 {
@@ -7645,7 +7600,7 @@ type PortfwdReq struct {
 
 func (x *PortfwdReq) Reset() {
 	*x = PortfwdReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[111]
+	mi := &file_sliverpb_sliver_proto_msgTypes[110]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7657,7 +7612,7 @@ func (x *PortfwdReq) String() string {
 func (*PortfwdReq) ProtoMessage() {}
 
 func (x *PortfwdReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[111]
+	mi := &file_sliverpb_sliver_proto_msgTypes[110]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7670,7 +7625,7 @@ func (x *PortfwdReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PortfwdReq.ProtoReflect.Descriptor instead.
 func (*PortfwdReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{111}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{110}
 }
 
 func (x *PortfwdReq) GetPort() uint32 {
@@ -7728,7 +7683,7 @@ type Portfwd struct {
 
 func (x *Portfwd) Reset() {
 	*x = Portfwd{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[112]
+	mi := &file_sliverpb_sliver_proto_msgTypes[111]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7740,7 +7695,7 @@ func (x *Portfwd) String() string {
 func (*Portfwd) ProtoMessage() {}
 
 func (x *Portfwd) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[112]
+	mi := &file_sliverpb_sliver_proto_msgTypes[111]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7753,7 +7708,7 @@ func (x *Portfwd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Portfwd.ProtoReflect.Descriptor instead.
 func (*Portfwd) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{112}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{111}
 }
 
 func (x *Portfwd) GetPort() uint32 {
@@ -7802,7 +7757,7 @@ type Socks struct {
 
 func (x *Socks) Reset() {
 	*x = Socks{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[113]
+	mi := &file_sliverpb_sliver_proto_msgTypes[112]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7814,7 +7769,7 @@ func (x *Socks) String() string {
 func (*Socks) ProtoMessage() {}
 
 func (x *Socks) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[113]
+	mi := &file_sliverpb_sliver_proto_msgTypes[112]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7827,7 +7782,7 @@ func (x *Socks) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Socks.ProtoReflect.Descriptor instead.
 func (*Socks) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{113}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{112}
 }
 
 func (x *Socks) GetTunnelID() uint64 {
@@ -7871,7 +7826,7 @@ type SocksData struct {
 
 func (x *SocksData) Reset() {
 	*x = SocksData{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[114]
+	mi := &file_sliverpb_sliver_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7883,7 +7838,7 @@ func (x *SocksData) String() string {
 func (*SocksData) ProtoMessage() {}
 
 func (x *SocksData) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[114]
+	mi := &file_sliverpb_sliver_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7896,7 +7851,7 @@ func (x *SocksData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SocksData.ProtoReflect.Descriptor instead.
 func (*SocksData) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{114}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *SocksData) GetData() []byte {
@@ -7974,7 +7929,7 @@ type PivotStartListenerReq struct {
 
 func (x *PivotStartListenerReq) Reset() {
 	*x = PivotStartListenerReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[115]
+	mi := &file_sliverpb_sliver_proto_msgTypes[114]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7986,7 +7941,7 @@ func (x *PivotStartListenerReq) String() string {
 func (*PivotStartListenerReq) ProtoMessage() {}
 
 func (x *PivotStartListenerReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[115]
+	mi := &file_sliverpb_sliver_proto_msgTypes[114]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7999,7 +7954,7 @@ func (x *PivotStartListenerReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PivotStartListenerReq.ProtoReflect.Descriptor instead.
 func (*PivotStartListenerReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{115}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{114}
 }
 
 func (x *PivotStartListenerReq) GetType() PivotType {
@@ -8040,7 +7995,7 @@ type PivotStopListenerReq struct {
 
 func (x *PivotStopListenerReq) Reset() {
 	*x = PivotStopListenerReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[116]
+	mi := &file_sliverpb_sliver_proto_msgTypes[115]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8052,7 +8007,7 @@ func (x *PivotStopListenerReq) String() string {
 func (*PivotStopListenerReq) ProtoMessage() {}
 
 func (x *PivotStopListenerReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[116]
+	mi := &file_sliverpb_sliver_proto_msgTypes[115]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8065,7 +8020,7 @@ func (x *PivotStopListenerReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PivotStopListenerReq.ProtoReflect.Descriptor instead.
 func (*PivotStopListenerReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{116}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{115}
 }
 
 func (x *PivotStopListenerReq) GetID() uint32 {
@@ -8095,7 +8050,7 @@ type PivotListener struct {
 
 func (x *PivotListener) Reset() {
 	*x = PivotListener{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[117]
+	mi := &file_sliverpb_sliver_proto_msgTypes[116]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8107,7 +8062,7 @@ func (x *PivotListener) String() string {
 func (*PivotListener) ProtoMessage() {}
 
 func (x *PivotListener) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[117]
+	mi := &file_sliverpb_sliver_proto_msgTypes[116]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8120,7 +8075,7 @@ func (x *PivotListener) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PivotListener.ProtoReflect.Descriptor instead.
 func (*PivotListener) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{117}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{116}
 }
 
 func (x *PivotListener) GetID() uint32 {
@@ -8170,7 +8125,7 @@ type PivotHello struct {
 
 func (x *PivotHello) Reset() {
 	*x = PivotHello{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[118]
+	mi := &file_sliverpb_sliver_proto_msgTypes[117]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8182,7 +8137,7 @@ func (x *PivotHello) String() string {
 func (*PivotHello) ProtoMessage() {}
 
 func (x *PivotHello) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[118]
+	mi := &file_sliverpb_sliver_proto_msgTypes[117]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8195,7 +8150,7 @@ func (x *PivotHello) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PivotHello.ProtoReflect.Descriptor instead.
 func (*PivotHello) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{118}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{117}
 }
 
 func (x *PivotHello) GetPublicKey() []byte {
@@ -8236,7 +8191,7 @@ type PivotServerKeyExchange struct {
 
 func (x *PivotServerKeyExchange) Reset() {
 	*x = PivotServerKeyExchange{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[119]
+	mi := &file_sliverpb_sliver_proto_msgTypes[118]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8248,7 +8203,7 @@ func (x *PivotServerKeyExchange) String() string {
 func (*PivotServerKeyExchange) ProtoMessage() {}
 
 func (x *PivotServerKeyExchange) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[119]
+	mi := &file_sliverpb_sliver_proto_msgTypes[118]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8261,7 +8216,7 @@ func (x *PivotServerKeyExchange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PivotServerKeyExchange.ProtoReflect.Descriptor instead.
 func (*PivotServerKeyExchange) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{119}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{118}
 }
 
 func (x *PivotServerKeyExchange) GetOriginID() int64 {
@@ -8288,7 +8243,7 @@ type PivotPeer struct {
 
 func (x *PivotPeer) Reset() {
 	*x = PivotPeer{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[120]
+	mi := &file_sliverpb_sliver_proto_msgTypes[119]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8300,7 +8255,7 @@ func (x *PivotPeer) String() string {
 func (*PivotPeer) ProtoMessage() {}
 
 func (x *PivotPeer) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[120]
+	mi := &file_sliverpb_sliver_proto_msgTypes[119]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8313,7 +8268,7 @@ func (x *PivotPeer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PivotPeer.ProtoReflect.Descriptor instead.
 func (*PivotPeer) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{120}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{119}
 }
 
 func (x *PivotPeer) GetPeerID() int64 {
@@ -8343,7 +8298,7 @@ type PivotPeerEnvelope struct {
 
 func (x *PivotPeerEnvelope) Reset() {
 	*x = PivotPeerEnvelope{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[121]
+	mi := &file_sliverpb_sliver_proto_msgTypes[120]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8355,7 +8310,7 @@ func (x *PivotPeerEnvelope) String() string {
 func (*PivotPeerEnvelope) ProtoMessage() {}
 
 func (x *PivotPeerEnvelope) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[121]
+	mi := &file_sliverpb_sliver_proto_msgTypes[120]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8368,7 +8323,7 @@ func (x *PivotPeerEnvelope) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PivotPeerEnvelope.ProtoReflect.Descriptor instead.
 func (*PivotPeerEnvelope) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{121}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{120}
 }
 
 func (x *PivotPeerEnvelope) GetPeers() []*PivotPeer {
@@ -8415,7 +8370,7 @@ type PivotPing struct {
 
 func (x *PivotPing) Reset() {
 	*x = PivotPing{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[122]
+	mi := &file_sliverpb_sliver_proto_msgTypes[121]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8427,7 +8382,7 @@ func (x *PivotPing) String() string {
 func (*PivotPing) ProtoMessage() {}
 
 func (x *PivotPing) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[122]
+	mi := &file_sliverpb_sliver_proto_msgTypes[121]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8440,7 +8395,7 @@ func (x *PivotPing) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PivotPing.ProtoReflect.Descriptor instead.
 func (*PivotPing) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{122}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{121}
 }
 
 func (x *PivotPing) GetNonce() uint32 {
@@ -8460,7 +8415,7 @@ type NetConnPivot struct {
 
 func (x *NetConnPivot) Reset() {
 	*x = NetConnPivot{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[123]
+	mi := &file_sliverpb_sliver_proto_msgTypes[122]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8472,7 +8427,7 @@ func (x *NetConnPivot) String() string {
 func (*NetConnPivot) ProtoMessage() {}
 
 func (x *NetConnPivot) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[123]
+	mi := &file_sliverpb_sliver_proto_msgTypes[122]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8485,7 +8440,7 @@ func (x *NetConnPivot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NetConnPivot.ProtoReflect.Descriptor instead.
 func (*NetConnPivot) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{123}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{122}
 }
 
 func (x *NetConnPivot) GetPeerID() int64 {
@@ -8513,7 +8468,7 @@ type PivotPeerFailure struct {
 
 func (x *PivotPeerFailure) Reset() {
 	*x = PivotPeerFailure{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[124]
+	mi := &file_sliverpb_sliver_proto_msgTypes[123]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8525,7 +8480,7 @@ func (x *PivotPeerFailure) String() string {
 func (*PivotPeerFailure) ProtoMessage() {}
 
 func (x *PivotPeerFailure) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[124]
+	mi := &file_sliverpb_sliver_proto_msgTypes[123]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8538,7 +8493,7 @@ func (x *PivotPeerFailure) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PivotPeerFailure.ProtoReflect.Descriptor instead.
 func (*PivotPeerFailure) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{124}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{123}
 }
 
 func (x *PivotPeerFailure) GetPeerID() int64 {
@@ -8571,7 +8526,7 @@ type PivotListenersReq struct {
 
 func (x *PivotListenersReq) Reset() {
 	*x = PivotListenersReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[125]
+	mi := &file_sliverpb_sliver_proto_msgTypes[124]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8583,7 +8538,7 @@ func (x *PivotListenersReq) String() string {
 func (*PivotListenersReq) ProtoMessage() {}
 
 func (x *PivotListenersReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[125]
+	mi := &file_sliverpb_sliver_proto_msgTypes[124]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8596,7 +8551,7 @@ func (x *PivotListenersReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PivotListenersReq.ProtoReflect.Descriptor instead.
 func (*PivotListenersReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{125}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{124}
 }
 
 func (x *PivotListenersReq) GetRequest() *commonpb.Request {
@@ -8616,7 +8571,7 @@ type PivotListeners struct {
 
 func (x *PivotListeners) Reset() {
 	*x = PivotListeners{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[126]
+	mi := &file_sliverpb_sliver_proto_msgTypes[125]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8628,7 +8583,7 @@ func (x *PivotListeners) String() string {
 func (*PivotListeners) ProtoMessage() {}
 
 func (x *PivotListeners) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[126]
+	mi := &file_sliverpb_sliver_proto_msgTypes[125]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8641,7 +8596,7 @@ func (x *PivotListeners) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PivotListeners.ProtoReflect.Descriptor instead.
 func (*PivotListeners) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{126}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{125}
 }
 
 func (x *PivotListeners) GetListeners() []*PivotListener {
@@ -8669,7 +8624,7 @@ type WGPortForwardStartReq struct {
 
 func (x *WGPortForwardStartReq) Reset() {
 	*x = WGPortForwardStartReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[127]
+	mi := &file_sliverpb_sliver_proto_msgTypes[126]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8681,7 +8636,7 @@ func (x *WGPortForwardStartReq) String() string {
 func (*WGPortForwardStartReq) ProtoMessage() {}
 
 func (x *WGPortForwardStartReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[127]
+	mi := &file_sliverpb_sliver_proto_msgTypes[126]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8694,7 +8649,7 @@ func (x *WGPortForwardStartReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WGPortForwardStartReq.ProtoReflect.Descriptor instead.
 func (*WGPortForwardStartReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{127}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{126}
 }
 
 func (x *WGPortForwardStartReq) GetLocalPort() int32 {
@@ -8728,7 +8683,7 @@ type WGPortForward struct {
 
 func (x *WGPortForward) Reset() {
 	*x = WGPortForward{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[128]
+	mi := &file_sliverpb_sliver_proto_msgTypes[127]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8740,7 +8695,7 @@ func (x *WGPortForward) String() string {
 func (*WGPortForward) ProtoMessage() {}
 
 func (x *WGPortForward) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[128]
+	mi := &file_sliverpb_sliver_proto_msgTypes[127]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8753,7 +8708,7 @@ func (x *WGPortForward) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WGPortForward.ProtoReflect.Descriptor instead.
 func (*WGPortForward) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{128}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{127}
 }
 
 func (x *WGPortForward) GetForwarder() *WGTCPForwarder {
@@ -8780,7 +8735,7 @@ type WGPortForwardStopReq struct {
 
 func (x *WGPortForwardStopReq) Reset() {
 	*x = WGPortForwardStopReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[129]
+	mi := &file_sliverpb_sliver_proto_msgTypes[128]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8792,7 +8747,7 @@ func (x *WGPortForwardStopReq) String() string {
 func (*WGPortForwardStopReq) ProtoMessage() {}
 
 func (x *WGPortForwardStopReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[129]
+	mi := &file_sliverpb_sliver_proto_msgTypes[128]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8805,7 +8760,7 @@ func (x *WGPortForwardStopReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WGPortForwardStopReq.ProtoReflect.Descriptor instead.
 func (*WGPortForwardStopReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{129}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{128}
 }
 
 func (x *WGPortForwardStopReq) GetID() int32 {
@@ -8832,7 +8787,7 @@ type WGSocksStartReq struct {
 
 func (x *WGSocksStartReq) Reset() {
 	*x = WGSocksStartReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[130]
+	mi := &file_sliverpb_sliver_proto_msgTypes[129]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8844,7 +8799,7 @@ func (x *WGSocksStartReq) String() string {
 func (*WGSocksStartReq) ProtoMessage() {}
 
 func (x *WGSocksStartReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[130]
+	mi := &file_sliverpb_sliver_proto_msgTypes[129]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8857,7 +8812,7 @@ func (x *WGSocksStartReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WGSocksStartReq.ProtoReflect.Descriptor instead.
 func (*WGSocksStartReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{130}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{129}
 }
 
 func (x *WGSocksStartReq) GetPort() int32 {
@@ -8884,7 +8839,7 @@ type WGSocks struct {
 
 func (x *WGSocks) Reset() {
 	*x = WGSocks{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[131]
+	mi := &file_sliverpb_sliver_proto_msgTypes[130]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8896,7 +8851,7 @@ func (x *WGSocks) String() string {
 func (*WGSocks) ProtoMessage() {}
 
 func (x *WGSocks) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[131]
+	mi := &file_sliverpb_sliver_proto_msgTypes[130]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8909,7 +8864,7 @@ func (x *WGSocks) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WGSocks.ProtoReflect.Descriptor instead.
 func (*WGSocks) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{131}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{130}
 }
 
 func (x *WGSocks) GetServer() *WGSocksServer {
@@ -8936,7 +8891,7 @@ type WGSocksStopReq struct {
 
 func (x *WGSocksStopReq) Reset() {
 	*x = WGSocksStopReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[132]
+	mi := &file_sliverpb_sliver_proto_msgTypes[131]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8948,7 +8903,7 @@ func (x *WGSocksStopReq) String() string {
 func (*WGSocksStopReq) ProtoMessage() {}
 
 func (x *WGSocksStopReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[132]
+	mi := &file_sliverpb_sliver_proto_msgTypes[131]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8961,7 +8916,7 @@ func (x *WGSocksStopReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WGSocksStopReq.ProtoReflect.Descriptor instead.
 func (*WGSocksStopReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{132}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{131}
 }
 
 func (x *WGSocksStopReq) GetID() int32 {
@@ -8987,7 +8942,7 @@ type WGTCPForwardersReq struct {
 
 func (x *WGTCPForwardersReq) Reset() {
 	*x = WGTCPForwardersReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[133]
+	mi := &file_sliverpb_sliver_proto_msgTypes[132]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8999,7 +8954,7 @@ func (x *WGTCPForwardersReq) String() string {
 func (*WGTCPForwardersReq) ProtoMessage() {}
 
 func (x *WGTCPForwardersReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[133]
+	mi := &file_sliverpb_sliver_proto_msgTypes[132]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9012,7 +8967,7 @@ func (x *WGTCPForwardersReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WGTCPForwardersReq.ProtoReflect.Descriptor instead.
 func (*WGTCPForwardersReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{133}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{132}
 }
 
 func (x *WGTCPForwardersReq) GetRequest() *commonpb.Request {
@@ -9031,7 +8986,7 @@ type WGSocksServersReq struct {
 
 func (x *WGSocksServersReq) Reset() {
 	*x = WGSocksServersReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[134]
+	mi := &file_sliverpb_sliver_proto_msgTypes[133]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9043,7 +8998,7 @@ func (x *WGSocksServersReq) String() string {
 func (*WGSocksServersReq) ProtoMessage() {}
 
 func (x *WGSocksServersReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[134]
+	mi := &file_sliverpb_sliver_proto_msgTypes[133]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9056,7 +9011,7 @@ func (x *WGSocksServersReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WGSocksServersReq.ProtoReflect.Descriptor instead.
 func (*WGSocksServersReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{134}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{133}
 }
 
 func (x *WGSocksServersReq) GetRequest() *commonpb.Request {
@@ -9077,7 +9032,7 @@ type WGTCPForwarder struct {
 
 func (x *WGTCPForwarder) Reset() {
 	*x = WGTCPForwarder{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[135]
+	mi := &file_sliverpb_sliver_proto_msgTypes[134]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9089,7 +9044,7 @@ func (x *WGTCPForwarder) String() string {
 func (*WGTCPForwarder) ProtoMessage() {}
 
 func (x *WGTCPForwarder) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[135]
+	mi := &file_sliverpb_sliver_proto_msgTypes[134]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9102,7 +9057,7 @@ func (x *WGTCPForwarder) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WGTCPForwarder.ProtoReflect.Descriptor instead.
 func (*WGTCPForwarder) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{135}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{134}
 }
 
 func (x *WGTCPForwarder) GetID() int32 {
@@ -9136,7 +9091,7 @@ type WGSocksServer struct {
 
 func (x *WGSocksServer) Reset() {
 	*x = WGSocksServer{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[136]
+	mi := &file_sliverpb_sliver_proto_msgTypes[135]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9148,7 +9103,7 @@ func (x *WGSocksServer) String() string {
 func (*WGSocksServer) ProtoMessage() {}
 
 func (x *WGSocksServer) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[136]
+	mi := &file_sliverpb_sliver_proto_msgTypes[135]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9161,7 +9116,7 @@ func (x *WGSocksServer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WGSocksServer.ProtoReflect.Descriptor instead.
 func (*WGSocksServer) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{136}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{135}
 }
 
 func (x *WGSocksServer) GetID() int32 {
@@ -9188,7 +9143,7 @@ type WGSocksServers struct {
 
 func (x *WGSocksServers) Reset() {
 	*x = WGSocksServers{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[137]
+	mi := &file_sliverpb_sliver_proto_msgTypes[136]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9200,7 +9155,7 @@ func (x *WGSocksServers) String() string {
 func (*WGSocksServers) ProtoMessage() {}
 
 func (x *WGSocksServers) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[137]
+	mi := &file_sliverpb_sliver_proto_msgTypes[136]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9213,7 +9168,7 @@ func (x *WGSocksServers) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WGSocksServers.ProtoReflect.Descriptor instead.
 func (*WGSocksServers) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{137}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{136}
 }
 
 func (x *WGSocksServers) GetServers() []*WGSocksServer {
@@ -9240,7 +9195,7 @@ type WGTCPForwarders struct {
 
 func (x *WGTCPForwarders) Reset() {
 	*x = WGTCPForwarders{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[138]
+	mi := &file_sliverpb_sliver_proto_msgTypes[137]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9252,7 +9207,7 @@ func (x *WGTCPForwarders) String() string {
 func (*WGTCPForwarders) ProtoMessage() {}
 
 func (x *WGTCPForwarders) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[138]
+	mi := &file_sliverpb_sliver_proto_msgTypes[137]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9265,7 +9220,7 @@ func (x *WGTCPForwarders) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WGTCPForwarders.ProtoReflect.Descriptor instead.
 func (*WGTCPForwarders) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{138}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{137}
 }
 
 func (x *WGTCPForwarders) GetForwarders() []*WGTCPForwarder {
@@ -9296,7 +9251,7 @@ type ReconfigureReq struct {
 
 func (x *ReconfigureReq) Reset() {
 	*x = ReconfigureReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[139]
+	mi := &file_sliverpb_sliver_proto_msgTypes[138]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9308,7 +9263,7 @@ func (x *ReconfigureReq) String() string {
 func (*ReconfigureReq) ProtoMessage() {}
 
 func (x *ReconfigureReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[139]
+	mi := &file_sliverpb_sliver_proto_msgTypes[138]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9321,7 +9276,7 @@ func (x *ReconfigureReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReconfigureReq.ProtoReflect.Descriptor instead.
 func (*ReconfigureReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{139}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{138}
 }
 
 func (x *ReconfigureReq) GetReconnectInterval() int64 {
@@ -9368,7 +9323,7 @@ type Reconfigure struct {
 
 func (x *Reconfigure) Reset() {
 	*x = Reconfigure{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[140]
+	mi := &file_sliverpb_sliver_proto_msgTypes[139]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9380,7 +9335,7 @@ func (x *Reconfigure) String() string {
 func (*Reconfigure) ProtoMessage() {}
 
 func (x *Reconfigure) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[140]
+	mi := &file_sliverpb_sliver_proto_msgTypes[139]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9393,7 +9348,7 @@ func (x *Reconfigure) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Reconfigure.ProtoReflect.Descriptor instead.
 func (*Reconfigure) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{140}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{139}
 }
 
 func (x *Reconfigure) GetResponse() *commonpb.Response {
@@ -9414,7 +9369,7 @@ type PollIntervalReq struct {
 
 func (x *PollIntervalReq) Reset() {
 	*x = PollIntervalReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[141]
+	mi := &file_sliverpb_sliver_proto_msgTypes[140]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9426,7 +9381,7 @@ func (x *PollIntervalReq) String() string {
 func (*PollIntervalReq) ProtoMessage() {}
 
 func (x *PollIntervalReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[141]
+	mi := &file_sliverpb_sliver_proto_msgTypes[140]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9439,7 +9394,7 @@ func (x *PollIntervalReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PollIntervalReq.ProtoReflect.Descriptor instead.
 func (*PollIntervalReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{141}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{140}
 }
 
 func (x *PollIntervalReq) GetPollInterval() int64 {
@@ -9465,7 +9420,7 @@ type PollInterval struct {
 
 func (x *PollInterval) Reset() {
 	*x = PollInterval{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[142]
+	mi := &file_sliverpb_sliver_proto_msgTypes[141]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9477,7 +9432,7 @@ func (x *PollInterval) String() string {
 func (*PollInterval) ProtoMessage() {}
 
 func (x *PollInterval) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[142]
+	mi := &file_sliverpb_sliver_proto_msgTypes[141]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9490,7 +9445,7 @@ func (x *PollInterval) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PollInterval.ProtoReflect.Descriptor instead.
 func (*PollInterval) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{142}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{141}
 }
 
 func (x *PollInterval) GetResponse() *commonpb.Response {
@@ -9518,7 +9473,7 @@ type SSHCommandReq struct {
 
 func (x *SSHCommandReq) Reset() {
 	*x = SSHCommandReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[143]
+	mi := &file_sliverpb_sliver_proto_msgTypes[142]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9530,7 +9485,7 @@ func (x *SSHCommandReq) String() string {
 func (*SSHCommandReq) ProtoMessage() {}
 
 func (x *SSHCommandReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[143]
+	mi := &file_sliverpb_sliver_proto_msgTypes[142]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9543,7 +9498,7 @@ func (x *SSHCommandReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SSHCommandReq.ProtoReflect.Descriptor instead.
 func (*SSHCommandReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{143}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{142}
 }
 
 func (x *SSHCommandReq) GetUsername() string {
@@ -9627,7 +9582,7 @@ type SSHCommand struct {
 
 func (x *SSHCommand) Reset() {
 	*x = SSHCommand{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[144]
+	mi := &file_sliverpb_sliver_proto_msgTypes[143]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9639,7 +9594,7 @@ func (x *SSHCommand) String() string {
 func (*SSHCommand) ProtoMessage() {}
 
 func (x *SSHCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[144]
+	mi := &file_sliverpb_sliver_proto_msgTypes[143]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9652,7 +9607,7 @@ func (x *SSHCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SSHCommand.ProtoReflect.Descriptor instead.
 func (*SSHCommand) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{144}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{143}
 }
 
 func (x *SSHCommand) GetStdOut() string {
@@ -9685,7 +9640,7 @@ type GetPrivsReq struct {
 
 func (x *GetPrivsReq) Reset() {
 	*x = GetPrivsReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[145]
+	mi := &file_sliverpb_sliver_proto_msgTypes[144]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9697,7 +9652,7 @@ func (x *GetPrivsReq) String() string {
 func (*GetPrivsReq) ProtoMessage() {}
 
 func (x *GetPrivsReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[145]
+	mi := &file_sliverpb_sliver_proto_msgTypes[144]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9710,7 +9665,7 @@ func (x *GetPrivsReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPrivsReq.ProtoReflect.Descriptor instead.
 func (*GetPrivsReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{145}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{144}
 }
 
 func (x *GetPrivsReq) GetRequest() *commonpb.Request {
@@ -9734,7 +9689,7 @@ type WindowsPrivilegeEntry struct {
 
 func (x *WindowsPrivilegeEntry) Reset() {
 	*x = WindowsPrivilegeEntry{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[146]
+	mi := &file_sliverpb_sliver_proto_msgTypes[145]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9746,7 +9701,7 @@ func (x *WindowsPrivilegeEntry) String() string {
 func (*WindowsPrivilegeEntry) ProtoMessage() {}
 
 func (x *WindowsPrivilegeEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[146]
+	mi := &file_sliverpb_sliver_proto_msgTypes[145]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9759,7 +9714,7 @@ func (x *WindowsPrivilegeEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WindowsPrivilegeEntry.ProtoReflect.Descriptor instead.
 func (*WindowsPrivilegeEntry) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{146}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{145}
 }
 
 func (x *WindowsPrivilegeEntry) GetName() string {
@@ -9816,7 +9771,7 @@ type GetPrivs struct {
 
 func (x *GetPrivs) Reset() {
 	*x = GetPrivs{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[147]
+	mi := &file_sliverpb_sliver_proto_msgTypes[146]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9828,7 +9783,7 @@ func (x *GetPrivs) String() string {
 func (*GetPrivs) ProtoMessage() {}
 
 func (x *GetPrivs) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[147]
+	mi := &file_sliverpb_sliver_proto_msgTypes[146]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9841,7 +9796,7 @@ func (x *GetPrivs) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPrivs.ProtoReflect.Descriptor instead.
 func (*GetPrivs) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{147}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{146}
 }
 
 func (x *GetPrivs) GetPrivInfo() []*WindowsPrivilegeEntry {
@@ -9885,7 +9840,7 @@ type RegisterExtensionReq struct {
 
 func (x *RegisterExtensionReq) Reset() {
 	*x = RegisterExtensionReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[148]
+	mi := &file_sliverpb_sliver_proto_msgTypes[147]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9897,7 +9852,7 @@ func (x *RegisterExtensionReq) String() string {
 func (*RegisterExtensionReq) ProtoMessage() {}
 
 func (x *RegisterExtensionReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[148]
+	mi := &file_sliverpb_sliver_proto_msgTypes[147]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9910,7 +9865,7 @@ func (x *RegisterExtensionReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterExtensionReq.ProtoReflect.Descriptor instead.
 func (*RegisterExtensionReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{148}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{147}
 }
 
 func (x *RegisterExtensionReq) GetName() string {
@@ -9957,7 +9912,7 @@ type RegisterExtension struct {
 
 func (x *RegisterExtension) Reset() {
 	*x = RegisterExtension{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[149]
+	mi := &file_sliverpb_sliver_proto_msgTypes[148]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9969,7 +9924,7 @@ func (x *RegisterExtension) String() string {
 func (*RegisterExtension) ProtoMessage() {}
 
 func (x *RegisterExtension) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[149]
+	mi := &file_sliverpb_sliver_proto_msgTypes[148]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9982,7 +9937,7 @@ func (x *RegisterExtension) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterExtension.ProtoReflect.Descriptor instead.
 func (*RegisterExtension) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{149}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{148}
 }
 
 func (x *RegisterExtension) GetResponse() *commonpb.Response {
@@ -10009,7 +9964,7 @@ type CallExtensionReq struct {
 
 func (x *CallExtensionReq) Reset() {
 	*x = CallExtensionReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[150]
+	mi := &file_sliverpb_sliver_proto_msgTypes[149]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10021,7 +9976,7 @@ func (x *CallExtensionReq) String() string {
 func (*CallExtensionReq) ProtoMessage() {}
 
 func (x *CallExtensionReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[150]
+	mi := &file_sliverpb_sliver_proto_msgTypes[149]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10034,7 +9989,7 @@ func (x *CallExtensionReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CallExtensionReq.ProtoReflect.Descriptor instead.
 func (*CallExtensionReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{150}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{149}
 }
 
 func (x *CallExtensionReq) GetName() string {
@@ -10108,7 +10063,7 @@ type CallExtension struct {
 
 func (x *CallExtension) Reset() {
 	*x = CallExtension{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[151]
+	mi := &file_sliverpb_sliver_proto_msgTypes[150]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10120,7 +10075,7 @@ func (x *CallExtension) String() string {
 func (*CallExtension) ProtoMessage() {}
 
 func (x *CallExtension) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[151]
+	mi := &file_sliverpb_sliver_proto_msgTypes[150]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10133,7 +10088,7 @@ func (x *CallExtension) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CallExtension.ProtoReflect.Descriptor instead.
 func (*CallExtension) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{151}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{150}
 }
 
 func (x *CallExtension) GetOutput() []byte {
@@ -10173,7 +10128,7 @@ type ListExtensionsReq struct {
 
 func (x *ListExtensionsReq) Reset() {
 	*x = ListExtensionsReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[152]
+	mi := &file_sliverpb_sliver_proto_msgTypes[151]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10185,7 +10140,7 @@ func (x *ListExtensionsReq) String() string {
 func (*ListExtensionsReq) ProtoMessage() {}
 
 func (x *ListExtensionsReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[152]
+	mi := &file_sliverpb_sliver_proto_msgTypes[151]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10198,7 +10153,7 @@ func (x *ListExtensionsReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListExtensionsReq.ProtoReflect.Descriptor instead.
 func (*ListExtensionsReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{152}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{151}
 }
 
 func (x *ListExtensionsReq) GetRequest() *commonpb.Request {
@@ -10218,7 +10173,7 @@ type ListExtensions struct {
 
 func (x *ListExtensions) Reset() {
 	*x = ListExtensions{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[153]
+	mi := &file_sliverpb_sliver_proto_msgTypes[152]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10230,7 +10185,7 @@ func (x *ListExtensions) String() string {
 func (*ListExtensions) ProtoMessage() {}
 
 func (x *ListExtensions) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[153]
+	mi := &file_sliverpb_sliver_proto_msgTypes[152]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10243,7 +10198,7 @@ func (x *ListExtensions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListExtensions.ProtoReflect.Descriptor instead.
 func (*ListExtensions) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{153}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{152}
 }
 
 func (x *ListExtensions) GetNames() []string {
@@ -10270,7 +10225,7 @@ type RportFwdStopListenerReq struct {
 
 func (x *RportFwdStopListenerReq) Reset() {
 	*x = RportFwdStopListenerReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[154]
+	mi := &file_sliverpb_sliver_proto_msgTypes[153]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10282,7 +10237,7 @@ func (x *RportFwdStopListenerReq) String() string {
 func (*RportFwdStopListenerReq) ProtoMessage() {}
 
 func (x *RportFwdStopListenerReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[154]
+	mi := &file_sliverpb_sliver_proto_msgTypes[153]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10295,7 +10250,7 @@ func (x *RportFwdStopListenerReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RportFwdStopListenerReq.ProtoReflect.Descriptor instead.
 func (*RportFwdStopListenerReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{154}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{153}
 }
 
 func (x *RportFwdStopListenerReq) GetID() uint32 {
@@ -10327,7 +10282,7 @@ type RportFwdStartListenerReq struct {
 
 func (x *RportFwdStartListenerReq) Reset() {
 	*x = RportFwdStartListenerReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[155]
+	mi := &file_sliverpb_sliver_proto_msgTypes[154]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10339,7 +10294,7 @@ func (x *RportFwdStartListenerReq) String() string {
 func (*RportFwdStartListenerReq) ProtoMessage() {}
 
 func (x *RportFwdStartListenerReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[155]
+	mi := &file_sliverpb_sliver_proto_msgTypes[154]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10352,7 +10307,7 @@ func (x *RportFwdStartListenerReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RportFwdStartListenerReq.ProtoReflect.Descriptor instead.
 func (*RportFwdStartListenerReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{155}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{154}
 }
 
 func (x *RportFwdStartListenerReq) GetBindAddress() string {
@@ -10419,7 +10374,7 @@ type RportFwdListener struct {
 
 func (x *RportFwdListener) Reset() {
 	*x = RportFwdListener{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[156]
+	mi := &file_sliverpb_sliver_proto_msgTypes[155]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10431,7 +10386,7 @@ func (x *RportFwdListener) String() string {
 func (*RportFwdListener) ProtoMessage() {}
 
 func (x *RportFwdListener) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[156]
+	mi := &file_sliverpb_sliver_proto_msgTypes[155]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10444,7 +10399,7 @@ func (x *RportFwdListener) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RportFwdListener.ProtoReflect.Descriptor instead.
 func (*RportFwdListener) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{156}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{155}
 }
 
 func (x *RportFwdListener) GetID() uint32 {
@@ -10506,7 +10461,7 @@ type RportFwdListeners struct {
 
 func (x *RportFwdListeners) Reset() {
 	*x = RportFwdListeners{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[157]
+	mi := &file_sliverpb_sliver_proto_msgTypes[156]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10518,7 +10473,7 @@ func (x *RportFwdListeners) String() string {
 func (*RportFwdListeners) ProtoMessage() {}
 
 func (x *RportFwdListeners) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[157]
+	mi := &file_sliverpb_sliver_proto_msgTypes[156]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10531,7 +10486,7 @@ func (x *RportFwdListeners) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RportFwdListeners.ProtoReflect.Descriptor instead.
 func (*RportFwdListeners) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{157}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{156}
 }
 
 func (x *RportFwdListeners) GetListeners() []*RportFwdListener {
@@ -10557,7 +10512,7 @@ type RportFwdListenersReq struct {
 
 func (x *RportFwdListenersReq) Reset() {
 	*x = RportFwdListenersReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[158]
+	mi := &file_sliverpb_sliver_proto_msgTypes[157]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10569,7 +10524,7 @@ func (x *RportFwdListenersReq) String() string {
 func (*RportFwdListenersReq) ProtoMessage() {}
 
 func (x *RportFwdListenersReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[158]
+	mi := &file_sliverpb_sliver_proto_msgTypes[157]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10582,7 +10537,7 @@ func (x *RportFwdListenersReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RportFwdListenersReq.ProtoReflect.Descriptor instead.
 func (*RportFwdListenersReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{158}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{157}
 }
 
 func (x *RportFwdListenersReq) GetRequest() *commonpb.Request {
@@ -10611,7 +10566,7 @@ type RPortfwd struct {
 
 func (x *RPortfwd) Reset() {
 	*x = RPortfwd{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[159]
+	mi := &file_sliverpb_sliver_proto_msgTypes[158]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10623,7 +10578,7 @@ func (x *RPortfwd) String() string {
 func (*RPortfwd) ProtoMessage() {}
 
 func (x *RPortfwd) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[159]
+	mi := &file_sliverpb_sliver_proto_msgTypes[158]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10636,7 +10591,7 @@ func (x *RPortfwd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RPortfwd.ProtoReflect.Descriptor instead.
 func (*RPortfwd) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{159}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{158}
 }
 
 // Deprecated: Marked as deprecated in sliverpb/sliver.proto.
@@ -10696,7 +10651,7 @@ type RPortfwdReq struct {
 
 func (x *RPortfwdReq) Reset() {
 	*x = RPortfwdReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[160]
+	mi := &file_sliverpb_sliver_proto_msgTypes[159]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10708,7 +10663,7 @@ func (x *RPortfwdReq) String() string {
 func (*RPortfwdReq) ProtoMessage() {}
 
 func (x *RPortfwdReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[160]
+	mi := &file_sliverpb_sliver_proto_msgTypes[159]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10721,7 +10676,7 @@ func (x *RPortfwdReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RPortfwdReq.ProtoReflect.Descriptor instead.
 func (*RPortfwdReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{160}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{159}
 }
 
 func (x *RPortfwdReq) GetPort() uint32 {
@@ -10771,7 +10726,7 @@ type ChmodReq struct {
 
 func (x *ChmodReq) Reset() {
 	*x = ChmodReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[161]
+	mi := &file_sliverpb_sliver_proto_msgTypes[160]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10783,7 +10738,7 @@ func (x *ChmodReq) String() string {
 func (*ChmodReq) ProtoMessage() {}
 
 func (x *ChmodReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[161]
+	mi := &file_sliverpb_sliver_proto_msgTypes[160]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10796,7 +10751,7 @@ func (x *ChmodReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChmodReq.ProtoReflect.Descriptor instead.
 func (*ChmodReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{161}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{160}
 }
 
 func (x *ChmodReq) GetPath() string {
@@ -10837,7 +10792,7 @@ type Chmod struct {
 
 func (x *Chmod) Reset() {
 	*x = Chmod{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[162]
+	mi := &file_sliverpb_sliver_proto_msgTypes[161]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10849,7 +10804,7 @@ func (x *Chmod) String() string {
 func (*Chmod) ProtoMessage() {}
 
 func (x *Chmod) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[162]
+	mi := &file_sliverpb_sliver_proto_msgTypes[161]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10862,7 +10817,7 @@ func (x *Chmod) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Chmod.ProtoReflect.Descriptor instead.
 func (*Chmod) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{162}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{161}
 }
 
 func (x *Chmod) GetPath() string {
@@ -10892,7 +10847,7 @@ type ChownReq struct {
 
 func (x *ChownReq) Reset() {
 	*x = ChownReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[163]
+	mi := &file_sliverpb_sliver_proto_msgTypes[162]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10904,7 +10859,7 @@ func (x *ChownReq) String() string {
 func (*ChownReq) ProtoMessage() {}
 
 func (x *ChownReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[163]
+	mi := &file_sliverpb_sliver_proto_msgTypes[162]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10917,7 +10872,7 @@ func (x *ChownReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChownReq.ProtoReflect.Descriptor instead.
 func (*ChownReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{163}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{162}
 }
 
 func (x *ChownReq) GetPath() string {
@@ -10965,7 +10920,7 @@ type Chown struct {
 
 func (x *Chown) Reset() {
 	*x = Chown{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[164]
+	mi := &file_sliverpb_sliver_proto_msgTypes[163]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10977,7 +10932,7 @@ func (x *Chown) String() string {
 func (*Chown) ProtoMessage() {}
 
 func (x *Chown) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[164]
+	mi := &file_sliverpb_sliver_proto_msgTypes[163]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10990,7 +10945,7 @@ func (x *Chown) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Chown.ProtoReflect.Descriptor instead.
 func (*Chown) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{164}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{163}
 }
 
 func (x *Chown) GetPath() string {
@@ -11019,7 +10974,7 @@ type ChtimesReq struct {
 
 func (x *ChtimesReq) Reset() {
 	*x = ChtimesReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[165]
+	mi := &file_sliverpb_sliver_proto_msgTypes[164]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11031,7 +10986,7 @@ func (x *ChtimesReq) String() string {
 func (*ChtimesReq) ProtoMessage() {}
 
 func (x *ChtimesReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[165]
+	mi := &file_sliverpb_sliver_proto_msgTypes[164]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11044,7 +10999,7 @@ func (x *ChtimesReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChtimesReq.ProtoReflect.Descriptor instead.
 func (*ChtimesReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{165}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{164}
 }
 
 func (x *ChtimesReq) GetPath() string {
@@ -11085,7 +11040,7 @@ type Chtimes struct {
 
 func (x *Chtimes) Reset() {
 	*x = Chtimes{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[166]
+	mi := &file_sliverpb_sliver_proto_msgTypes[165]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11097,7 +11052,7 @@ func (x *Chtimes) String() string {
 func (*Chtimes) ProtoMessage() {}
 
 func (x *Chtimes) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[166]
+	mi := &file_sliverpb_sliver_proto_msgTypes[165]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11110,7 +11065,7 @@ func (x *Chtimes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Chtimes.ProtoReflect.Descriptor instead.
 func (*Chtimes) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{166}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{165}
 }
 
 func (x *Chtimes) GetPath() string {
@@ -11136,7 +11091,7 @@ type MemfilesListReq struct {
 
 func (x *MemfilesListReq) Reset() {
 	*x = MemfilesListReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[167]
+	mi := &file_sliverpb_sliver_proto_msgTypes[166]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11148,7 +11103,7 @@ func (x *MemfilesListReq) String() string {
 func (*MemfilesListReq) ProtoMessage() {}
 
 func (x *MemfilesListReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[167]
+	mi := &file_sliverpb_sliver_proto_msgTypes[166]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11161,7 +11116,7 @@ func (x *MemfilesListReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MemfilesListReq.ProtoReflect.Descriptor instead.
 func (*MemfilesListReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{167}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{166}
 }
 
 func (x *MemfilesListReq) GetRequest() *commonpb.Request {
@@ -11180,7 +11135,7 @@ type MemfilesAddReq struct {
 
 func (x *MemfilesAddReq) Reset() {
 	*x = MemfilesAddReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[168]
+	mi := &file_sliverpb_sliver_proto_msgTypes[167]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11192,7 +11147,7 @@ func (x *MemfilesAddReq) String() string {
 func (*MemfilesAddReq) ProtoMessage() {}
 
 func (x *MemfilesAddReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[168]
+	mi := &file_sliverpb_sliver_proto_msgTypes[167]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11205,7 +11160,7 @@ func (x *MemfilesAddReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MemfilesAddReq.ProtoReflect.Descriptor instead.
 func (*MemfilesAddReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{168}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{167}
 }
 
 func (x *MemfilesAddReq) GetRequest() *commonpb.Request {
@@ -11225,7 +11180,7 @@ type MemfilesAdd struct {
 
 func (x *MemfilesAdd) Reset() {
 	*x = MemfilesAdd{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[169]
+	mi := &file_sliverpb_sliver_proto_msgTypes[168]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11237,7 +11192,7 @@ func (x *MemfilesAdd) String() string {
 func (*MemfilesAdd) ProtoMessage() {}
 
 func (x *MemfilesAdd) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[169]
+	mi := &file_sliverpb_sliver_proto_msgTypes[168]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11250,7 +11205,7 @@ func (x *MemfilesAdd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MemfilesAdd.ProtoReflect.Descriptor instead.
 func (*MemfilesAdd) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{169}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{168}
 }
 
 func (x *MemfilesAdd) GetFd() int64 {
@@ -11277,7 +11232,7 @@ type MemfilesRmReq struct {
 
 func (x *MemfilesRmReq) Reset() {
 	*x = MemfilesRmReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[170]
+	mi := &file_sliverpb_sliver_proto_msgTypes[169]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11289,7 +11244,7 @@ func (x *MemfilesRmReq) String() string {
 func (*MemfilesRmReq) ProtoMessage() {}
 
 func (x *MemfilesRmReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[170]
+	mi := &file_sliverpb_sliver_proto_msgTypes[169]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11302,7 +11257,7 @@ func (x *MemfilesRmReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MemfilesRmReq.ProtoReflect.Descriptor instead.
 func (*MemfilesRmReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{170}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{169}
 }
 
 func (x *MemfilesRmReq) GetFd() int64 {
@@ -11329,7 +11284,7 @@ type MemfilesRm struct {
 
 func (x *MemfilesRm) Reset() {
 	*x = MemfilesRm{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[171]
+	mi := &file_sliverpb_sliver_proto_msgTypes[170]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11341,7 +11296,7 @@ func (x *MemfilesRm) String() string {
 func (*MemfilesRm) ProtoMessage() {}
 
 func (x *MemfilesRm) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[171]
+	mi := &file_sliverpb_sliver_proto_msgTypes[170]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11354,7 +11309,7 @@ func (x *MemfilesRm) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MemfilesRm.ProtoReflect.Descriptor instead.
 func (*MemfilesRm) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{171}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{170}
 }
 
 func (x *MemfilesRm) GetFd() int64 {
@@ -11382,7 +11337,7 @@ type RegisterWasmExtensionReq struct {
 
 func (x *RegisterWasmExtensionReq) Reset() {
 	*x = RegisterWasmExtensionReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[172]
+	mi := &file_sliverpb_sliver_proto_msgTypes[171]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11394,7 +11349,7 @@ func (x *RegisterWasmExtensionReq) String() string {
 func (*RegisterWasmExtensionReq) ProtoMessage() {}
 
 func (x *RegisterWasmExtensionReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[172]
+	mi := &file_sliverpb_sliver_proto_msgTypes[171]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11407,7 +11362,7 @@ func (x *RegisterWasmExtensionReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterWasmExtensionReq.ProtoReflect.Descriptor instead.
 func (*RegisterWasmExtensionReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{172}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{171}
 }
 
 func (x *RegisterWasmExtensionReq) GetName() string {
@@ -11440,7 +11395,7 @@ type RegisterWasmExtension struct {
 
 func (x *RegisterWasmExtension) Reset() {
 	*x = RegisterWasmExtension{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[173]
+	mi := &file_sliverpb_sliver_proto_msgTypes[172]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11452,7 +11407,7 @@ func (x *RegisterWasmExtension) String() string {
 func (*RegisterWasmExtension) ProtoMessage() {}
 
 func (x *RegisterWasmExtension) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[173]
+	mi := &file_sliverpb_sliver_proto_msgTypes[172]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11465,7 +11420,7 @@ func (x *RegisterWasmExtension) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterWasmExtension.ProtoReflect.Descriptor instead.
 func (*RegisterWasmExtension) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{173}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{172}
 }
 
 func (x *RegisterWasmExtension) GetResponse() *commonpb.Response {
@@ -11485,7 +11440,7 @@ type DeregisterWasmExtensionReq struct {
 
 func (x *DeregisterWasmExtensionReq) Reset() {
 	*x = DeregisterWasmExtensionReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[174]
+	mi := &file_sliverpb_sliver_proto_msgTypes[173]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11497,7 +11452,7 @@ func (x *DeregisterWasmExtensionReq) String() string {
 func (*DeregisterWasmExtensionReq) ProtoMessage() {}
 
 func (x *DeregisterWasmExtensionReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[174]
+	mi := &file_sliverpb_sliver_proto_msgTypes[173]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11510,7 +11465,7 @@ func (x *DeregisterWasmExtensionReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeregisterWasmExtensionReq.ProtoReflect.Descriptor instead.
 func (*DeregisterWasmExtensionReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{174}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{173}
 }
 
 func (x *DeregisterWasmExtensionReq) GetName() string {
@@ -11536,7 +11491,7 @@ type ListWasmExtensionsReq struct {
 
 func (x *ListWasmExtensionsReq) Reset() {
 	*x = ListWasmExtensionsReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[175]
+	mi := &file_sliverpb_sliver_proto_msgTypes[174]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11548,7 +11503,7 @@ func (x *ListWasmExtensionsReq) String() string {
 func (*ListWasmExtensionsReq) ProtoMessage() {}
 
 func (x *ListWasmExtensionsReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[175]
+	mi := &file_sliverpb_sliver_proto_msgTypes[174]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11561,7 +11516,7 @@ func (x *ListWasmExtensionsReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWasmExtensionsReq.ProtoReflect.Descriptor instead.
 func (*ListWasmExtensionsReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{175}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{174}
 }
 
 func (x *ListWasmExtensionsReq) GetRequest() *commonpb.Request {
@@ -11581,7 +11536,7 @@ type ListWasmExtensions struct {
 
 func (x *ListWasmExtensions) Reset() {
 	*x = ListWasmExtensions{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[176]
+	mi := &file_sliverpb_sliver_proto_msgTypes[175]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11593,7 +11548,7 @@ func (x *ListWasmExtensions) String() string {
 func (*ListWasmExtensions) ProtoMessage() {}
 
 func (x *ListWasmExtensions) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[176]
+	mi := &file_sliverpb_sliver_proto_msgTypes[175]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11606,7 +11561,7 @@ func (x *ListWasmExtensions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWasmExtensions.ProtoReflect.Descriptor instead.
 func (*ListWasmExtensions) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{176}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{175}
 }
 
 func (x *ListWasmExtensions) GetNames() []string {
@@ -11637,7 +11592,7 @@ type ExecWasmExtensionReq struct {
 
 func (x *ExecWasmExtensionReq) Reset() {
 	*x = ExecWasmExtensionReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[177]
+	mi := &file_sliverpb_sliver_proto_msgTypes[176]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11649,7 +11604,7 @@ func (x *ExecWasmExtensionReq) String() string {
 func (*ExecWasmExtensionReq) ProtoMessage() {}
 
 func (x *ExecWasmExtensionReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[177]
+	mi := &file_sliverpb_sliver_proto_msgTypes[176]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11662,7 +11617,7 @@ func (x *ExecWasmExtensionReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecWasmExtensionReq.ProtoReflect.Descriptor instead.
 func (*ExecWasmExtensionReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{177}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{176}
 }
 
 func (x *ExecWasmExtensionReq) GetName() string {
@@ -11719,7 +11674,7 @@ type ExecWasmExtension struct {
 
 func (x *ExecWasmExtension) Reset() {
 	*x = ExecWasmExtension{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[178]
+	mi := &file_sliverpb_sliver_proto_msgTypes[177]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11731,7 +11686,7 @@ func (x *ExecWasmExtension) String() string {
 func (*ExecWasmExtension) ProtoMessage() {}
 
 func (x *ExecWasmExtension) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[178]
+	mi := &file_sliverpb_sliver_proto_msgTypes[177]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11744,7 +11699,7 @@ func (x *ExecWasmExtension) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecWasmExtension.ProtoReflect.Descriptor instead.
 func (*ExecWasmExtension) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{178}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{177}
 }
 
 func (x *ExecWasmExtension) GetStdout() []byte {
@@ -11785,7 +11740,7 @@ type ServicesReq struct {
 
 func (x *ServicesReq) Reset() {
 	*x = ServicesReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[179]
+	mi := &file_sliverpb_sliver_proto_msgTypes[178]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11797,7 +11752,7 @@ func (x *ServicesReq) String() string {
 func (*ServicesReq) ProtoMessage() {}
 
 func (x *ServicesReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[179]
+	mi := &file_sliverpb_sliver_proto_msgTypes[178]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11810,7 +11765,7 @@ func (x *ServicesReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServicesReq.ProtoReflect.Descriptor instead.
 func (*ServicesReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{179}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{178}
 }
 
 func (x *ServicesReq) GetHostname() string {
@@ -11837,7 +11792,7 @@ type ServiceDetailReq struct {
 
 func (x *ServiceDetailReq) Reset() {
 	*x = ServiceDetailReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[180]
+	mi := &file_sliverpb_sliver_proto_msgTypes[179]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11849,7 +11804,7 @@ func (x *ServiceDetailReq) String() string {
 func (*ServiceDetailReq) ProtoMessage() {}
 
 func (x *ServiceDetailReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[180]
+	mi := &file_sliverpb_sliver_proto_msgTypes[179]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11862,7 +11817,7 @@ func (x *ServiceDetailReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServiceDetailReq.ProtoReflect.Descriptor instead.
 func (*ServiceDetailReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{180}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{179}
 }
 
 func (x *ServiceDetailReq) GetServiceInfo() *ServiceInfoReq {
@@ -11894,7 +11849,7 @@ type ServiceDetails struct {
 
 func (x *ServiceDetails) Reset() {
 	*x = ServiceDetails{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[181]
+	mi := &file_sliverpb_sliver_proto_msgTypes[180]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11906,7 +11861,7 @@ func (x *ServiceDetails) String() string {
 func (*ServiceDetails) ProtoMessage() {}
 
 func (x *ServiceDetails) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[181]
+	mi := &file_sliverpb_sliver_proto_msgTypes[180]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11919,7 +11874,7 @@ func (x *ServiceDetails) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServiceDetails.ProtoReflect.Descriptor instead.
 func (*ServiceDetails) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{181}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{180}
 }
 
 func (x *ServiceDetails) GetName() string {
@@ -11982,7 +11937,7 @@ type Services struct {
 
 func (x *Services) Reset() {
 	*x = Services{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[182]
+	mi := &file_sliverpb_sliver_proto_msgTypes[181]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11994,7 +11949,7 @@ func (x *Services) String() string {
 func (*Services) ProtoMessage() {}
 
 func (x *Services) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[182]
+	mi := &file_sliverpb_sliver_proto_msgTypes[181]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12007,7 +11962,7 @@ func (x *Services) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Services.ProtoReflect.Descriptor instead.
 func (*Services) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{182}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{181}
 }
 
 func (x *Services) GetDetails() []*ServiceDetails {
@@ -12042,7 +11997,7 @@ type ServiceDetail struct {
 
 func (x *ServiceDetail) Reset() {
 	*x = ServiceDetail{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[183]
+	mi := &file_sliverpb_sliver_proto_msgTypes[182]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12054,7 +12009,7 @@ func (x *ServiceDetail) String() string {
 func (*ServiceDetail) ProtoMessage() {}
 
 func (x *ServiceDetail) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[183]
+	mi := &file_sliverpb_sliver_proto_msgTypes[182]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12067,7 +12022,7 @@ func (x *ServiceDetail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServiceDetail.ProtoReflect.Descriptor instead.
 func (*ServiceDetail) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{183}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{182}
 }
 
 func (x *ServiceDetail) GetDetail() *ServiceDetails {
@@ -12101,7 +12056,7 @@ type StartServiceByNameReq struct {
 
 func (x *StartServiceByNameReq) Reset() {
 	*x = StartServiceByNameReq{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[184]
+	mi := &file_sliverpb_sliver_proto_msgTypes[183]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12113,7 +12068,7 @@ func (x *StartServiceByNameReq) String() string {
 func (*StartServiceByNameReq) ProtoMessage() {}
 
 func (x *StartServiceByNameReq) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[184]
+	mi := &file_sliverpb_sliver_proto_msgTypes[183]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12126,7 +12081,7 @@ func (x *StartServiceByNameReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartServiceByNameReq.ProtoReflect.Descriptor instead.
 func (*StartServiceByNameReq) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{184}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{183}
 }
 
 func (x *StartServiceByNameReq) GetServiceInfo() *ServiceInfoReq {
@@ -12155,7 +12110,7 @@ type BOFOutput struct {
 
 func (x *BOFOutput) Reset() {
 	*x = BOFOutput{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[185]
+	mi := &file_sliverpb_sliver_proto_msgTypes[184]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12167,7 +12122,7 @@ func (x *BOFOutput) String() string {
 func (*BOFOutput) ProtoMessage() {}
 
 func (x *BOFOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[185]
+	mi := &file_sliverpb_sliver_proto_msgTypes[184]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12180,7 +12135,7 @@ func (x *BOFOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BOFOutput.ProtoReflect.Descriptor instead.
 func (*BOFOutput) Descriptor() ([]byte, []int) {
-	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{185}
+	return file_sliverpb_sliver_proto_rawDescGZIP(), []int{184}
 }
 
 func (x *BOFOutput) GetType() int32 {
@@ -12207,7 +12162,7 @@ type SockTabEntry_SockAddr struct {
 
 func (x *SockTabEntry_SockAddr) Reset() {
 	*x = SockTabEntry_SockAddr{}
-	mi := &file_sliverpb_sliver_proto_msgTypes[188]
+	mi := &file_sliverpb_sliver_proto_msgTypes[187]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12219,7 +12174,7 @@ func (x *SockTabEntry_SockAddr) String() string {
 func (*SockTabEntry_SockAddr) ProtoMessage() {}
 
 func (x *SockTabEntry_SockAddr) ProtoReflect() protoreflect.Message {
-	mi := &file_sliverpb_sliver_proto_msgTypes[188]
+	mi := &file_sliverpb_sliver_proto_msgTypes[187]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12721,9 +12676,7 @@ const file_sliverpb_sliver_proto_rawDesc = "" +
 	"\x04Name\x18\x01 \x01(\tR\x04Name\x12+\n" +
 	"\aRequest\x18\t \x01(\v2\x11.commonpb.RequestR\aRequest\":\n" +
 	"\bUnsetEnv\x12.\n" +
-	"\bResponse\x18\t \x01(\v2\x12.commonpb.ResponseR\bResponse\"#\n" +
-	"\x0fHTTPSessionInit\x12\x10\n" +
-	"\x03Key\x18\x01 \x01(\fR\x03Key\"<\n" +
+	"\bResponse\x18\t \x01(\v2\x12.commonpb.ResponseR\bResponse\"<\n" +
 	"\rScreenshotReq\x12+\n" +
 	"\aRequest\x18\t \x01(\v2\x11.commonpb.RequestR\aRequest\"P\n" +
 	"\n" +
@@ -13214,7 +13167,7 @@ func file_sliverpb_sliver_proto_rawDescGZIP() []byte {
 }
 
 var file_sliverpb_sliver_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_sliverpb_sliver_proto_msgTypes = make([]protoimpl.MessageInfo, 190)
+var file_sliverpb_sliver_proto_msgTypes = make([]protoimpl.MessageInfo, 189)
 var file_sliverpb_sliver_proto_goTypes = []any{
 	(ImplantCapability)(0),                 // 0: sliverpb.ImplantCapability
 	(RegistryType)(0),                      // 1: sliverpb.RegistryType
@@ -13304,317 +13257,316 @@ var file_sliverpb_sliver_proto_goTypes = []any{
 	(*SetEnv)(nil),                         // 85: sliverpb.SetEnv
 	(*UnsetEnvReq)(nil),                    // 86: sliverpb.UnsetEnvReq
 	(*UnsetEnv)(nil),                       // 87: sliverpb.UnsetEnv
-	(*HTTPSessionInit)(nil),                // 88: sliverpb.HTTPSessionInit
-	(*ScreenshotReq)(nil),                  // 89: sliverpb.ScreenshotReq
-	(*Screenshot)(nil),                     // 90: sliverpb.Screenshot
-	(*StartServiceReq)(nil),                // 91: sliverpb.StartServiceReq
-	(*ServiceInfo)(nil),                    // 92: sliverpb.ServiceInfo
-	(*ServiceInfoReq)(nil),                 // 93: sliverpb.ServiceInfoReq
-	(*StopServiceReq)(nil),                 // 94: sliverpb.StopServiceReq
-	(*RemoveServiceReq)(nil),               // 95: sliverpb.RemoveServiceReq
-	(*RegistryReadReq)(nil),                // 96: sliverpb.RegistryReadReq
-	(*RegistryRead)(nil),                   // 97: sliverpb.RegistryRead
-	(*RegistryWriteReq)(nil),               // 98: sliverpb.RegistryWriteReq
-	(*RegistryWrite)(nil),                  // 99: sliverpb.RegistryWrite
-	(*RegistryCreateKeyReq)(nil),           // 100: sliverpb.RegistryCreateKeyReq
-	(*RegistryCreateKey)(nil),              // 101: sliverpb.RegistryCreateKey
-	(*RegistryDeleteKeyReq)(nil),           // 102: sliverpb.RegistryDeleteKeyReq
-	(*RegistryDeleteKey)(nil),              // 103: sliverpb.RegistryDeleteKey
-	(*RegistrySubKeyListReq)(nil),          // 104: sliverpb.RegistrySubKeyListReq
-	(*RegistrySubKeyList)(nil),             // 105: sliverpb.RegistrySubKeyList
-	(*RegistryListValuesReq)(nil),          // 106: sliverpb.RegistryListValuesReq
-	(*RegistryValuesList)(nil),             // 107: sliverpb.RegistryValuesList
-	(*RegistryReadHiveReq)(nil),            // 108: sliverpb.RegistryReadHiveReq
-	(*RegistryReadHive)(nil),               // 109: sliverpb.RegistryReadHive
-	(*Tunnel)(nil),                         // 110: sliverpb.Tunnel
-	(*TunnelData)(nil),                     // 111: sliverpb.TunnelData
-	(*ShellReq)(nil),                       // 112: sliverpb.ShellReq
-	(*Shell)(nil),                          // 113: sliverpb.Shell
-	(*ShellResizeReq)(nil),                 // 114: sliverpb.ShellResizeReq
-	(*PortfwdReq)(nil),                     // 115: sliverpb.PortfwdReq
-	(*Portfwd)(nil),                        // 116: sliverpb.Portfwd
-	(*Socks)(nil),                          // 117: sliverpb.Socks
-	(*SocksData)(nil),                      // 118: sliverpb.SocksData
-	(*PivotStartListenerReq)(nil),          // 119: sliverpb.PivotStartListenerReq
-	(*PivotStopListenerReq)(nil),           // 120: sliverpb.PivotStopListenerReq
-	(*PivotListener)(nil),                  // 121: sliverpb.PivotListener
-	(*PivotHello)(nil),                     // 122: sliverpb.PivotHello
-	(*PivotServerKeyExchange)(nil),         // 123: sliverpb.PivotServerKeyExchange
-	(*PivotPeer)(nil),                      // 124: sliverpb.PivotPeer
-	(*PivotPeerEnvelope)(nil),              // 125: sliverpb.PivotPeerEnvelope
-	(*PivotPing)(nil),                      // 126: sliverpb.PivotPing
-	(*NetConnPivot)(nil),                   // 127: sliverpb.NetConnPivot
-	(*PivotPeerFailure)(nil),               // 128: sliverpb.PivotPeerFailure
-	(*PivotListenersReq)(nil),              // 129: sliverpb.PivotListenersReq
-	(*PivotListeners)(nil),                 // 130: sliverpb.PivotListeners
-	(*WGPortForwardStartReq)(nil),          // 131: sliverpb.WGPortForwardStartReq
-	(*WGPortForward)(nil),                  // 132: sliverpb.WGPortForward
-	(*WGPortForwardStopReq)(nil),           // 133: sliverpb.WGPortForwardStopReq
-	(*WGSocksStartReq)(nil),                // 134: sliverpb.WGSocksStartReq
-	(*WGSocks)(nil),                        // 135: sliverpb.WGSocks
-	(*WGSocksStopReq)(nil),                 // 136: sliverpb.WGSocksStopReq
-	(*WGTCPForwardersReq)(nil),             // 137: sliverpb.WGTCPForwardersReq
-	(*WGSocksServersReq)(nil),              // 138: sliverpb.WGSocksServersReq
-	(*WGTCPForwarder)(nil),                 // 139: sliverpb.WGTCPForwarder
-	(*WGSocksServer)(nil),                  // 140: sliverpb.WGSocksServer
-	(*WGSocksServers)(nil),                 // 141: sliverpb.WGSocksServers
-	(*WGTCPForwarders)(nil),                // 142: sliverpb.WGTCPForwarders
-	(*ReconfigureReq)(nil),                 // 143: sliverpb.ReconfigureReq
-	(*Reconfigure)(nil),                    // 144: sliverpb.Reconfigure
-	(*PollIntervalReq)(nil),                // 145: sliverpb.PollIntervalReq
-	(*PollInterval)(nil),                   // 146: sliverpb.PollInterval
-	(*SSHCommandReq)(nil),                  // 147: sliverpb.SSHCommandReq
-	(*SSHCommand)(nil),                     // 148: sliverpb.SSHCommand
-	(*GetPrivsReq)(nil),                    // 149: sliverpb.GetPrivsReq
-	(*WindowsPrivilegeEntry)(nil),          // 150: sliverpb.WindowsPrivilegeEntry
-	(*GetPrivs)(nil),                       // 151: sliverpb.GetPrivs
-	(*RegisterExtensionReq)(nil),           // 152: sliverpb.RegisterExtensionReq
-	(*RegisterExtension)(nil),              // 153: sliverpb.RegisterExtension
-	(*CallExtensionReq)(nil),               // 154: sliverpb.CallExtensionReq
-	(*CallExtension)(nil),                  // 155: sliverpb.CallExtension
-	(*ListExtensionsReq)(nil),              // 156: sliverpb.ListExtensionsReq
-	(*ListExtensions)(nil),                 // 157: sliverpb.ListExtensions
-	(*RportFwdStopListenerReq)(nil),        // 158: sliverpb.RportFwdStopListenerReq
-	(*RportFwdStartListenerReq)(nil),       // 159: sliverpb.RportFwdStartListenerReq
-	(*RportFwdListener)(nil),               // 160: sliverpb.RportFwdListener
-	(*RportFwdListeners)(nil),              // 161: sliverpb.RportFwdListeners
-	(*RportFwdListenersReq)(nil),           // 162: sliverpb.RportFwdListenersReq
-	(*RPortfwd)(nil),                       // 163: sliverpb.RPortfwd
-	(*RPortfwdReq)(nil),                    // 164: sliverpb.RPortfwdReq
-	(*ChmodReq)(nil),                       // 165: sliverpb.ChmodReq
-	(*Chmod)(nil),                          // 166: sliverpb.Chmod
-	(*ChownReq)(nil),                       // 167: sliverpb.ChownReq
-	(*Chown)(nil),                          // 168: sliverpb.Chown
-	(*ChtimesReq)(nil),                     // 169: sliverpb.ChtimesReq
-	(*Chtimes)(nil),                        // 170: sliverpb.Chtimes
-	(*MemfilesListReq)(nil),                // 171: sliverpb.MemfilesListReq
-	(*MemfilesAddReq)(nil),                 // 172: sliverpb.MemfilesAddReq
-	(*MemfilesAdd)(nil),                    // 173: sliverpb.MemfilesAdd
-	(*MemfilesRmReq)(nil),                  // 174: sliverpb.MemfilesRmReq
-	(*MemfilesRm)(nil),                     // 175: sliverpb.MemfilesRm
-	(*RegisterWasmExtensionReq)(nil),       // 176: sliverpb.RegisterWasmExtensionReq
-	(*RegisterWasmExtension)(nil),          // 177: sliverpb.RegisterWasmExtension
-	(*DeregisterWasmExtensionReq)(nil),     // 178: sliverpb.DeregisterWasmExtensionReq
-	(*ListWasmExtensionsReq)(nil),          // 179: sliverpb.ListWasmExtensionsReq
-	(*ListWasmExtensions)(nil),             // 180: sliverpb.ListWasmExtensions
-	(*ExecWasmExtensionReq)(nil),           // 181: sliverpb.ExecWasmExtensionReq
-	(*ExecWasmExtension)(nil),              // 182: sliverpb.ExecWasmExtension
-	(*ServicesReq)(nil),                    // 183: sliverpb.ServicesReq
-	(*ServiceDetailReq)(nil),               // 184: sliverpb.ServiceDetailReq
-	(*ServiceDetails)(nil),                 // 185: sliverpb.ServiceDetails
-	(*Services)(nil),                       // 186: sliverpb.Services
-	(*ServiceDetail)(nil),                  // 187: sliverpb.ServiceDetail
-	(*StartServiceByNameReq)(nil),          // 188: sliverpb.StartServiceByNameReq
-	(*BOFOutput)(nil),                      // 189: sliverpb.BOFOutput
-	nil,                                    // 190: sliverpb.Grep.ResultsEntry
-	nil,                                    // 191: sliverpb.ExecuteReq.EnvEntry
-	(*SockTabEntry_SockAddr)(nil),          // 192: sliverpb.SockTabEntry.SockAddr
-	nil,                                    // 193: sliverpb.ExecWasmExtensionReq.MemFSEntry
-	(*commonpb.Response)(nil),              // 194: commonpb.Response
-	(*commonpb.Request)(nil),               // 195: commonpb.Request
-	(*commonpb.Process)(nil),               // 196: commonpb.Process
-	(*commonpb.EnvVar)(nil),                // 197: commonpb.EnvVar
+	(*ScreenshotReq)(nil),                  // 88: sliverpb.ScreenshotReq
+	(*Screenshot)(nil),                     // 89: sliverpb.Screenshot
+	(*StartServiceReq)(nil),                // 90: sliverpb.StartServiceReq
+	(*ServiceInfo)(nil),                    // 91: sliverpb.ServiceInfo
+	(*ServiceInfoReq)(nil),                 // 92: sliverpb.ServiceInfoReq
+	(*StopServiceReq)(nil),                 // 93: sliverpb.StopServiceReq
+	(*RemoveServiceReq)(nil),               // 94: sliverpb.RemoveServiceReq
+	(*RegistryReadReq)(nil),                // 95: sliverpb.RegistryReadReq
+	(*RegistryRead)(nil),                   // 96: sliverpb.RegistryRead
+	(*RegistryWriteReq)(nil),               // 97: sliverpb.RegistryWriteReq
+	(*RegistryWrite)(nil),                  // 98: sliverpb.RegistryWrite
+	(*RegistryCreateKeyReq)(nil),           // 99: sliverpb.RegistryCreateKeyReq
+	(*RegistryCreateKey)(nil),              // 100: sliverpb.RegistryCreateKey
+	(*RegistryDeleteKeyReq)(nil),           // 101: sliverpb.RegistryDeleteKeyReq
+	(*RegistryDeleteKey)(nil),              // 102: sliverpb.RegistryDeleteKey
+	(*RegistrySubKeyListReq)(nil),          // 103: sliverpb.RegistrySubKeyListReq
+	(*RegistrySubKeyList)(nil),             // 104: sliverpb.RegistrySubKeyList
+	(*RegistryListValuesReq)(nil),          // 105: sliverpb.RegistryListValuesReq
+	(*RegistryValuesList)(nil),             // 106: sliverpb.RegistryValuesList
+	(*RegistryReadHiveReq)(nil),            // 107: sliverpb.RegistryReadHiveReq
+	(*RegistryReadHive)(nil),               // 108: sliverpb.RegistryReadHive
+	(*Tunnel)(nil),                         // 109: sliverpb.Tunnel
+	(*TunnelData)(nil),                     // 110: sliverpb.TunnelData
+	(*ShellReq)(nil),                       // 111: sliverpb.ShellReq
+	(*Shell)(nil),                          // 112: sliverpb.Shell
+	(*ShellResizeReq)(nil),                 // 113: sliverpb.ShellResizeReq
+	(*PortfwdReq)(nil),                     // 114: sliverpb.PortfwdReq
+	(*Portfwd)(nil),                        // 115: sliverpb.Portfwd
+	(*Socks)(nil),                          // 116: sliverpb.Socks
+	(*SocksData)(nil),                      // 117: sliverpb.SocksData
+	(*PivotStartListenerReq)(nil),          // 118: sliverpb.PivotStartListenerReq
+	(*PivotStopListenerReq)(nil),           // 119: sliverpb.PivotStopListenerReq
+	(*PivotListener)(nil),                  // 120: sliverpb.PivotListener
+	(*PivotHello)(nil),                     // 121: sliverpb.PivotHello
+	(*PivotServerKeyExchange)(nil),         // 122: sliverpb.PivotServerKeyExchange
+	(*PivotPeer)(nil),                      // 123: sliverpb.PivotPeer
+	(*PivotPeerEnvelope)(nil),              // 124: sliverpb.PivotPeerEnvelope
+	(*PivotPing)(nil),                      // 125: sliverpb.PivotPing
+	(*NetConnPivot)(nil),                   // 126: sliverpb.NetConnPivot
+	(*PivotPeerFailure)(nil),               // 127: sliverpb.PivotPeerFailure
+	(*PivotListenersReq)(nil),              // 128: sliverpb.PivotListenersReq
+	(*PivotListeners)(nil),                 // 129: sliverpb.PivotListeners
+	(*WGPortForwardStartReq)(nil),          // 130: sliverpb.WGPortForwardStartReq
+	(*WGPortForward)(nil),                  // 131: sliverpb.WGPortForward
+	(*WGPortForwardStopReq)(nil),           // 132: sliverpb.WGPortForwardStopReq
+	(*WGSocksStartReq)(nil),                // 133: sliverpb.WGSocksStartReq
+	(*WGSocks)(nil),                        // 134: sliverpb.WGSocks
+	(*WGSocksStopReq)(nil),                 // 135: sliverpb.WGSocksStopReq
+	(*WGTCPForwardersReq)(nil),             // 136: sliverpb.WGTCPForwardersReq
+	(*WGSocksServersReq)(nil),              // 137: sliverpb.WGSocksServersReq
+	(*WGTCPForwarder)(nil),                 // 138: sliverpb.WGTCPForwarder
+	(*WGSocksServer)(nil),                  // 139: sliverpb.WGSocksServer
+	(*WGSocksServers)(nil),                 // 140: sliverpb.WGSocksServers
+	(*WGTCPForwarders)(nil),                // 141: sliverpb.WGTCPForwarders
+	(*ReconfigureReq)(nil),                 // 142: sliverpb.ReconfigureReq
+	(*Reconfigure)(nil),                    // 143: sliverpb.Reconfigure
+	(*PollIntervalReq)(nil),                // 144: sliverpb.PollIntervalReq
+	(*PollInterval)(nil),                   // 145: sliverpb.PollInterval
+	(*SSHCommandReq)(nil),                  // 146: sliverpb.SSHCommandReq
+	(*SSHCommand)(nil),                     // 147: sliverpb.SSHCommand
+	(*GetPrivsReq)(nil),                    // 148: sliverpb.GetPrivsReq
+	(*WindowsPrivilegeEntry)(nil),          // 149: sliverpb.WindowsPrivilegeEntry
+	(*GetPrivs)(nil),                       // 150: sliverpb.GetPrivs
+	(*RegisterExtensionReq)(nil),           // 151: sliverpb.RegisterExtensionReq
+	(*RegisterExtension)(nil),              // 152: sliverpb.RegisterExtension
+	(*CallExtensionReq)(nil),               // 153: sliverpb.CallExtensionReq
+	(*CallExtension)(nil),                  // 154: sliverpb.CallExtension
+	(*ListExtensionsReq)(nil),              // 155: sliverpb.ListExtensionsReq
+	(*ListExtensions)(nil),                 // 156: sliverpb.ListExtensions
+	(*RportFwdStopListenerReq)(nil),        // 157: sliverpb.RportFwdStopListenerReq
+	(*RportFwdStartListenerReq)(nil),       // 158: sliverpb.RportFwdStartListenerReq
+	(*RportFwdListener)(nil),               // 159: sliverpb.RportFwdListener
+	(*RportFwdListeners)(nil),              // 160: sliverpb.RportFwdListeners
+	(*RportFwdListenersReq)(nil),           // 161: sliverpb.RportFwdListenersReq
+	(*RPortfwd)(nil),                       // 162: sliverpb.RPortfwd
+	(*RPortfwdReq)(nil),                    // 163: sliverpb.RPortfwdReq
+	(*ChmodReq)(nil),                       // 164: sliverpb.ChmodReq
+	(*Chmod)(nil),                          // 165: sliverpb.Chmod
+	(*ChownReq)(nil),                       // 166: sliverpb.ChownReq
+	(*Chown)(nil),                          // 167: sliverpb.Chown
+	(*ChtimesReq)(nil),                     // 168: sliverpb.ChtimesReq
+	(*Chtimes)(nil),                        // 169: sliverpb.Chtimes
+	(*MemfilesListReq)(nil),                // 170: sliverpb.MemfilesListReq
+	(*MemfilesAddReq)(nil),                 // 171: sliverpb.MemfilesAddReq
+	(*MemfilesAdd)(nil),                    // 172: sliverpb.MemfilesAdd
+	(*MemfilesRmReq)(nil),                  // 173: sliverpb.MemfilesRmReq
+	(*MemfilesRm)(nil),                     // 174: sliverpb.MemfilesRm
+	(*RegisterWasmExtensionReq)(nil),       // 175: sliverpb.RegisterWasmExtensionReq
+	(*RegisterWasmExtension)(nil),          // 176: sliverpb.RegisterWasmExtension
+	(*DeregisterWasmExtensionReq)(nil),     // 177: sliverpb.DeregisterWasmExtensionReq
+	(*ListWasmExtensionsReq)(nil),          // 178: sliverpb.ListWasmExtensionsReq
+	(*ListWasmExtensions)(nil),             // 179: sliverpb.ListWasmExtensions
+	(*ExecWasmExtensionReq)(nil),           // 180: sliverpb.ExecWasmExtensionReq
+	(*ExecWasmExtension)(nil),              // 181: sliverpb.ExecWasmExtension
+	(*ServicesReq)(nil),                    // 182: sliverpb.ServicesReq
+	(*ServiceDetailReq)(nil),               // 183: sliverpb.ServiceDetailReq
+	(*ServiceDetails)(nil),                 // 184: sliverpb.ServiceDetails
+	(*Services)(nil),                       // 185: sliverpb.Services
+	(*ServiceDetail)(nil),                  // 186: sliverpb.ServiceDetail
+	(*StartServiceByNameReq)(nil),          // 187: sliverpb.StartServiceByNameReq
+	(*BOFOutput)(nil),                      // 188: sliverpb.BOFOutput
+	nil,                                    // 189: sliverpb.Grep.ResultsEntry
+	nil,                                    // 190: sliverpb.ExecuteReq.EnvEntry
+	(*SockTabEntry_SockAddr)(nil),          // 191: sliverpb.SockTabEntry.SockAddr
+	nil,                                    // 192: sliverpb.ExecWasmExtensionReq.MemFSEntry
+	(*commonpb.Response)(nil),              // 193: commonpb.Response
+	(*commonpb.Request)(nil),               // 194: commonpb.Request
+	(*commonpb.Process)(nil),               // 195: commonpb.Process
+	(*commonpb.EnvVar)(nil),                // 196: commonpb.EnvVar
 }
 var file_sliverpb_sliver_proto_depIdxs = []int32{
 	4,   // 0: sliverpb.BeaconTasks.Tasks:type_name -> sliverpb.Envelope
 	6,   // 1: sliverpb.BeaconRegister.Register:type_name -> sliverpb.Register
 	6,   // 2: sliverpb.SessionRegister.Register:type_name -> sliverpb.Register
-	194, // 3: sliverpb.OpenSession.Response:type_name -> commonpb.Response
-	195, // 4: sliverpb.OpenSession.Request:type_name -> commonpb.Request
-	194, // 5: sliverpb.CloseSession.Response:type_name -> commonpb.Response
-	195, // 6: sliverpb.CloseSession.Request:type_name -> commonpb.Request
-	194, // 7: sliverpb.Ping.Response:type_name -> commonpb.Response
-	195, // 8: sliverpb.Ping.Request:type_name -> commonpb.Request
-	195, // 9: sliverpb.KillReq.Request:type_name -> commonpb.Request
-	195, // 10: sliverpb.PsReq.Request:type_name -> commonpb.Request
-	196, // 11: sliverpb.Ps.Processes:type_name -> commonpb.Process
-	194, // 12: sliverpb.Ps.Response:type_name -> commonpb.Response
-	195, // 13: sliverpb.TerminateReq.Request:type_name -> commonpb.Request
-	194, // 14: sliverpb.Terminate.Response:type_name -> commonpb.Response
-	195, // 15: sliverpb.IfconfigReq.Request:type_name -> commonpb.Request
+	193, // 3: sliverpb.OpenSession.Response:type_name -> commonpb.Response
+	194, // 4: sliverpb.OpenSession.Request:type_name -> commonpb.Request
+	193, // 5: sliverpb.CloseSession.Response:type_name -> commonpb.Response
+	194, // 6: sliverpb.CloseSession.Request:type_name -> commonpb.Request
+	193, // 7: sliverpb.Ping.Response:type_name -> commonpb.Response
+	194, // 8: sliverpb.Ping.Request:type_name -> commonpb.Request
+	194, // 9: sliverpb.KillReq.Request:type_name -> commonpb.Request
+	194, // 10: sliverpb.PsReq.Request:type_name -> commonpb.Request
+	195, // 11: sliverpb.Ps.Processes:type_name -> commonpb.Process
+	193, // 12: sliverpb.Ps.Response:type_name -> commonpb.Response
+	194, // 13: sliverpb.TerminateReq.Request:type_name -> commonpb.Request
+	193, // 14: sliverpb.Terminate.Response:type_name -> commonpb.Response
+	194, // 15: sliverpb.IfconfigReq.Request:type_name -> commonpb.Request
 	19,  // 16: sliverpb.Ifconfig.NetInterfaces:type_name -> sliverpb.NetInterface
-	194, // 17: sliverpb.Ifconfig.Response:type_name -> commonpb.Response
-	195, // 18: sliverpb.LsReq.Request:type_name -> commonpb.Request
+	193, // 17: sliverpb.Ifconfig.Response:type_name -> commonpb.Response
+	194, // 18: sliverpb.LsReq.Request:type_name -> commonpb.Request
 	22,  // 19: sliverpb.Ls.Files:type_name -> sliverpb.FileInfo
-	194, // 20: sliverpb.Ls.Response:type_name -> commonpb.Response
-	195, // 21: sliverpb.CdReq.Request:type_name -> commonpb.Request
-	195, // 22: sliverpb.PwdReq.Request:type_name -> commonpb.Request
-	194, // 23: sliverpb.Pwd.Response:type_name -> commonpb.Response
-	195, // 24: sliverpb.RmReq.Request:type_name -> commonpb.Request
-	194, // 25: sliverpb.Rm.Response:type_name -> commonpb.Response
-	195, // 26: sliverpb.MvReq.Request:type_name -> commonpb.Request
-	194, // 27: sliverpb.Mv.Response:type_name -> commonpb.Response
-	195, // 28: sliverpb.CpReq.Request:type_name -> commonpb.Request
-	194, // 29: sliverpb.Cp.Response:type_name -> commonpb.Response
-	195, // 30: sliverpb.MkdirReq.Request:type_name -> commonpb.Request
-	194, // 31: sliverpb.Mkdir.Response:type_name -> commonpb.Response
-	195, // 32: sliverpb.DownloadReq.Request:type_name -> commonpb.Request
-	194, // 33: sliverpb.Download.Response:type_name -> commonpb.Response
-	195, // 34: sliverpb.UploadReq.Request:type_name -> commonpb.Request
-	194, // 35: sliverpb.Upload.Response:type_name -> commonpb.Response
-	195, // 36: sliverpb.GrepReq.Request:type_name -> commonpb.Request
+	193, // 20: sliverpb.Ls.Response:type_name -> commonpb.Response
+	194, // 21: sliverpb.CdReq.Request:type_name -> commonpb.Request
+	194, // 22: sliverpb.PwdReq.Request:type_name -> commonpb.Request
+	193, // 23: sliverpb.Pwd.Response:type_name -> commonpb.Response
+	194, // 24: sliverpb.RmReq.Request:type_name -> commonpb.Request
+	193, // 25: sliverpb.Rm.Response:type_name -> commonpb.Response
+	194, // 26: sliverpb.MvReq.Request:type_name -> commonpb.Request
+	193, // 27: sliverpb.Mv.Response:type_name -> commonpb.Response
+	194, // 28: sliverpb.CpReq.Request:type_name -> commonpb.Request
+	193, // 29: sliverpb.Cp.Response:type_name -> commonpb.Response
+	194, // 30: sliverpb.MkdirReq.Request:type_name -> commonpb.Request
+	193, // 31: sliverpb.Mkdir.Response:type_name -> commonpb.Response
+	194, // 32: sliverpb.DownloadReq.Request:type_name -> commonpb.Request
+	193, // 33: sliverpb.Download.Response:type_name -> commonpb.Response
+	194, // 34: sliverpb.UploadReq.Request:type_name -> commonpb.Request
+	193, // 35: sliverpb.Upload.Response:type_name -> commonpb.Response
+	194, // 36: sliverpb.GrepReq.Request:type_name -> commonpb.Request
 	39,  // 37: sliverpb.GrepResult.Positions:type_name -> sliverpb.GrepLinePosition
 	40,  // 38: sliverpb.GrepResultsForFile.FileResults:type_name -> sliverpb.GrepResult
-	190, // 39: sliverpb.Grep.Results:type_name -> sliverpb.Grep.ResultsEntry
-	194, // 40: sliverpb.Grep.Response:type_name -> commonpb.Response
-	195, // 41: sliverpb.MountReq.Request:type_name -> commonpb.Request
+	189, // 39: sliverpb.Grep.Results:type_name -> sliverpb.Grep.ResultsEntry
+	193, // 40: sliverpb.Grep.Response:type_name -> commonpb.Response
+	194, // 41: sliverpb.MountReq.Request:type_name -> commonpb.Request
 	44,  // 42: sliverpb.Mount.Info:type_name -> sliverpb.MountInfo
-	194, // 43: sliverpb.Mount.Response:type_name -> commonpb.Response
-	195, // 44: sliverpb.ProcessDumpReq.Request:type_name -> commonpb.Request
-	194, // 45: sliverpb.ProcessDump.Response:type_name -> commonpb.Response
-	195, // 46: sliverpb.RunAsReq.Request:type_name -> commonpb.Request
-	194, // 47: sliverpb.RunAs.Response:type_name -> commonpb.Response
-	195, // 48: sliverpb.ImpersonateReq.Request:type_name -> commonpb.Request
-	194, // 49: sliverpb.Impersonate.Response:type_name -> commonpb.Response
-	195, // 50: sliverpb.RevToSelfReq.Request:type_name -> commonpb.Request
-	194, // 51: sliverpb.RevToSelf.Response:type_name -> commonpb.Response
-	195, // 52: sliverpb.CurrentTokenOwnerReq.Request:type_name -> commonpb.Request
-	194, // 53: sliverpb.CurrentTokenOwner.Response:type_name -> commonpb.Response
-	195, // 54: sliverpb.InvokeGetSystemReq.Request:type_name -> commonpb.Request
-	194, // 55: sliverpb.GetSystem.Response:type_name -> commonpb.Response
-	195, // 56: sliverpb.MakeTokenReq.Request:type_name -> commonpb.Request
-	194, // 57: sliverpb.MakeToken.Response:type_name -> commonpb.Response
-	195, // 58: sliverpb.TaskReq.Request:type_name -> commonpb.Request
-	194, // 59: sliverpb.Task.Response:type_name -> commonpb.Response
-	195, // 60: sliverpb.ExecuteAssemblyReq.Request:type_name -> commonpb.Request
-	195, // 61: sliverpb.InvokeExecuteAssemblyReq.Request:type_name -> commonpb.Request
-	195, // 62: sliverpb.InvokeInProcExecuteAssemblyReq.Request:type_name -> commonpb.Request
-	194, // 63: sliverpb.ExecuteAssembly.Response:type_name -> commonpb.Response
-	195, // 64: sliverpb.InvokeMigrateReq.Request:type_name -> commonpb.Request
-	194, // 65: sliverpb.Migrate.Response:type_name -> commonpb.Response
-	191, // 66: sliverpb.ExecuteReq.Env:type_name -> sliverpb.ExecuteReq.EnvEntry
-	195, // 67: sliverpb.ExecuteReq.Request:type_name -> commonpb.Request
-	195, // 68: sliverpb.ExecuteWindowsReq.Request:type_name -> commonpb.Request
-	194, // 69: sliverpb.Execute.Response:type_name -> commonpb.Response
-	195, // 70: sliverpb.ExecuteChildrenReq.Request:type_name -> commonpb.Request
+	193, // 43: sliverpb.Mount.Response:type_name -> commonpb.Response
+	194, // 44: sliverpb.ProcessDumpReq.Request:type_name -> commonpb.Request
+	193, // 45: sliverpb.ProcessDump.Response:type_name -> commonpb.Response
+	194, // 46: sliverpb.RunAsReq.Request:type_name -> commonpb.Request
+	193, // 47: sliverpb.RunAs.Response:type_name -> commonpb.Response
+	194, // 48: sliverpb.ImpersonateReq.Request:type_name -> commonpb.Request
+	193, // 49: sliverpb.Impersonate.Response:type_name -> commonpb.Response
+	194, // 50: sliverpb.RevToSelfReq.Request:type_name -> commonpb.Request
+	193, // 51: sliverpb.RevToSelf.Response:type_name -> commonpb.Response
+	194, // 52: sliverpb.CurrentTokenOwnerReq.Request:type_name -> commonpb.Request
+	193, // 53: sliverpb.CurrentTokenOwner.Response:type_name -> commonpb.Response
+	194, // 54: sliverpb.InvokeGetSystemReq.Request:type_name -> commonpb.Request
+	193, // 55: sliverpb.GetSystem.Response:type_name -> commonpb.Response
+	194, // 56: sliverpb.MakeTokenReq.Request:type_name -> commonpb.Request
+	193, // 57: sliverpb.MakeToken.Response:type_name -> commonpb.Response
+	194, // 58: sliverpb.TaskReq.Request:type_name -> commonpb.Request
+	193, // 59: sliverpb.Task.Response:type_name -> commonpb.Response
+	194, // 60: sliverpb.ExecuteAssemblyReq.Request:type_name -> commonpb.Request
+	194, // 61: sliverpb.InvokeExecuteAssemblyReq.Request:type_name -> commonpb.Request
+	194, // 62: sliverpb.InvokeInProcExecuteAssemblyReq.Request:type_name -> commonpb.Request
+	193, // 63: sliverpb.ExecuteAssembly.Response:type_name -> commonpb.Response
+	194, // 64: sliverpb.InvokeMigrateReq.Request:type_name -> commonpb.Request
+	193, // 65: sliverpb.Migrate.Response:type_name -> commonpb.Response
+	190, // 66: sliverpb.ExecuteReq.Env:type_name -> sliverpb.ExecuteReq.EnvEntry
+	194, // 67: sliverpb.ExecuteReq.Request:type_name -> commonpb.Request
+	194, // 68: sliverpb.ExecuteWindowsReq.Request:type_name -> commonpb.Request
+	193, // 69: sliverpb.Execute.Response:type_name -> commonpb.Response
+	194, // 70: sliverpb.ExecuteChildrenReq.Request:type_name -> commonpb.Request
 	72,  // 71: sliverpb.ExecuteChildren.Children:type_name -> sliverpb.ExecuteChild
-	194, // 72: sliverpb.ExecuteChildren.Response:type_name -> commonpb.Response
-	195, // 73: sliverpb.SideloadReq.Request:type_name -> commonpb.Request
-	194, // 74: sliverpb.Sideload.Response:type_name -> commonpb.Response
-	195, // 75: sliverpb.InvokeSpawnDllReq.Request:type_name -> commonpb.Request
-	195, // 76: sliverpb.SpawnDllReq.Request:type_name -> commonpb.Request
-	194, // 77: sliverpb.SpawnDll.Response:type_name -> commonpb.Response
-	195, // 78: sliverpb.NetstatReq.Request:type_name -> commonpb.Request
-	192, // 79: sliverpb.SockTabEntry.LocalAddr:type_name -> sliverpb.SockTabEntry.SockAddr
-	192, // 80: sliverpb.SockTabEntry.RemoteAddr:type_name -> sliverpb.SockTabEntry.SockAddr
-	196, // 81: sliverpb.SockTabEntry.Process:type_name -> commonpb.Process
+	193, // 72: sliverpb.ExecuteChildren.Response:type_name -> commonpb.Response
+	194, // 73: sliverpb.SideloadReq.Request:type_name -> commonpb.Request
+	193, // 74: sliverpb.Sideload.Response:type_name -> commonpb.Response
+	194, // 75: sliverpb.InvokeSpawnDllReq.Request:type_name -> commonpb.Request
+	194, // 76: sliverpb.SpawnDllReq.Request:type_name -> commonpb.Request
+	193, // 77: sliverpb.SpawnDll.Response:type_name -> commonpb.Response
+	194, // 78: sliverpb.NetstatReq.Request:type_name -> commonpb.Request
+	191, // 79: sliverpb.SockTabEntry.LocalAddr:type_name -> sliverpb.SockTabEntry.SockAddr
+	191, // 80: sliverpb.SockTabEntry.RemoteAddr:type_name -> sliverpb.SockTabEntry.SockAddr
+	195, // 81: sliverpb.SockTabEntry.Process:type_name -> commonpb.Process
 	80,  // 82: sliverpb.Netstat.Entries:type_name -> sliverpb.SockTabEntry
-	194, // 83: sliverpb.Netstat.Response:type_name -> commonpb.Response
-	195, // 84: sliverpb.EnvReq.Request:type_name -> commonpb.Request
-	197, // 85: sliverpb.EnvInfo.Variables:type_name -> commonpb.EnvVar
-	194, // 86: sliverpb.EnvInfo.Response:type_name -> commonpb.Response
-	197, // 87: sliverpb.SetEnvReq.Variable:type_name -> commonpb.EnvVar
-	195, // 88: sliverpb.SetEnvReq.Request:type_name -> commonpb.Request
-	194, // 89: sliverpb.SetEnv.Response:type_name -> commonpb.Response
-	195, // 90: sliverpb.UnsetEnvReq.Request:type_name -> commonpb.Request
-	194, // 91: sliverpb.UnsetEnv.Response:type_name -> commonpb.Response
-	195, // 92: sliverpb.ScreenshotReq.Request:type_name -> commonpb.Request
-	194, // 93: sliverpb.Screenshot.Response:type_name -> commonpb.Response
-	195, // 94: sliverpb.StartServiceReq.Request:type_name -> commonpb.Request
-	194, // 95: sliverpb.ServiceInfo.Response:type_name -> commonpb.Response
-	93,  // 96: sliverpb.StopServiceReq.ServiceInfo:type_name -> sliverpb.ServiceInfoReq
-	195, // 97: sliverpb.StopServiceReq.Request:type_name -> commonpb.Request
-	93,  // 98: sliverpb.RemoveServiceReq.ServiceInfo:type_name -> sliverpb.ServiceInfoReq
-	195, // 99: sliverpb.RemoveServiceReq.Request:type_name -> commonpb.Request
-	195, // 100: sliverpb.RegistryReadReq.Request:type_name -> commonpb.Request
+	193, // 83: sliverpb.Netstat.Response:type_name -> commonpb.Response
+	194, // 84: sliverpb.EnvReq.Request:type_name -> commonpb.Request
+	196, // 85: sliverpb.EnvInfo.Variables:type_name -> commonpb.EnvVar
+	193, // 86: sliverpb.EnvInfo.Response:type_name -> commonpb.Response
+	196, // 87: sliverpb.SetEnvReq.Variable:type_name -> commonpb.EnvVar
+	194, // 88: sliverpb.SetEnvReq.Request:type_name -> commonpb.Request
+	193, // 89: sliverpb.SetEnv.Response:type_name -> commonpb.Response
+	194, // 90: sliverpb.UnsetEnvReq.Request:type_name -> commonpb.Request
+	193, // 91: sliverpb.UnsetEnv.Response:type_name -> commonpb.Response
+	194, // 92: sliverpb.ScreenshotReq.Request:type_name -> commonpb.Request
+	193, // 93: sliverpb.Screenshot.Response:type_name -> commonpb.Response
+	194, // 94: sliverpb.StartServiceReq.Request:type_name -> commonpb.Request
+	193, // 95: sliverpb.ServiceInfo.Response:type_name -> commonpb.Response
+	92,  // 96: sliverpb.StopServiceReq.ServiceInfo:type_name -> sliverpb.ServiceInfoReq
+	194, // 97: sliverpb.StopServiceReq.Request:type_name -> commonpb.Request
+	92,  // 98: sliverpb.RemoveServiceReq.ServiceInfo:type_name -> sliverpb.ServiceInfoReq
+	194, // 99: sliverpb.RemoveServiceReq.Request:type_name -> commonpb.Request
+	194, // 100: sliverpb.RegistryReadReq.Request:type_name -> commonpb.Request
 	1,   // 101: sliverpb.RegistryRead.Type:type_name -> sliverpb.RegistryType
-	194, // 102: sliverpb.RegistryRead.Response:type_name -> commonpb.Response
-	195, // 103: sliverpb.RegistryWriteReq.Request:type_name -> commonpb.Request
-	194, // 104: sliverpb.RegistryWrite.Response:type_name -> commonpb.Response
-	195, // 105: sliverpb.RegistryCreateKeyReq.Request:type_name -> commonpb.Request
-	194, // 106: sliverpb.RegistryCreateKey.Response:type_name -> commonpb.Response
-	195, // 107: sliverpb.RegistryDeleteKeyReq.Request:type_name -> commonpb.Request
-	194, // 108: sliverpb.RegistryDeleteKey.Response:type_name -> commonpb.Response
-	195, // 109: sliverpb.RegistrySubKeyListReq.Request:type_name -> commonpb.Request
-	194, // 110: sliverpb.RegistrySubKeyList.Response:type_name -> commonpb.Response
-	195, // 111: sliverpb.RegistryListValuesReq.Request:type_name -> commonpb.Request
-	194, // 112: sliverpb.RegistryValuesList.Response:type_name -> commonpb.Response
-	195, // 113: sliverpb.RegistryReadHiveReq.Request:type_name -> commonpb.Request
-	194, // 114: sliverpb.RegistryReadHive.Response:type_name -> commonpb.Response
-	163, // 115: sliverpb.TunnelData.rportfwd:type_name -> sliverpb.RPortfwd
-	195, // 116: sliverpb.ShellReq.Request:type_name -> commonpb.Request
-	194, // 117: sliverpb.Shell.Response:type_name -> commonpb.Response
-	195, // 118: sliverpb.ShellResizeReq.Request:type_name -> commonpb.Request
-	195, // 119: sliverpb.PortfwdReq.Request:type_name -> commonpb.Request
-	194, // 120: sliverpb.Portfwd.Response:type_name -> commonpb.Response
-	195, // 121: sliverpb.SocksData.Request:type_name -> commonpb.Request
+	193, // 102: sliverpb.RegistryRead.Response:type_name -> commonpb.Response
+	194, // 103: sliverpb.RegistryWriteReq.Request:type_name -> commonpb.Request
+	193, // 104: sliverpb.RegistryWrite.Response:type_name -> commonpb.Response
+	194, // 105: sliverpb.RegistryCreateKeyReq.Request:type_name -> commonpb.Request
+	193, // 106: sliverpb.RegistryCreateKey.Response:type_name -> commonpb.Response
+	194, // 107: sliverpb.RegistryDeleteKeyReq.Request:type_name -> commonpb.Request
+	193, // 108: sliverpb.RegistryDeleteKey.Response:type_name -> commonpb.Response
+	194, // 109: sliverpb.RegistrySubKeyListReq.Request:type_name -> commonpb.Request
+	193, // 110: sliverpb.RegistrySubKeyList.Response:type_name -> commonpb.Response
+	194, // 111: sliverpb.RegistryListValuesReq.Request:type_name -> commonpb.Request
+	193, // 112: sliverpb.RegistryValuesList.Response:type_name -> commonpb.Response
+	194, // 113: sliverpb.RegistryReadHiveReq.Request:type_name -> commonpb.Request
+	193, // 114: sliverpb.RegistryReadHive.Response:type_name -> commonpb.Response
+	162, // 115: sliverpb.TunnelData.rportfwd:type_name -> sliverpb.RPortfwd
+	194, // 116: sliverpb.ShellReq.Request:type_name -> commonpb.Request
+	193, // 117: sliverpb.Shell.Response:type_name -> commonpb.Response
+	194, // 118: sliverpb.ShellResizeReq.Request:type_name -> commonpb.Request
+	194, // 119: sliverpb.PortfwdReq.Request:type_name -> commonpb.Request
+	193, // 120: sliverpb.Portfwd.Response:type_name -> commonpb.Response
+	194, // 121: sliverpb.SocksData.Request:type_name -> commonpb.Request
 	2,   // 122: sliverpb.PivotStartListenerReq.Type:type_name -> sliverpb.PivotType
-	195, // 123: sliverpb.PivotStartListenerReq.Request:type_name -> commonpb.Request
-	195, // 124: sliverpb.PivotStopListenerReq.Request:type_name -> commonpb.Request
+	194, // 123: sliverpb.PivotStartListenerReq.Request:type_name -> commonpb.Request
+	194, // 124: sliverpb.PivotStopListenerReq.Request:type_name -> commonpb.Request
 	2,   // 125: sliverpb.PivotListener.Type:type_name -> sliverpb.PivotType
-	127, // 126: sliverpb.PivotListener.Pivots:type_name -> sliverpb.NetConnPivot
-	194, // 127: sliverpb.PivotListener.Response:type_name -> commonpb.Response
-	124, // 128: sliverpb.PivotPeerEnvelope.Peers:type_name -> sliverpb.PivotPeer
+	126, // 126: sliverpb.PivotListener.Pivots:type_name -> sliverpb.NetConnPivot
+	193, // 127: sliverpb.PivotListener.Response:type_name -> commonpb.Response
+	123, // 128: sliverpb.PivotPeerEnvelope.Peers:type_name -> sliverpb.PivotPeer
 	3,   // 129: sliverpb.PivotPeerFailure.Type:type_name -> sliverpb.PeerFailureType
-	195, // 130: sliverpb.PivotListenersReq.Request:type_name -> commonpb.Request
-	121, // 131: sliverpb.PivotListeners.Listeners:type_name -> sliverpb.PivotListener
-	194, // 132: sliverpb.PivotListeners.Response:type_name -> commonpb.Response
-	195, // 133: sliverpb.WGPortForwardStartReq.Request:type_name -> commonpb.Request
-	139, // 134: sliverpb.WGPortForward.Forwarder:type_name -> sliverpb.WGTCPForwarder
-	194, // 135: sliverpb.WGPortForward.Response:type_name -> commonpb.Response
-	195, // 136: sliverpb.WGPortForwardStopReq.Request:type_name -> commonpb.Request
-	195, // 137: sliverpb.WGSocksStartReq.Request:type_name -> commonpb.Request
-	140, // 138: sliverpb.WGSocks.Server:type_name -> sliverpb.WGSocksServer
-	194, // 139: sliverpb.WGSocks.Response:type_name -> commonpb.Response
-	195, // 140: sliverpb.WGSocksStopReq.Request:type_name -> commonpb.Request
-	195, // 141: sliverpb.WGTCPForwardersReq.Request:type_name -> commonpb.Request
-	195, // 142: sliverpb.WGSocksServersReq.Request:type_name -> commonpb.Request
-	140, // 143: sliverpb.WGSocksServers.Servers:type_name -> sliverpb.WGSocksServer
-	194, // 144: sliverpb.WGSocksServers.Response:type_name -> commonpb.Response
-	139, // 145: sliverpb.WGTCPForwarders.Forwarders:type_name -> sliverpb.WGTCPForwarder
-	194, // 146: sliverpb.WGTCPForwarders.Response:type_name -> commonpb.Response
-	195, // 147: sliverpb.ReconfigureReq.Request:type_name -> commonpb.Request
-	194, // 148: sliverpb.Reconfigure.Response:type_name -> commonpb.Response
-	195, // 149: sliverpb.PollIntervalReq.Request:type_name -> commonpb.Request
-	194, // 150: sliverpb.PollInterval.Response:type_name -> commonpb.Response
-	195, // 151: sliverpb.SSHCommandReq.Request:type_name -> commonpb.Request
-	194, // 152: sliverpb.SSHCommand.Response:type_name -> commonpb.Response
-	195, // 153: sliverpb.GetPrivsReq.Request:type_name -> commonpb.Request
-	150, // 154: sliverpb.GetPrivs.PrivInfo:type_name -> sliverpb.WindowsPrivilegeEntry
-	194, // 155: sliverpb.GetPrivs.Response:type_name -> commonpb.Response
-	195, // 156: sliverpb.RegisterExtensionReq.Request:type_name -> commonpb.Request
-	194, // 157: sliverpb.RegisterExtension.Response:type_name -> commonpb.Response
-	195, // 158: sliverpb.CallExtensionReq.Request:type_name -> commonpb.Request
-	189, // 159: sliverpb.CallExtension.BOFOutputs:type_name -> sliverpb.BOFOutput
-	194, // 160: sliverpb.CallExtension.Response:type_name -> commonpb.Response
-	195, // 161: sliverpb.ListExtensionsReq.Request:type_name -> commonpb.Request
-	194, // 162: sliverpb.ListExtensions.Response:type_name -> commonpb.Response
-	195, // 163: sliverpb.RportFwdStopListenerReq.Request:type_name -> commonpb.Request
-	195, // 164: sliverpb.RportFwdStartListenerReq.Request:type_name -> commonpb.Request
-	194, // 165: sliverpb.RportFwdListener.Response:type_name -> commonpb.Response
-	160, // 166: sliverpb.RportFwdListeners.Listeners:type_name -> sliverpb.RportFwdListener
-	194, // 167: sliverpb.RportFwdListeners.Response:type_name -> commonpb.Response
-	195, // 168: sliverpb.RportFwdListenersReq.Request:type_name -> commonpb.Request
-	194, // 169: sliverpb.RPortfwd.Response:type_name -> commonpb.Response
-	195, // 170: sliverpb.RPortfwdReq.Request:type_name -> commonpb.Request
-	195, // 171: sliverpb.ChmodReq.Request:type_name -> commonpb.Request
-	194, // 172: sliverpb.Chmod.Response:type_name -> commonpb.Response
-	195, // 173: sliverpb.ChownReq.Request:type_name -> commonpb.Request
-	194, // 174: sliverpb.Chown.Response:type_name -> commonpb.Response
-	195, // 175: sliverpb.ChtimesReq.Request:type_name -> commonpb.Request
-	194, // 176: sliverpb.Chtimes.Response:type_name -> commonpb.Response
-	195, // 177: sliverpb.MemfilesListReq.Request:type_name -> commonpb.Request
-	195, // 178: sliverpb.MemfilesAddReq.Request:type_name -> commonpb.Request
-	194, // 179: sliverpb.MemfilesAdd.Response:type_name -> commonpb.Response
-	195, // 180: sliverpb.MemfilesRmReq.Request:type_name -> commonpb.Request
-	194, // 181: sliverpb.MemfilesRm.Response:type_name -> commonpb.Response
-	195, // 182: sliverpb.RegisterWasmExtensionReq.Request:type_name -> commonpb.Request
-	194, // 183: sliverpb.RegisterWasmExtension.Response:type_name -> commonpb.Response
-	195, // 184: sliverpb.DeregisterWasmExtensionReq.Request:type_name -> commonpb.Request
-	195, // 185: sliverpb.ListWasmExtensionsReq.Request:type_name -> commonpb.Request
-	194, // 186: sliverpb.ListWasmExtensions.Response:type_name -> commonpb.Response
-	193, // 187: sliverpb.ExecWasmExtensionReq.MemFS:type_name -> sliverpb.ExecWasmExtensionReq.MemFSEntry
-	195, // 188: sliverpb.ExecWasmExtensionReq.Request:type_name -> commonpb.Request
-	194, // 189: sliverpb.ExecWasmExtension.Response:type_name -> commonpb.Response
-	195, // 190: sliverpb.ServicesReq.Request:type_name -> commonpb.Request
-	93,  // 191: sliverpb.ServiceDetailReq.ServiceInfo:type_name -> sliverpb.ServiceInfoReq
-	195, // 192: sliverpb.ServiceDetailReq.Request:type_name -> commonpb.Request
-	185, // 193: sliverpb.Services.Details:type_name -> sliverpb.ServiceDetails
-	194, // 194: sliverpb.Services.Response:type_name -> commonpb.Response
-	185, // 195: sliverpb.ServiceDetail.Detail:type_name -> sliverpb.ServiceDetails
-	194, // 196: sliverpb.ServiceDetail.Response:type_name -> commonpb.Response
-	93,  // 197: sliverpb.StartServiceByNameReq.ServiceInfo:type_name -> sliverpb.ServiceInfoReq
-	195, // 198: sliverpb.StartServiceByNameReq.Request:type_name -> commonpb.Request
+	194, // 130: sliverpb.PivotListenersReq.Request:type_name -> commonpb.Request
+	120, // 131: sliverpb.PivotListeners.Listeners:type_name -> sliverpb.PivotListener
+	193, // 132: sliverpb.PivotListeners.Response:type_name -> commonpb.Response
+	194, // 133: sliverpb.WGPortForwardStartReq.Request:type_name -> commonpb.Request
+	138, // 134: sliverpb.WGPortForward.Forwarder:type_name -> sliverpb.WGTCPForwarder
+	193, // 135: sliverpb.WGPortForward.Response:type_name -> commonpb.Response
+	194, // 136: sliverpb.WGPortForwardStopReq.Request:type_name -> commonpb.Request
+	194, // 137: sliverpb.WGSocksStartReq.Request:type_name -> commonpb.Request
+	139, // 138: sliverpb.WGSocks.Server:type_name -> sliverpb.WGSocksServer
+	193, // 139: sliverpb.WGSocks.Response:type_name -> commonpb.Response
+	194, // 140: sliverpb.WGSocksStopReq.Request:type_name -> commonpb.Request
+	194, // 141: sliverpb.WGTCPForwardersReq.Request:type_name -> commonpb.Request
+	194, // 142: sliverpb.WGSocksServersReq.Request:type_name -> commonpb.Request
+	139, // 143: sliverpb.WGSocksServers.Servers:type_name -> sliverpb.WGSocksServer
+	193, // 144: sliverpb.WGSocksServers.Response:type_name -> commonpb.Response
+	138, // 145: sliverpb.WGTCPForwarders.Forwarders:type_name -> sliverpb.WGTCPForwarder
+	193, // 146: sliverpb.WGTCPForwarders.Response:type_name -> commonpb.Response
+	194, // 147: sliverpb.ReconfigureReq.Request:type_name -> commonpb.Request
+	193, // 148: sliverpb.Reconfigure.Response:type_name -> commonpb.Response
+	194, // 149: sliverpb.PollIntervalReq.Request:type_name -> commonpb.Request
+	193, // 150: sliverpb.PollInterval.Response:type_name -> commonpb.Response
+	194, // 151: sliverpb.SSHCommandReq.Request:type_name -> commonpb.Request
+	193, // 152: sliverpb.SSHCommand.Response:type_name -> commonpb.Response
+	194, // 153: sliverpb.GetPrivsReq.Request:type_name -> commonpb.Request
+	149, // 154: sliverpb.GetPrivs.PrivInfo:type_name -> sliverpb.WindowsPrivilegeEntry
+	193, // 155: sliverpb.GetPrivs.Response:type_name -> commonpb.Response
+	194, // 156: sliverpb.RegisterExtensionReq.Request:type_name -> commonpb.Request
+	193, // 157: sliverpb.RegisterExtension.Response:type_name -> commonpb.Response
+	194, // 158: sliverpb.CallExtensionReq.Request:type_name -> commonpb.Request
+	188, // 159: sliverpb.CallExtension.BOFOutputs:type_name -> sliverpb.BOFOutput
+	193, // 160: sliverpb.CallExtension.Response:type_name -> commonpb.Response
+	194, // 161: sliverpb.ListExtensionsReq.Request:type_name -> commonpb.Request
+	193, // 162: sliverpb.ListExtensions.Response:type_name -> commonpb.Response
+	194, // 163: sliverpb.RportFwdStopListenerReq.Request:type_name -> commonpb.Request
+	194, // 164: sliverpb.RportFwdStartListenerReq.Request:type_name -> commonpb.Request
+	193, // 165: sliverpb.RportFwdListener.Response:type_name -> commonpb.Response
+	159, // 166: sliverpb.RportFwdListeners.Listeners:type_name -> sliverpb.RportFwdListener
+	193, // 167: sliverpb.RportFwdListeners.Response:type_name -> commonpb.Response
+	194, // 168: sliverpb.RportFwdListenersReq.Request:type_name -> commonpb.Request
+	193, // 169: sliverpb.RPortfwd.Response:type_name -> commonpb.Response
+	194, // 170: sliverpb.RPortfwdReq.Request:type_name -> commonpb.Request
+	194, // 171: sliverpb.ChmodReq.Request:type_name -> commonpb.Request
+	193, // 172: sliverpb.Chmod.Response:type_name -> commonpb.Response
+	194, // 173: sliverpb.ChownReq.Request:type_name -> commonpb.Request
+	193, // 174: sliverpb.Chown.Response:type_name -> commonpb.Response
+	194, // 175: sliverpb.ChtimesReq.Request:type_name -> commonpb.Request
+	193, // 176: sliverpb.Chtimes.Response:type_name -> commonpb.Response
+	194, // 177: sliverpb.MemfilesListReq.Request:type_name -> commonpb.Request
+	194, // 178: sliverpb.MemfilesAddReq.Request:type_name -> commonpb.Request
+	193, // 179: sliverpb.MemfilesAdd.Response:type_name -> commonpb.Response
+	194, // 180: sliverpb.MemfilesRmReq.Request:type_name -> commonpb.Request
+	193, // 181: sliverpb.MemfilesRm.Response:type_name -> commonpb.Response
+	194, // 182: sliverpb.RegisterWasmExtensionReq.Request:type_name -> commonpb.Request
+	193, // 183: sliverpb.RegisterWasmExtension.Response:type_name -> commonpb.Response
+	194, // 184: sliverpb.DeregisterWasmExtensionReq.Request:type_name -> commonpb.Request
+	194, // 185: sliverpb.ListWasmExtensionsReq.Request:type_name -> commonpb.Request
+	193, // 186: sliverpb.ListWasmExtensions.Response:type_name -> commonpb.Response
+	192, // 187: sliverpb.ExecWasmExtensionReq.MemFS:type_name -> sliverpb.ExecWasmExtensionReq.MemFSEntry
+	194, // 188: sliverpb.ExecWasmExtensionReq.Request:type_name -> commonpb.Request
+	193, // 189: sliverpb.ExecWasmExtension.Response:type_name -> commonpb.Response
+	194, // 190: sliverpb.ServicesReq.Request:type_name -> commonpb.Request
+	92,  // 191: sliverpb.ServiceDetailReq.ServiceInfo:type_name -> sliverpb.ServiceInfoReq
+	194, // 192: sliverpb.ServiceDetailReq.Request:type_name -> commonpb.Request
+	184, // 193: sliverpb.Services.Details:type_name -> sliverpb.ServiceDetails
+	193, // 194: sliverpb.Services.Response:type_name -> commonpb.Response
+	184, // 195: sliverpb.ServiceDetail.Detail:type_name -> sliverpb.ServiceDetails
+	193, // 196: sliverpb.ServiceDetail.Response:type_name -> commonpb.Response
+	92,  // 197: sliverpb.StartServiceByNameReq.ServiceInfo:type_name -> sliverpb.ServiceInfoReq
+	194, // 198: sliverpb.StartServiceByNameReq.Request:type_name -> commonpb.Request
 	41,  // 199: sliverpb.Grep.ResultsEntry.value:type_name -> sliverpb.GrepResultsForFile
 	200, // [200:200] is the sub-list for method output_type
 	200, // [200:200] is the sub-list for method input_type
@@ -13634,7 +13586,7 @@ func file_sliverpb_sliver_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sliverpb_sliver_proto_rawDesc), len(file_sliverpb_sliver_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   190,
+			NumMessages:   189,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

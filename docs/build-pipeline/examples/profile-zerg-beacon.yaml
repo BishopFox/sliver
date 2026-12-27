@@ -1,0 +1,38 @@
+---
+apiVersion: sliver.bishopfox.com/v1alpha1
+kind: BuildProfile
+metadata:
+  name: zerg-beacon
+  revision: 1
+target:
+  os: linux
+  arch: amd64
+mode: beacon
+beacon:
+  intervalSeconds: 60
+  jitterSeconds: 10
+c2:
+  endpoints:
+  - protocol: mtls
+    address: mtls://c2.example.invalid:8888
+  connectionStrategy: sequential
+  reconnectSeconds: 5
+  pollTimeoutSeconds: 0
+  maxConnectionErrors: 0
+  httpC2Profile: default
+core:
+  name: builtin/zerg
+  version: 3.0.0
+  digest: sha256:c5b8cc8b0cf37e157ed0ab2cc0341dd39186335d0016edb78c72c945d46f6cc6
+coreOutput:
+  kind: executable
+  container: elf
+coreOptions: []
+transforms: []
+finalOutput:
+  format: exe
+  artifact:
+    kind: executable
+    container: elf
+provider:
+  policy: automatic

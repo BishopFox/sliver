@@ -688,11 +688,6 @@ message UnsetEnv {
   commonpb.Response Response = 9;
 }
 
-// HTTP Sepecific message
-message HTTPSessionInit {
-  bytes Key = 1;
-}
-
 // ScreenshotReq - Request the implant take a screenshot
 message ScreenshotReq {
   commonpb.Request Request = 9;

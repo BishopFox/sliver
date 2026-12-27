@@ -21,6 +21,7 @@ func Commands(con *console.SliverClient) []*cobra.Command {
 		GroupID: consts.PayloadsHelpGroup,
 	}
 	flags.Bind("builders", false, buildersCmd, func(f *pflag.FlagSet) {
+		f.Bool("toolchains", false, "show the toolchain status last reported by each builder")
 		f.Int64P("timeout", "t", flags.DefaultTimeout, "grpc timeout in seconds")
 	})
 

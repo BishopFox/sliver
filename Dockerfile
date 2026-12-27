@@ -10,11 +10,16 @@
 
 # STAGE: base
 ## Compiles Sliver for use
-FROM golang:latest AS base
+FROM golang:1.27.4-bookworm AS base
 
 ### Base packages
 RUN apt-get update --fix-missing && apt-get -y install \
     git build-essential zlib1g zlib1g-dev wget zip unzip
+
+### Cargo vendors the locked Rust dependencies before the Go server is built.
+RUN curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs \
+    | sh -s -- -y --profile minimal --default-toolchain 1.100.1
+ENV PATH="/root/.cargo/bin:${PATH}"
 
 ### Add sliver user
 RUN groupadd -g 999 sliver && useradd -r -u 999 -g sliver sliver
@@ -35,10 +40,9 @@ FROM base AS test
 ARG GO_TESTS_FLAGS=""
 ENV GO_TESTS_FLAGS="${GO_TESTS_FLAGS}"
 
-RUN apt-get update --fix-missing \
-    && apt-get -y upgrade \
-    && apt-get -y install \
-    curl
+# The pinned Go base image already includes curl. Check it locally instead of
+# making test execution depend on a fresh Debian package mirror response.
+RUN command -v curl
 
 RUN /opt/sliver-server unpack --force 
 

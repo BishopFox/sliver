@@ -27,6 +27,7 @@ import (
 	"github.com/bishopfox/sliver/client/assets"
 	"github.com/bishopfox/sliver/client/console"
 	"github.com/bishopfox/sliver/client/forms"
+	"github.com/bishopfox/sliver/client/packages"
 	"github.com/bishopfox/sliver/util"
 	"github.com/spf13/cobra"
 )
@@ -58,7 +59,11 @@ func installFromDir(aliasLocalPath string, con *console.SliverClient) {
 		con.PrintErrorf("Error parsing %s: %s", ManifestFileName, err)
 		return
 	}
-	installPath := filepath.Join(assets.GetAliasesDir(), filepath.Base(manifest.CommandName))
+	installPath, err := packages.PackageDir(assets.GetAliasesDir(), manifest.CommandName)
+	if err != nil {
+		con.PrintErrorf("%s\n", err)
+		return
+	}
 	if _, err := os.Stat(installPath); !os.IsNotExist(err) {
 		con.PrintInfof("Alias '%s' already exists", manifest.CommandName)
 		confirm := false
@@ -116,7 +121,11 @@ func InstallFromFile(aliasGzFilePath string, aliasName string, promptToOverwrite
 		con.PrintErrorf("%s", errorMsg)
 		return nil
 	}
-	installPath := filepath.Join(assets.GetAliasesDir(), filepath.Base(manifest.CommandName))
+	installPath, err := packages.PackageDir(assets.GetAliasesDir(), manifest.CommandName)
+	if err != nil {
+		con.PrintErrorf("%s\n", err)
+		return nil
+	}
 	if _, err := os.Stat(installPath); !os.IsNotExist(err) {
 		if promptToOverwrite {
 			con.PrintInfof("Alias '%s' already exists\n", manifest.CommandName)

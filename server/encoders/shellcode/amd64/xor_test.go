@@ -65,9 +65,50 @@ func TestXorEncoderMatchesMSFVenom(t *testing.T) {
 
 			if !bytes.Equal(encoded, msfEncoded) {
 				diff := firstDiff(encoded, msfEncoded)
-				t.Fatalf("fixture %s: output mismatch at byte %d (got=%d, msf=%d)", name, diff, len(encoded), len(msfEncoded))
+				if diff == len(encoded) || diff == len(msfEncoded) {
+					t.Fatalf("fixture %s: output lengths differ after %d matching bytes (got=%d, msf=%d)",
+						name, diff, len(encoded), len(msfEncoded))
+				}
+				t.Fatalf("fixture %s: output mismatch at byte %d (got=%02x, msf=%02x)",
+					name, diff, encoded[diff], msfEncoded[diff])
 			}
 		})
+	}
+}
+
+func TestXorDecoderKeyCannotMaskInstruction(t *testing.T) {
+	if !keystoneAvailable() {
+		t.Skip("keystone assembler not available")
+	}
+
+	payload := []byte("decoder key collision")
+	// The 48 2d pair falls before the real sub rax instruction in the stub.
+	key := []byte{0x11, 0x22, 0x48, 0x2d, 0x33, 0x44, 0x55, 0x66}
+	encoded, err := Xor(payload, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stub := encoded[:decoderPayloadSize]
+	keyOffset := bytes.Index(stub, []byte{0x48, 0xbb})
+	if keyOffset < 0 || keyOffset+2+xorKeySize > len(stub) {
+		t.Fatal("decoder stub has no complete mov rbx key")
+	}
+	embeddedKey := stub[keyOffset+2 : keyOffset+2+xorKeySize]
+	if !bytes.Equal(embeddedKey, key) {
+		t.Fatalf("decoder key = %x, want %x", embeddedKey, key)
+	}
+	if !bytes.Contains(stub[keyOffset+2+xorKeySize:], []byte{0x48, 0x2d, 0xf8, 0xff, 0xff, 0xff}) {
+		t.Fatal("sub rax instruction was not patched to advance to the next block")
+	}
+
+	decoded := append([]byte(nil), encoded[decoderPayloadSize:]...)
+	for i := range decoded {
+		decoded[i] ^= embeddedKey[i%xorKeySize]
+	}
+	want := make([]byte, len(decoded))
+	copy(want, payload)
+	if !bytes.Equal(decoded, want) {
+		t.Fatalf("embedded decoder key yielded %x, want %x", decoded, want)
 	}
 }
 

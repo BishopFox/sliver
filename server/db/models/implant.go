@@ -54,13 +54,20 @@ type ImplantBuild struct {
 
 	ImplantConfigID UUID
 
-	// ECC
-	PeerPublicKey           string
-	PeerPublicKeyDigest     string
-	PeerPrivateKey          string
-	PeerPublicKeySignature  string
-	AgeServerPublicKey      string
-	MinisignServerPublicKey string
+	// Key exchange and implant identity
+	PeerPublicKey            string
+	PeerPublicKeyDigest      string
+	PeerPrivateKey           string
+	PeerPublicKeySignature   string
+	HybridServerPublicKey    string
+	KeyExchangeAuthSecret    string
+	EnvelopeSigningSeed      string
+	EnvelopePQSigningSeed    string
+	EnvelopeSigningPublicKey string
+	EnvelopeSigningKeyID     string `gorm:"index"`
+	EnvelopeServerPublicKey  string
+	EnvelopeSignatureSuite   uint32
+	MinisignServerPublicKey  string
 
 	// MTLS
 	MtlsCACert string
@@ -84,26 +91,33 @@ func (ib *ImplantBuild) BeforeCreate(tx *gorm.DB) (err error) {
 // Convert ImplantBuild To Protobuf
 func (ib *ImplantBuild) ToProtobuf() *clientpb.ImplantBuild {
 	build := clientpb.ImplantBuild{
-		ID:                      ib.ID.String(),
-		Name:                    ib.Name,
-		MD5:                     ib.MD5,
-		SHA1:                    ib.SHA1,
-		SHA256:                  ib.SHA256,
-		Burned:                  ib.Burned,
-		ImplantID:               ib.ImplantID,
-		ImplantConfigID:         ib.ImplantConfigID.String(),
-		AgeServerPublicKey:      ib.AgeServerPublicKey,
-		PeerPublicKey:           ib.PeerPublicKey,
-		PeerPrivateKey:          ib.PeerPrivateKey,
-		MinisignServerPublicKey: ib.MinisignServerPublicKey,
-		PeerPublicKeySignature:  ib.PeerPublicKeySignature,
-		PeerPublicKeyDigest:     ib.PeerPublicKeyDigest,
-		MtlsCACert:              ib.MtlsCACert,
-		MtlsCert:                ib.MtlsCert,
-		MtlsKey:                 ib.MtlsKey,
-		WGImplantPrivKey:        ib.WGImplantPrivKey,
-		WGServerPubKey:          ib.WGServerPubKey,
-		Stage:                   ib.Stage,
+		ID:                       ib.ID.String(),
+		Name:                     ib.Name,
+		MD5:                      ib.MD5,
+		SHA1:                     ib.SHA1,
+		SHA256:                   ib.SHA256,
+		Burned:                   ib.Burned,
+		ImplantID:                ib.ImplantID,
+		ImplantConfigID:          ib.ImplantConfigID.String(),
+		HybridServerPublicKey:    ib.HybridServerPublicKey,
+		PeerPublicKey:            ib.PeerPublicKey,
+		PeerPrivateKey:           ib.PeerPrivateKey,
+		KeyExchangeAuthSecret:    ib.KeyExchangeAuthSecret,
+		EnvelopeSigningSeed:      ib.EnvelopeSigningSeed,
+		EnvelopePQSigningSeed:    ib.EnvelopePQSigningSeed,
+		EnvelopeSigningPublicKey: ib.EnvelopeSigningPublicKey,
+		EnvelopeSigningKeyID:     ib.EnvelopeSigningKeyID,
+		EnvelopeServerPublicKey:  ib.EnvelopeServerPublicKey,
+		EnvelopeSignatureSuite:   ib.EnvelopeSignatureSuite,
+		MinisignServerPublicKey:  ib.MinisignServerPublicKey,
+		PeerPublicKeySignature:   ib.PeerPublicKeySignature,
+		PeerPublicKeyDigest:      ib.PeerPublicKeyDigest,
+		MtlsCACert:               ib.MtlsCACert,
+		MtlsCert:                 ib.MtlsCert,
+		MtlsKey:                  ib.MtlsKey,
+		WGImplantPrivKey:         ib.WGImplantPrivKey,
+		WGServerPubKey:           ib.WGServerPubKey,
+		Stage:                    ib.Stage,
 	}
 	return &build
 }
@@ -124,12 +138,19 @@ func ImplantBuildFromProtobuf(ib *clientpb.ImplantBuild) *ImplantBuild {
 		MtlsCert:        ib.MtlsCert,
 		MtlsKey:         ib.MtlsKey,
 
-		AgeServerPublicKey:      ib.AgeServerPublicKey,
-		PeerPublicKey:           ib.PeerPublicKey,
-		PeerPrivateKey:          ib.PeerPrivateKey,
-		PeerPublicKeySignature:  ib.PeerPublicKeySignature,
-		MinisignServerPublicKey: ib.MinisignServerPublicKey,
-		PeerPublicKeyDigest:     ib.PeerPublicKeyDigest,
+		HybridServerPublicKey:    ib.HybridServerPublicKey,
+		PeerPublicKey:            ib.PeerPublicKey,
+		PeerPrivateKey:           ib.PeerPrivateKey,
+		KeyExchangeAuthSecret:    ib.KeyExchangeAuthSecret,
+		EnvelopeSigningSeed:      ib.EnvelopeSigningSeed,
+		EnvelopePQSigningSeed:    ib.EnvelopePQSigningSeed,
+		EnvelopeSigningPublicKey: ib.EnvelopeSigningPublicKey,
+		EnvelopeSigningKeyID:     ib.EnvelopeSigningKeyID,
+		EnvelopeServerPublicKey:  ib.EnvelopeServerPublicKey,
+		EnvelopeSignatureSuite:   ib.EnvelopeSignatureSuite,
+		PeerPublicKeySignature:   ib.PeerPublicKeySignature,
+		MinisignServerPublicKey:  ib.MinisignServerPublicKey,
+		PeerPublicKeyDigest:      ib.PeerPublicKeyDigest,
 
 		WGImplantPrivKey: ib.WGImplantPrivKey,
 		WGServerPubKey:   ib.WGServerPubKey,
@@ -148,8 +169,6 @@ type ImplantConfig struct {
 	// Go
 	GOOS   string
 	GOARCH string
-
-	TemplateName string
 
 	IsBeacon       bool
 	BeaconInterval int64
@@ -258,7 +277,6 @@ func (ic *ImplantConfig) ToProtobuf() *clientpb.ImplantConfig {
 		DebugFile:        ic.DebugFile,
 		Evasion:          ic.Evasion,
 		ObfuscateSymbols: ic.ObfuscateSymbols,
-		TemplateName:     ic.TemplateName,
 		SGNEnabled:       ic.SGNEnabled,
 		ShellcodeEncoder: clientpb.ShellcodeEncoder(ic.ShellcodeEncoder),
 
@@ -424,8 +442,6 @@ func (t *EncoderAsset) ToProtobuf() *commonpb.File {
 	return &commonpb.File{Name: t.Name}
 }
 
-const defaultTemplateName = "sliver"
-
 // ImplantProfileFromProtobuf - Create a native profile struct from Protobuf
 func ImplantProfileFromProtobuf(pbProfile *clientpb.ImplantProfile) *ImplantProfile {
 	cfg := ImplantProfile{}
@@ -464,10 +480,6 @@ func ImplantConfigFromProtobuf(pbConfig *clientpb.ImplantConfig) *ImplantConfig 
 	cfg.Debug = pbConfig.Debug
 	cfg.Evasion = pbConfig.Evasion
 	cfg.ObfuscateSymbols = pbConfig.ObfuscateSymbols
-	cfg.TemplateName = pbConfig.TemplateName
-	if cfg.TemplateName == "" {
-		cfg.TemplateName = defaultTemplateName
-	}
 	cfg.SGNEnabled = pbConfig.SGNEnabled
 	cfg.ShellcodeEncoder = int32(pbConfig.ShellcodeEncoder)
 

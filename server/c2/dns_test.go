@@ -30,9 +30,9 @@ import (
 	"testing"
 	"time"
 
-	implantCrypto "github.com/bishopfox/sliver/implant/sliver/cryptography"
-	implantEncoders "github.com/bishopfox/sliver/implant/sliver/encoders"
-	"github.com/bishopfox/sliver/implant/sliver/transports/dnsclient"
+	implantCrypto "github.com/bishopfox/sliver/implant/sliver/source/cryptography"
+	implantEncoders "github.com/bishopfox/sliver/implant/sliver/source/encoders"
+	"github.com/bishopfox/sliver/implant/sliver/source/transports/dnsclient"
 	"github.com/bishopfox/sliver/protobuf/dnspb"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
 	"github.com/bishopfox/sliver/server/core"
@@ -233,19 +233,59 @@ func reassemble(t *testing.T, parent string, size int, encoder encoders.Encoder)
 }
 
 func TestDNSSessionInitRoundTrip(t *testing.T) {
+	for _, noTXT := range []bool{false, true} {
+		t.Run(fmt.Sprintf("AAAA=%t", noTXT), func(t *testing.T) {
+			testDNSBootstrapRoundTrip(t, noTXT)
+		})
+	}
+}
+
+func testDNSBootstrapRoundTrip(t *testing.T, noTXT bool) {
+	t.Helper()
 	server := newTestDNSServer()
 	resolver := &testDNSResolver{server: server, parent: example1}
+	query := resolver.TXT
+	if noTXT {
+		query = resolver.AAAA
+	}
 
 	sessionID := uint32(0x123456)
 	if _, ok := server.sessions.Load(sessionID); ok {
 		t.Fatalf("expected session %d to not exist before init", sessionID)
 	}
-
-	key := implantCrypto.RandomSymmetricKey()
-	cipherCtx := implantCrypto.NewCipherContext(key)
-	initData, err := implantCrypto.AgeKeyExToServer(key[:])
+	respData, lastDomain, key := uploadTestDNSBootstrap(t, query, sessionID)
+	manifest := parseTestDNSBootstrapManifest(t, query, respData, lastDomain)
+	value, ok := server.sessions.Load(sessionID)
+	if !ok {
+		t.Fatal("missing initialized session")
+	}
+	session := value.(*DNSSession)
+	t.Cleanup(func() { server.closeDNSSession(session) })
+	if session.outgoingBytes != int(manifest.Size) || len(session.outgoingMsgIDs) != 0 {
+		t.Fatal("bootstrap byte accounting or poll queue mismatch")
+	}
+	ciphertext := downloadTestDNSBootstrap(t, query, manifest, noTXT)
+	plaintext, err := implantCrypto.NewCipherContext(key).DecryptBootstrap(ciphertext)
 	if err != nil {
-		t.Fatalf("AgeKeyExToServer failed: %s", err)
+		t.Fatalf("init response decrypt failed: %s", err)
+	}
+	got := binary.LittleEndian.Uint32(plaintext) & sessionIDBitMask
+	if got != sessionID {
+		t.Fatalf("expected session id %d, got %d", sessionID, got)
+	}
+	if _, ok := server.sessions.Load(sessionID); !ok {
+		t.Fatalf("expected session %d to be stored after init", sessionID)
+	}
+	clearTestDNSBootstrap(t, resolver, session, manifest.ID)
+}
+
+type testDNSQuery func(string) ([]byte, time.Duration, error)
+
+func uploadTestDNSBootstrap(t *testing.T, query testDNSQuery, sessionID uint32) ([]byte, string, [32]byte) {
+	t.Helper()
+	initData, key, err := implantCrypto.NewKeyExchange()
+	if err != nil {
+		t.Fatalf("NewKeyExchange failed: %s", err)
 	}
 	initMsg := &dnspb.DNSMessage{
 		Type: dnspb.DNSMessageType_INIT,
@@ -260,7 +300,7 @@ func TestDNSSessionInitRoundTrip(t *testing.T) {
 
 	var respData []byte
 	for _, domain := range domains {
-		data, _, err := resolver.TXT(domain)
+		data, _, err := query(domain)
 		if err != nil {
 			t.Fatalf("resolver.TXT failed: %s", err)
 		}
@@ -271,16 +311,78 @@ func TestDNSSessionInitRoundTrip(t *testing.T) {
 	if len(respData) < 1 {
 		t.Fatal("expected non-empty init response")
 	}
-	plaintext, err := cipherCtx.Decrypt(respData)
+	return respData, domains[len(domains)-1], key
+}
+
+func parseTestDNSBootstrapManifest(t *testing.T, query testDNSQuery, respData []byte, lastDomain string) *dnspb.DNSMessage {
+	t.Helper()
+	manifest := &dnspb.DNSMessage{}
+	if err := proto.Unmarshal(respData, manifest); err != nil {
+		t.Fatal(err)
+	}
+	if len(respData) > 64 || manifest.Type != dnspb.DNSMessageType_MANIFEST || manifest.Size < 3000 || manifest.Size > defaultMaxDNSBootstrapSize {
+		t.Fatalf("invalid bootstrap manifest: %v (%d bytes)", manifest, len(respData))
+	}
+	// Recover a lost final INIT response by repeating its last fragment. This
+	// must return the same retained record without repeating key exchange.
+	repeated, _, err := query(lastDomain)
+	if err != nil || !bytes.Equal(repeated, respData) {
+		t.Fatalf("repeat INIT: %v, equal=%t", err, bytes.Equal(repeated, respData))
+	}
+	return manifest
+}
+
+func downloadTestDNSBootstrap(t *testing.T, query testDNSQuery, manifest *dnspb.DNSMessage, noTXT bool) []byte {
+	t.Helper()
+	chunkSize := uint32(182)
+	if noTXT {
+		chunkSize = 192
+	}
+	ciphertext := make([]byte, manifest.Size)
+	// Retrieve in reverse order and repeat each chunk; delayed or duplicate
+	// queries must read the same signed record without changing queue state.
+	for start := ((manifest.Size - 1) / chunkSize) * chunkSize; ; start -= chunkSize {
+		stop := min(start+chunkSize, manifest.Size)
+		domain, err := encodeMessageDomain(example1, &dnspb.DNSMessage{
+			Type: dnspb.DNSMessageType_DATA_TO_IMPLANT, ID: manifest.ID, Start: start, Stop: stop,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, _, err := query(domain)
+		if err != nil {
+			t.Fatal(err)
+		}
+		repeated, _, err := query(domain)
+		if err != nil || !bytes.Equal(data, repeated) {
+			t.Fatalf("repeated chunk at %d: %v", start, err)
+		}
+		chunk := &dnspb.DNSMessage{}
+		if err := proto.Unmarshal(data, chunk); err != nil {
+			t.Fatal(err)
+		}
+		if chunk.Start != start || len(chunk.Data) != int(stop-start) {
+			t.Fatalf("unexpected chunk at %d", start)
+		}
+		copy(ciphertext[start:stop], chunk.Data)
+		if start == 0 {
+			break
+		}
+	}
+	return ciphertext
+}
+
+func clearTestDNSBootstrap(t *testing.T, resolver *testDNSResolver, session *DNSSession, msgID uint32) {
+	t.Helper()
+	clearDomain, err := encodeMessageDomain(example1, &dnspb.DNSMessage{Type: dnspb.DNSMessageType_CLEAR, ID: msgID})
 	if err != nil {
-		t.Fatalf("init response decrypt failed: %s", err)
+		t.Fatal(err)
 	}
-	got := binary.LittleEndian.Uint32(plaintext) & sessionIDBitMask
-	if got != sessionID {
-		t.Fatalf("expected session id %d, got %d", sessionID, got)
+	if _, _, err := resolver.A(clearDomain); err != nil {
+		t.Fatal(err)
 	}
-	if _, ok := server.sessions.Load(sessionID); !ok {
-		t.Fatalf("expected session %d to be stored after init", sessionID)
+	if session.outgoingBytes != 0 || len(session.outgoingBuffers) != 0 || len(session.bootstrapInit) != 0 || !session.bootstrapDeadline.IsZero() {
+		t.Fatal("bootstrap state was not released")
 	}
 }
 
@@ -1129,5 +1231,50 @@ func TestAccumulateInitDataRejectsReceivedOverrun(t *testing.T) {
 	_, _, err = server.accumulateInitData(second)
 	if err != ErrInvalidMsg {
 		t.Fatalf("expected ErrInvalidMsg, got %v", err)
+	}
+}
+
+func TestDNSBootstrapRetentionBoundsAndExpiry(t *testing.T) {
+	server := newTestDNSServer()
+	session := newTestDNSSession(0x123456)
+	server.sessions.Store(session.ID, session)
+	t.Cleanup(func() { server.closeDNSSession(session) })
+	initData := randomBytes(256)
+	ciphertext := randomBytes(3500)
+	if _, err := session.stageBootstrap(0x01123456, initData, make([]byte, defaultMaxDNSBootstrapSize+1)); err == nil {
+		t.Fatal("accepted oversized bootstrap")
+	}
+	session.maxOutgoingBytes = len(ciphertext) - 1
+	if _, err := session.stageBootstrap(0x01123456, initData, ciphertext); err != ErrDNSOutgoingLimit {
+		t.Fatalf("expected byte limit, got %v", err)
+	}
+	session.maxOutgoingBytes = 0
+	manifest, err := session.stageBootstrap(0x01123456, initData, ciphertext)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fragment := &dnspb.DNSMessage{ID: 0x01123456, Size: uint32(len(initData)), Start: 64, Data: bytes.Clone(initData[64:128])}
+	if repeated, ok := session.bootstrapManifest(fragment); !ok || !proto.Equal(manifest, repeated) {
+		t.Fatal("matching INIT fragment did not recover manifest")
+	}
+	fragment.Data[0] ^= 1
+	if _, ok := session.bootstrapManifest(fragment); ok {
+		t.Fatal("different INIT fragment recovered manifest")
+	}
+	if _, err := session.OutgoingRead(manifest.ID, 0, 193); err == nil {
+		t.Fatal("accepted oversized bootstrap chunk")
+	}
+	session.outgoingMutex.Lock()
+	session.bootstrapDeadline = time.Now().Add(-time.Second)
+	session.outgoingMutex.Unlock()
+	if _, err := session.OutgoingRead(manifest.ID, 0, 182); err == nil {
+		t.Fatal("read expired bootstrap")
+	}
+	server.gcPendingInits()
+	if _, ok := server.sessions.Load(session.ID); ok {
+		t.Fatal("expired bootstrap session retained")
+	}
+	if session.outgoingBytes != 0 || len(session.outgoingBuffers) != 0 || len(session.bootstrapInit) != 0 {
+		t.Fatal("expired bootstrap storage retained")
 	}
 }

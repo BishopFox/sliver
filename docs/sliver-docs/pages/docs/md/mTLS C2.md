@@ -10,7 +10,7 @@ The server listener implementation lives in `server/c2/mtls.go` (`StartMutualTLS
 1. Requires and verifies client certificates (`ClientAuth: tls.RequireAndVerifyClientCert`).
 1. Uses the implant mTLS CA (`certs.MtlsImplantCA`) and enforces TLS 1.3 (`MinVersion: tls.VersionTLS13`).
 
-The implant-side transport lives in `implant/sliver/transports/mtls/mtls.go` (`MtlsConnect` / `getTLSConfig`):
+The implant-side transport lives in `implant/sliver/source/transports/mtls/mtls.go` (`MtlsConnect` / `getTLSConfig`):
 
 1. Dials TLS with an embedded implant cert/key and CA bundle.
 1. Uses root validation via `RootOnlyVerifyCertificate(...)`.
@@ -19,7 +19,7 @@ The implant-side transport lives in `implant/sliver/transports/mtls/mtls.go` (`M
 After the preface, both sides use yamux multiplexing:
 
 - Server: `yamux.Server(...)` in `server/c2/mtls.go`
-- Implant session/beacon: `yamux.Client(...)` in `implant/sliver/transports/session.go` and `implant/sliver/transports/beacon.go`
+- Implant session/beacon: `yamux.Client(...)` in `implant/sliver/source/transports/session.go` and `implant/sliver/source/transports/beacon.go`
 
 Each C2 envelope is sent over a yamux stream and then the stream is closed.
 
@@ -64,10 +64,9 @@ Sliver signs each envelope payload even though the channel is already mTLS-prote
 
 ### Implant -> Server
 
-- Implant signs the marshaled `sliverpb.Envelope` payload in `implant/sliver/transports/mtls/mtls.go` (`WriteEnvelope`).
-- Signing key derivation is deterministic from the implant peer private key:
-  - seed = `sha256("env-signing-v1:" + peerPrivateKey)`
-  - ed25519 keypair from that seed
+- Implant signs the marshaled `sliverpb.Envelope` payload in `implant/sliver/source/transports/mtls/mtls.go` (`WriteEnvelope`).
+- The build contains an independent, random 32-byte `EnvelopeSigningSeed` (base64 encoded in build material):
+  - the implant decodes this seed and creates an Ed25519 keypair from it
   - key ID = first 8 bytes of `blake2b(pubKey)` as little-endian uint64
 - Server verifies in `server/c2/mtls.go` (`socketReadEnvelope`):
   - algorithm must be `EdDSA`
@@ -77,7 +76,9 @@ Sliver signs each envelope payload even though the channel is already mTLS-prote
 ### Server -> Implant
 
 - Server signs payloads in `server/c2/mtls.go` (`socketWriteEnvelope`) using the server minisign private key (`SignRawBuf`).
-- Implant verifies in `implant/sliver/transports/mtls/mtls.go` (`ReadEnvelope`) using the embedded server minisign public key (`MinisignVerifyRaw`).
+- Implant verifies in `implant/sliver/source/transports/mtls/mtls.go` (`ReadEnvelope`) using the embedded server minisign public key (`MinisignVerifyRaw`).
+
+The TLS 1.3 key exchange can negotiate a hybrid post-quantum group when both Go peers support it, but this configuration does not require one. Certificate and envelope signatures are Ed25519/ECDSA based and remain separate from the application's hybrid HPKE exchange used by HTTP, DNS, and origin-to-server pivots.
 
 ## Runtime Behavior
 

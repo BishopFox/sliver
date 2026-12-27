@@ -10,8 +10,8 @@ import (
 	"runtime"
 	"testing"
 
+	"github.com/bishopfox/sliver/implant/sliver/source/cryptography/signatures"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
-	"github.com/bishopfox/sliver/util/minisign"
 )
 
 type readSizeRecorder struct {
@@ -27,10 +27,11 @@ func (r *readSizeRecorder) Read(p []byte) (int, error) {
 }
 
 func envelopeFrameWithDeclaredLength(dataLength uint32, payload []byte) []byte {
-	frame := make([]byte, minisign.RawSigSize+4+len(payload))
-	binary.LittleEndian.PutUint16(frame[:2], minisign.EdDSA)
-	binary.LittleEndian.PutUint32(frame[minisign.RawSigSize:minisign.RawSigSize+4], dataLength)
-	copy(frame[minisign.RawSigSize+4:], payload)
+	frame := make([]byte, signatures.PrefixSize+len(payload))
+	copy(frame[:4], "SLV2")
+	frame[4], frame[5], frame[6], frame[7] = signatures.Version, signatures.SuiteEd25519MLDSA65, signatures.RoleImplant, signatures.PurposeEnvelope
+	binary.LittleEndian.PutUint32(frame[40:44], dataLength)
+	copy(frame[signatures.PrefixSize:], payload)
 	return frame
 }
 
