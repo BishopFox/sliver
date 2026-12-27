@@ -39,33 +39,32 @@ type editorResult struct {
 }
 
 type editorModel struct {
-	lines             [][]rune
-	row               int
-	col               int
-	top               int
-	left              int
-	width             int
-	height            int
-	mode              editorMode
-	command           string
-	commandPrefix     rune
-	pending           rune
-	dirty             bool
-	filename          string
-	showLineNumbers   bool
-	syntaxName        string
-	lexer             chroma.Lexer
-	formatter         chroma.Formatter
-	style             *chroma.Style
-	highlighted       []string
-	highlightOn       bool
-	highlightDirty    bool
-	lastSearch        string
-	lastSearchForward bool
-	action            exitAction
-	forceQuit         bool
-	message           string
-	clearMessage      bool
+	lines           [][]rune
+	row             int
+	col             int
+	top             int
+	left            int
+	width           int
+	height          int
+	mode            editorMode
+	command         string
+	commandPrefix   rune
+	pending         rune
+	dirty           bool
+	filename        string
+	showLineNumbers bool
+	syntaxName      string
+	lexer           chroma.Lexer
+	formatter       chroma.Formatter
+	style           *chroma.Style
+	highlighted     []string
+	highlightOn     bool
+	highlightDirty  bool
+	lastSearch      string
+	action          exitAction
+	forceQuit       bool
+	message         string
+	clearMessage    bool
 }
 
 var (
@@ -936,7 +935,6 @@ func (m *editorModel) executeSearch(pattern string) {
 		pattern = m.lastSearch
 	}
 	m.lastSearch = pattern
-	m.lastSearchForward = true
 	if !m.searchNext(true) {
 		m.message = fmt.Sprintf("Pattern not found: %s", pattern)
 		m.clearMessage = true
@@ -958,7 +956,6 @@ func (m *editorModel) searchNext(forward bool) bool {
 	}
 	m.row = row
 	m.col = col
-	m.lastSearchForward = forward
 	m.ensureCursorVisible()
 	return true
 }
@@ -1016,9 +1013,6 @@ func (m *editorModel) findBackward(pattern []rune) (int, int, bool) {
 	for r := len(m.lines) - 1; r >= row && r >= 0; r-- {
 		line := m.lines[r]
 		end := len(line)
-		if r == row {
-			end = len(line)
-		}
 		if idx := lastIndexOfRunes(line, pattern, end); idx >= 0 {
 			return r, idx, true
 		}

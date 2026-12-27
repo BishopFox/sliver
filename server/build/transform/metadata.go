@@ -110,7 +110,6 @@ func applyPEMetadata(ctx context.Context, step buildplan.Step, input, donor []by
 		}
 		machine := file.Machine
 		dll := file.Characteristics&0x2000 != 0
-		_ = file.Close()
 		if machine != wantMachine {
 			return nil, fmt.Errorf("%s PE architecture differs from frozen target", label)
 		}
@@ -155,7 +154,6 @@ func applyPEMetadata(ctx context.Context, step buildplan.Step, input, donor []by
 	}
 	machine := file.Machine
 	dll := file.Characteristics&0x2000 != 0
-	_ = file.Close()
 	if machine != wantMachine || dll != wantDLL {
 		return nil, errors.New("metadata output type or architecture differs from frozen target")
 	}

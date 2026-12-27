@@ -262,13 +262,11 @@ func downloadArmoryAssets(ctx context.Context, targetArch string) (*armoryAssets
 }
 
 func downloadPinned(ctx context.Context, client *http.Client, asset pinnedAsset) ([]byte, error) {
-	var lastErr error
-	for attempt := 0; attempt < armoryDownloadTries; attempt++ {
+	for attempt := 0; ; attempt++ {
 		data, retryable, err := downloadPinnedAttempt(ctx, client, asset)
 		if err == nil {
 			return data, nil
 		}
-		lastErr = err
 		if !retryable || attempt == armoryDownloadTries-1 {
 			return nil, err
 		}
@@ -281,7 +279,6 @@ func downloadPinned(ctx context.Context, client *http.Client, asset pinnedAsset)
 		case <-timer.C:
 		}
 	}
-	return nil, lastErr
 }
 
 func downloadPinnedAttempt(ctx context.Context, client *http.Client, asset pinnedAsset) ([]byte, bool, error) {

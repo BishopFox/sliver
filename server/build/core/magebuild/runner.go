@@ -259,18 +259,10 @@ func hashFile(h hash.Hash, rel string, file *os.File) error {
 	if err != nil || !info.Mode().IsRegular() {
 		return errors.New("the Magefile bundle file is not regular")
 	}
-	if _, err := io.WriteString(h, rel); err != nil {
-		return err
-	}
-	if _, err := h.Write([]byte{0}); err != nil {
-		return err
-	}
-	if err := binary.Write(h, binary.LittleEndian, info.Size()); err != nil {
-		return err
-	}
-	if _, err := h.Write([]byte{byte((info.Mode().Perm() & 0100) >> 6)}); err != nil {
-		return err
-	}
+	_, _ = io.WriteString(h, rel)
+	_, _ = h.Write([]byte{0})
+	_ = binary.Write(h, binary.LittleEndian, info.Size())
+	_, _ = h.Write([]byte{byte((info.Mode().Perm() & 0100) >> 6)})
 	_, err = io.Copy(h, file)
 	return err
 }

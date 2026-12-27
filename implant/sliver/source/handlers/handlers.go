@@ -85,7 +85,6 @@ func pingHandler(data []byte, resp RPCResponse) {
 }
 
 func determineDirPathFilter(targetPath string) (string, string) {
-	// The filter
 	filter := ""
 
 	// The path the filter applies to
@@ -241,7 +240,6 @@ func dirListHandler(data []byte, resp RPCResponse) {
 		}
 	}
 
-	// Send back the response
 	data, err = proto.Marshal(dirList)
 	resp(data, err)
 }
@@ -512,7 +510,6 @@ func readSingleFile(path string, maxBytes, maxLines int64) ([]byte, error) {
 	var bytesRead int64 = 0
 
 	for {
-		// Read a single line
 		line, err := reader.ReadBytes('\n')
 		if err != nil && err != io.EOF {
 			// We hit an error trying to read the file
@@ -553,7 +550,6 @@ func readSingleFile(path string, maxBytes, maxLines int64) ([]byte, error) {
 		lines = lines[:maxLines]
 	}
 
-	// Join the lines
 	combinedFileData := strings.Join(lines, "")
 	return []byte(combinedFileData), nil
 }
@@ -831,7 +827,6 @@ func searchPathForPattern(searchPath string, filter string, searchPattern *regex
 			continue
 		}
 
-		// Do the grep
 		fileResults, binaryFile, err := searchFileForPattern(file, searchPattern, linesBefore, linesAfter)
 
 		if err != nil {
@@ -931,10 +926,8 @@ func extractFiles(data []byte, path string, overwrite bool) (int, int, error) {
 		header, err := reader.Next()
 		switch {
 		case err == io.EOF:
-			// Then we are done
 			return filesWritten, filesSkipped, nil
 		case err != nil:
-			// We should return the up to the caller
 			return filesWritten, filesSkipped, err
 		}
 		// Validate file path
@@ -956,7 +949,6 @@ func extractFiles(data []byte, path string, overwrite bool) (int, int, error) {
 			}
 		case tar.TypeReg:
 			if err == nil {
-				// Then the file exists
 				if !overwrite {
 					// If we are not overwriting files, then skip this entry
 					filesSkipped += 1
@@ -1006,7 +998,6 @@ func uploadHandler(data []byte, resp RPCResponse) {
 		return
 	}
 
-	// Process Upload
 	upload := &sliverpb.Upload{Path: uploadPath}
 	uploadPathInfo, err := os.Stat(uploadPath)
 	if err != nil {
@@ -1068,7 +1059,6 @@ func uploadHandler(data []byte, resp RPCResponse) {
 	} else {
 		uploadData = uploadReq.Data
 	}
-	// Check for decode errors
 	if err != nil {
 		upload.Response = &commonpb.Response{
 			Err: fmt.Sprintf("%v", err),

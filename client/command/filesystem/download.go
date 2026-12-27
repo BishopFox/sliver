@@ -77,11 +77,7 @@ func DownloadCmd(cmd *cobra.Command, con *console.SliverClient, args []string) {
 }
 
 func prettifyDownloadName(path string) string {
-	nonAlphaNumericRegex, err := regexp.Compile("[^a-zA-Z0-9]+")
-	if err != nil {
-		// Well, we tried.
-		return path
-	}
+	nonAlphaNumericRegex := regexp.MustCompile("[^a-zA-Z0-9]+")
 
 	filteredString := nonAlphaNumericRegex.ReplaceAllString(path, "_")
 

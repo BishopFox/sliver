@@ -106,7 +106,6 @@ type aiStyles struct {
 	paneTitle        lipgloss.Style
 	item             lipgloss.Style
 	itemSelected     lipgloss.Style
-	itemFocused      lipgloss.Style
 	optionFocused    lipgloss.Style
 	heading          lipgloss.Style
 	cursor           lipgloss.Style
@@ -176,10 +175,9 @@ type aiToastExpiredMsg struct {
 }
 
 type aiTranscriptRenderedMsg struct {
-	key      string
-	rendered string
-	lines    []string
-	content  []aiTranscriptContentLine
+	key     string
+	lines   []string
+	content []aiTranscriptContentLine
 }
 
 type aiWindowPollMsg struct {
@@ -324,7 +322,6 @@ type aiModel struct {
 	transcriptVersion       int
 	transcriptPendingKey    string
 	transcriptCacheKey      string
-	transcriptCache         string
 	transcriptCacheLines    []string
 	transcriptCacheContent  []aiTranscriptContentLine
 	transcriptScroll        int
@@ -398,10 +395,6 @@ func newAIStyles() aiStyles {
 		itemSelected: lipgloss.NewStyle().
 			Foreground(clienttheme.Primary()).
 			Bold(true),
-		itemFocused: lipgloss.NewStyle().
-			Bold(true).
-			Foreground(clienttheme.DefaultMod(900)).
-			Background(clienttheme.PrimaryMod(800)),
 		optionFocused: lipgloss.NewStyle().
 			Bold(true).
 			Foreground(clienttheme.DefaultMod(900)).
@@ -629,7 +622,6 @@ func (m *aiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.transcriptPendingKey = ""
 		m.transcriptCacheKey = msg.key
-		m.transcriptCache = msg.rendered
 		m.transcriptCacheLines = append([]string(nil), msg.lines...)
 		m.transcriptCacheContent = append([]aiTranscriptContentLine(nil), msg.content...)
 		m.syncTranscriptViewport()
@@ -2329,10 +2321,6 @@ func (m *aiModel) renderTranscriptDisplayContentLines(width int) []string {
 	return transcriptContentStyledLines(m.renderTranscriptDisplayContent(width))
 }
 
-func (m *aiModel) renderPendingPromptLines(width int) []string {
-	return transcriptContentStyledLines(m.renderPendingPromptContent(width))
-}
-
 func (m *aiModel) renderPendingPromptContent(width int) []aiTranscriptContentLine {
 	prompt := strings.TrimSpace(m.pendingPrompt)
 	if prompt == "" {
@@ -3740,25 +3728,6 @@ func (m *aiModel) upsertConversationMessage(conversation *clientpb.AIConversatio
 	sortConversationMessages(conversation.Messages)
 }
 
-func (m *aiModel) renderTranscriptMarkdown(width int) string {
-	lines := m.renderTranscriptMarkdownLines(width)
-	return strings.Join(lines, "\n")
-}
-
-func (m *aiModel) renderTranscriptMarkdownLines(width int) []string {
-	markdown := buildConversationMarkdown(m.currentConversation)
-	rendered, err := renderMarkdownWithGlow(width, markdown)
-	if err != nil {
-		rendered = markdown
-	}
-
-	rendered = strings.TrimSpace(rendered)
-	if rendered == "" {
-		rendered = "_No messages yet._"
-	}
-	return strings.Split(rendered, "\n")
-}
-
 func (m *aiModel) transcriptRenderKey(width int) string {
 	return fmt.Sprintf("%d:%d", m.transcriptVersion, width)
 }
@@ -3767,7 +3736,6 @@ func (m *aiModel) invalidateTranscriptCache() {
 	m.transcriptVersion++
 	m.transcriptPendingKey = ""
 	m.transcriptCacheKey = ""
-	m.transcriptCache = ""
 	m.transcriptCacheLines = nil
 	m.transcriptCacheContent = nil
 	m.clearTranscriptSelection()
@@ -3844,10 +3812,9 @@ func (m *aiModel) scheduleTranscriptRender() tea.Cmd {
 			rendered = "_No messages yet._"
 		}
 		return aiTranscriptRenderedMsg{
-			key:      key,
-			rendered: rendered,
-			lines:    strings.Split(rendered, "\n"),
-			content:  content,
+			key:     key,
+			lines:   strings.Split(rendered, "\n"),
+			content: content,
 		}
 	}
 }
@@ -4289,43 +4256,6 @@ func conversationMessagesForDisplay(conversation *clientpb.AIConversation) []*cl
 
 func conversationMessageCount(conversation *clientpb.AIConversation) int {
 	return len(conversationMessagesForDisplay(conversation))
-}
-
-func buildConversationMarkdown(conversation *clientpb.AIConversation) string {
-	if conversation == nil {
-		return "### No conversation selected\n\nCreate a new conversation or submit a prompt to start one."
-	}
-
-	var markdown strings.Builder
-	if summary := strings.TrimSpace(conversation.GetSummary()); summary != "" {
-		markdown.WriteString(summary)
-		markdown.WriteString("\n\n---\n\n")
-	}
-
-	messages := conversationMessagesForDisplay(conversation)
-	if len(messages) == 0 {
-		markdown.WriteString("_No messages yet. Type a prompt below to start this thread._")
-		return markdown.String()
-	}
-
-	for i, message := range messages {
-		meta := []string{}
-		if ts := formatUnix(message.GetCreatedAt()); ts != "<unknown>" {
-			meta = append(meta, ts)
-		}
-		if provider := strings.TrimSpace(message.GetProvider()); provider != "" {
-			meta = append(meta, provider)
-		}
-		if model := strings.TrimSpace(message.GetModel()); model != "" {
-			meta = append(meta, model)
-		}
-		markdown.WriteString(conversationMessageMarkdown(conversation, message, meta))
-		if i < len(messages)-1 {
-			markdown.WriteString("\n\n***\n\n")
-		}
-	}
-
-	return markdown.String()
 }
 
 func renderMarkdownWithGlow(width int, markdown string) (string, error) {
@@ -4783,30 +4713,6 @@ func targetSelectionVisibleRange(blocks [][]string, maxLines int, selected int) 
 	return start, end
 }
 
-func conversationSubtitle(conversation *clientpb.AIConversation) string {
-	if conversation == nil {
-		return ""
-	}
-
-	parts := []string{}
-	if provider := strings.TrimSpace(conversation.GetProvider()); provider != "" {
-		parts = append(parts, provider)
-	}
-	if model := strings.TrimSpace(conversation.GetModel()); model != "" {
-		parts = append(parts, model)
-	}
-	if count := conversationMessageCount(conversation); count > 0 {
-		parts = append(parts, fmt.Sprintf("%d messages", count))
-	}
-	if updated := formatUnix(conversation.GetUpdatedAt()); updated != "<unknown>" {
-		parts = append(parts, "updated "+updated)
-	}
-	if len(parts) == 0 {
-		return "No provider or message metadata yet."
-	}
-	return strings.Join(parts, " | ")
-}
-
 func conversationListLabel(conversation *clientpb.AIConversation, width int) string {
 	title := conversationTitle(conversation)
 	if provider := strings.TrimSpace(conversation.GetProvider()); provider != "" {
@@ -5048,17 +4954,6 @@ func lastConversationMessage(conversation *clientpb.AIConversation) *clientpb.AI
 	return nil
 }
 
-func providerDisplay(provider *clientpb.AIProviderConfig) string {
-	if provider == nil {
-		return "<unknown provider>"
-	}
-	status := "not configured"
-	if provider.GetConfigured() {
-		status = "configured"
-	}
-	return fmt.Sprintf("%s: %s", fallback(provider.GetName(), "<unnamed>"), status)
-}
-
 func safeAIConfigSummary(resp *clientpb.AIProviderConfigs) *clientpb.AIConfigSummary {
 	if resp == nil || resp.GetConfig() == nil {
 		return &clientpb.AIConfigSummary{
@@ -5076,51 +4971,6 @@ func aiConfigError(config *clientpb.AIConfigSummary) string {
 		return err
 	}
 	return "server AI configuration is invalid"
-}
-
-func conversationMessageMarkdown(conversation *clientpb.AIConversation, message *clientpb.AIConversationMessage, meta []string) string {
-	label := escapeMarkdownText(messageBlockLabel(conversation, message))
-	content := ""
-	if message != nil {
-		content = strings.Trim(formatConversationMessageMarkdownContent(message), "\n")
-	}
-	if strings.TrimSpace(content) == "" {
-		content = "_Empty message._"
-	}
-
-	var markdown strings.Builder
-	markdown.WriteString("### ")
-	markdown.WriteString(label)
-	markdown.WriteString("\n\n")
-	if len(meta) > 0 {
-		markdown.WriteString("> ")
-		markdown.WriteString(escapeMarkdownText(strings.Join(meta, " | ")))
-		markdown.WriteString("\n\n")
-	}
-	markdown.WriteString(content)
-	return markdown.String()
-}
-
-func formatConversationMessageMarkdownContent(message *clientpb.AIConversationMessage) string {
-	if message == nil {
-		return ""
-	}
-	switch message.GetKind() {
-	case clientpb.AIConversationMessageKind_AI_MESSAGE_KIND_TOOL_CALL:
-		parts := []string{}
-		if args := renderToolCallStructuredMarkdown(message.GetToolArguments()); args != "" {
-			parts = append(parts, "Arguments:\n"+args)
-		}
-		if result := renderToolCallStructuredMarkdown(message.GetToolResult()); result != "" {
-			parts = append(parts, "Result:\n"+result)
-		}
-		if errText := strings.TrimSpace(message.GetErrorText()); errText != "" {
-			parts = append(parts, "Error:\n"+errText)
-		}
-		return joinTextBlocks(parts)
-	default:
-		return message.GetContent()
-	}
 }
 
 func messageBlockLabel(conversation *clientpb.AIConversation, message *clientpb.AIConversationMessage) string {
@@ -5178,36 +5028,6 @@ func messageBlockRole(message *clientpb.AIConversationMessage) string {
 	default:
 		return strings.ToLower(strings.TrimSpace(message.GetRole()))
 	}
-}
-
-func conversationMessageStateLabel(message *clientpb.AIConversationMessage) string {
-	if message == nil {
-		return ""
-	}
-	switch message.GetState() {
-	case clientpb.AIConversationMessageState_AI_MESSAGE_STATE_IN_PROGRESS:
-		return "in progress"
-	case clientpb.AIConversationMessageState_AI_MESSAGE_STATE_FAILED:
-		return "failed"
-	default:
-		if message.GetKind() == clientpb.AIConversationMessageKind_AI_MESSAGE_KIND_TOOL_CALL ||
-			message.GetKind() == clientpb.AIConversationMessageKind_AI_MESSAGE_KIND_REASONING {
-			return "completed"
-		}
-		return ""
-	}
-}
-
-func joinTextBlocks(blocks []string) string {
-	filtered := make([]string, 0, len(blocks))
-	for _, block := range blocks {
-		block = strings.TrimSpace(block)
-		if block == "" {
-			continue
-		}
-		filtered = append(filtered, block)
-	}
-	return strings.Join(filtered, "\n\n")
 }
 
 func escapeMarkdownText(text string) string {
@@ -5292,30 +5112,6 @@ func renderConversationTranscript(width int, conversation *clientpb.AIConversati
 	}
 
 	return lines
-}
-
-func renderConversationMessageBlockLines(width int, conversation *clientpb.AIConversation, message *clientpb.AIConversationMessage) []string {
-	meta := []string{}
-	if ts := formatUnix(message.GetCreatedAt()); ts != "<unknown>" {
-		meta = append(meta, ts)
-	}
-	if state := conversationMessageStateLabel(message); state != "" {
-		meta = append(meta, state)
-	}
-	if provider := strings.TrimSpace(message.GetProvider()); provider != "" {
-		meta = append(meta, provider)
-	}
-	if model := strings.TrimSpace(message.GetModel()); model != "" {
-		meta = append(meta, model)
-	}
-
-	return renderTranscriptBoxBlock(
-		width,
-		messageBlockLabel(conversation, message),
-		messageBlockRole(message),
-		meta,
-		renderConversationMessageBodyLines(max(1, width-4), message),
-	)
 }
 
 func renderConversationMessageBodyLines(width int, message *clientpb.AIConversationMessage) []string {
@@ -5472,18 +5268,6 @@ func renderMarkdownItalicLine(content string) string {
 	return "_" + escapeMarkdownText(content) + "_"
 }
 
-func formatStructuredBlock(raw string) string {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return ""
-	}
-
-	if pretty, ok := prettyJSONBlock(raw); ok {
-		return pretty
-	}
-	return raw
-}
-
 func prettyJSONBlock(raw string) (string, bool) {
 	var pretty bytes.Buffer
 	if err := json.Indent(&pretty, []byte(raw), "", "  "); err != nil {
@@ -5552,10 +5336,6 @@ func renderTranscriptBoxBlockContent(width int, label, role string, meta []strin
 	}
 	lines = append(lines, aiTranscriptContentLine{styled: renderTranscriptBoxBottomLine(width, styles.border)})
 	return lines
-}
-
-func renderTranscriptSectionBlock(width int, label, role string, meta []string, contentLines []string) []string {
-	return transcriptContentStyledLines(renderTranscriptSectionBlockContent(width, label, role, meta, contentLines))
 }
 
 func renderTranscriptSectionBlockContent(width int, label, role string, meta []string, contentLines []string) []aiTranscriptContentLine {
@@ -5673,11 +5453,6 @@ func renderTranscriptBoxBottomLine(width int, border lipgloss.Style) string {
 		return border.Render("╰")
 	}
 	return padANSIRight(border.Render("╰─"), width)
-}
-
-func renderTranscriptBoxContentLine(width int, border lipgloss.Style, content string) string {
-	prefix, paddedContent, _ := renderTranscriptBoxContentParts(width, border, content)
-	return prefix + paddedContent
 }
 
 func renderTranscriptBoxContentParts(width int, border lipgloss.Style, content string) (string, string, int) {
@@ -6190,16 +5965,6 @@ func headLines(lines []string, count int) []string {
 		return lines
 	}
 	return lines[:count]
-}
-
-func tailLines(lines []string, count int) []string {
-	if count <= 0 {
-		return nil
-	}
-	if len(lines) <= count {
-		return lines
-	}
-	return lines[len(lines)-count:]
 }
 
 func innerPaneWidth(width int) int {

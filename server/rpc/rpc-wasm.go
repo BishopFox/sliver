@@ -23,11 +23,6 @@ import (
 
 	"github.com/bishopfox/sliver/protobuf/commonpb"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
-	"github.com/bishopfox/sliver/server/log"
-)
-
-var (
-	rpcWasmLog = log.NamedLogger("rpc", "wasm")
 )
 
 // RegisterWasmExtension - Register a new wasm extension with the implant

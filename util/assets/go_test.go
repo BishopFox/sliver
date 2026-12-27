@@ -61,7 +61,6 @@ func TestVerifyWasmGoWrapperArchive(t *testing.T) {
 		{name: "windows", goos: "windows", magic: []byte("MZ\x90\x00"), mode: 0o644},
 	}
 	for _, test := range tests {
-		test := test
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 			path := filepath.Join(t.TempDir(), "go.zip")

@@ -1381,10 +1381,6 @@ func AllCrackFiles() ([]*models.CrackFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	pbCrackFiles := []*clientpb.CrackFile{}
-	for _, crackFile := range crackFiles {
-		pbCrackFiles = append(pbCrackFiles, crackFile.ToProtobuf())
-	}
 	return crackFiles, nil
 }
 

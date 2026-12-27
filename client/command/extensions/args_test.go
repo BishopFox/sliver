@@ -133,17 +133,12 @@ func TestParseBoolValue(t *testing.T) {
 		{"t", true},
 		{"false", false},
 		{"0", false},
-		{"no", false}, // unsupported spellings keep the default
+		{"no", true}, // unsupported spellings keep the default
 	}
 	for _, tc := range cases {
 		got := parseBoolValue(tc.in, true)
-		// "no" is not a pflag spelling, so it falls through to the default (true).
-		want := tc.want
-		if tc.in == "no" {
-			want = true
-		}
-		if got != want {
-			t.Errorf("parseBoolValue(%q): got %v, want %v", tc.in, got, want)
+		if got != tc.want {
+			t.Errorf("parseBoolValue(%q): got %v, want %v", tc.in, got, tc.want)
 		}
 	}
 }

@@ -597,7 +597,6 @@ func (s *suite) exerciseNetwork(target implantTarget, transport string) error {
 		{name: "UDP-only IPv4", req: &sliverpb.NetstatReq{UDP: true, IP4: true}, port: uint32(fixture.udpPort), protocol: "udp"},
 	}
 	for _, variant := range variants {
-		variant := variant
 		if err := s.step(target, transport, "Netstat", variant.name, func() error {
 			response, err := invokeRPC(s, target, "Netstat", func(ctx context.Context, request *commonpb.Request) (*sliverpb.Netstat, error) {
 				variant.req.Request = request
@@ -687,7 +686,6 @@ func (s *suite) exerciseProcesses(target implantTarget, transport string) error 
 		targetPID = target.beacon.PID
 	}
 	for _, fullInfo := range []bool{false, true} {
-		fullInfo := fullInfo
 		if err := s.step(target, transport, "Ps", fmt.Sprintf("FullInfo=%t and implant PID", fullInfo), func() error {
 			response, err := invokeRPC(s, target, "Ps", func(ctx context.Context, request *commonpb.Request) (*sliverpb.Ps, error) {
 				return s.rpc.Ps(ctx, &sliverpb.PsReq{FullInfo: fullInfo, Request: request})

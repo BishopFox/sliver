@@ -307,7 +307,7 @@ func (c *ImplantConnection) UpdateLastMessage() {
 // NewImplantConnection - Creates a new implant connection
 func NewImplantConnection(transport string, remoteAddress string) *ImplantConnection {
 	connection := &ImplantConnection{
-		ID:               generateImplantConnectionID(),
+		ID:               uuid.NewV4().String(),
 		Send:             make(chan *sliverpb.Envelope),
 		RespMutex:        &sync.RWMutex{},
 		LastMessageMutex: &sync.RWMutex{},
@@ -318,11 +318,6 @@ func NewImplantConnection(transport string, remoteAddress string) *ImplantConnec
 	}
 	connection.initializeLifecycle()
 	return connection
-}
-
-func generateImplantConnectionID() string {
-	id := uuid.NewV4()
-	return id.String()
 }
 
 func (c *ImplantConnection) RequestResend(data []byte) {

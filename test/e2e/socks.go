@@ -43,10 +43,9 @@ var socksE2EBoundarySizes = []int{
 }
 
 type socksE2EProxy struct {
-	id       uint64
-	address  string
-	listener net.Listener
-	done     chan error
+	id      uint64
+	address string
+	done    chan error
 
 	stopOnce sync.Once
 	stopDone chan struct{}
@@ -240,7 +239,6 @@ func (s *suite) startSocksE2EProxy(session *clientpb.Session, bindAddress string
 	result := &socksE2EProxy{
 		id:       registered.ID,
 		address:  listener.Addr().String(),
-		listener: listener,
 		done:     make(chan error, 1),
 		stopDone: make(chan struct{}),
 	}
@@ -265,9 +263,6 @@ func (s *suite) startSocksE2EProxy(session *clientpb.Session, bindAddress string
 
 func (proxyServer *socksE2EProxy) stop(ctx context.Context) error {
 	proxyServer.stopOnce.Do(func() {
-		if proxyServer.stopDone == nil {
-			proxyServer.stopDone = make(chan struct{})
-		}
 		go func() {
 			if !clientcore.SocksProxies.Remove(proxyServer.id) {
 				select {
@@ -630,11 +625,7 @@ func socksE2EMutations(seed int64, caseCount int) []socksE2EMutation {
 			// Keep the deterministic mutation while making it unambiguously an
 			// invalid protocol version. The live fuzz corpus is a parser/lifecycle
 			// test and must never expand its configured loopback target scope.
-			if len(data) == 0 {
-				data = []byte{0x04}
-			} else {
-				data[0] = 0x04
-			}
+			data[0] = 0x04
 		}
 		mutations = append(mutations, socksE2EMutation{Index: len(mutations), Kind: "mutated-" + base.Kind, Data: data})
 	}

@@ -3,6 +3,7 @@
 package c2_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -131,21 +132,9 @@ func testDNSEndToEndPingRPC(t *testing.T, noTXT bool) {
 	if err != nil {
 		t.Fatalf("session.Request(echo): %v", err)
 	}
-	if !bytesEqual(resp, large) {
+	if !bytes.Equal(resp, large) {
 		t.Fatalf("echo response mismatch: %d != %d bytes", len(resp), len(large))
 	}
-}
-
-func bytesEqual(a, b []byte) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
 }
 
 func freeUDPPort(t *testing.T) uint32 {

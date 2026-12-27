@@ -34,7 +34,6 @@ const (
 	// GoDirName - The directory to store the go compiler/toolchain files in
 	GoDirName = "go"
 
-	goPathDirName   = "gopath"
 	versionFileName = "version"
 	envVarName      = "SLIVER_ROOT_DIR"
 )

@@ -126,7 +126,6 @@ func spoofPEMetadata(targetPath string, metadata *PESpoofMetadataConfig) error {
 	if err != nil {
 		return fmt.Errorf("failed to parse spoof file: %v", err)
 	}
-	defer srcFile.Close()
 
 	targetBytes, err := os.ReadFile(targetPath)
 	if err != nil {
@@ -137,7 +136,6 @@ func spoofPEMetadata(targetPath string, metadata *PESpoofMetadataConfig) error {
 	if err != nil {
 		return fmt.Errorf("failed to parse target file: %v", err)
 	}
-	defer tgtFile.Close()
 
 	// Rich Header Injection =======================================
 

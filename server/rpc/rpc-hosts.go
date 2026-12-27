@@ -32,11 +32,7 @@ func (rpc *Server) Hosts(ctx context.Context, _ *commonpb.Empty) (*clientpb.AllH
 	if err != nil {
 		return nil, rpcError(err)
 	}
-	hosts := []*clientpb.Host{}
-	for _, dbHost := range dbHosts {
-		hosts = append(hosts, dbHost)
-	}
-	return &clientpb.AllHosts{Hosts: hosts}, nil
+	return &clientpb.AllHosts{Hosts: dbHosts}, nil
 }
 
 // Host - Host by ID

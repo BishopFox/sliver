@@ -18,7 +18,6 @@ export type CodeViewerProps = {
 const CodeViewer = (props: CodeViewerProps) => {
   const theme = useDisplayTheme();
 
-  // Editor
   loader.config({ paths: { vs: "/js/monaco" } });
 
   const vsTheme = React.useMemo(() => {

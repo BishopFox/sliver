@@ -216,7 +216,7 @@ func TestImplantBuildSaveStagePublicationFailure(t *testing.T) {
 	config := &clientpb.ImplantConfig{GOOS: "linux", GOARCH: "amd64", LimitHostname: identity}
 	failure := errors.New("stage publication failed")
 	called := false
-	err := saveStage(build, config, []byte("stage bytes"), "stage-type", func(staged, _ string) error {
+	err := saveImplantBuildData(build, config, []byte("stage bytes"), "stage-type", func(staged, _ string) error {
 		called = true
 		if _, statErr := os.Stat(staged); statErr != nil {
 			return statErr

@@ -91,7 +91,6 @@ type Connection struct {
 	Send           chan *pb.Envelope
 	Recv           chan *pb.Envelope
 	IsOpen         bool
-	ctrl           chan struct{}
 	cleanup        func()
 	cleanupOnce    sync.Once
 	lifecycleOnce  sync.Once

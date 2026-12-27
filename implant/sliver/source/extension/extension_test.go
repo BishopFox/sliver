@@ -94,7 +94,6 @@ func TestExtensionRegistryConcurrentAccess(t *testing.T) {
 	errCh := make(chan error, count)
 	var waitGroup sync.WaitGroup
 	for index := 0; index < count; index++ {
-		index := index
 		waitGroup.Add(1)
 		go func() {
 			defer waitGroup.Done()

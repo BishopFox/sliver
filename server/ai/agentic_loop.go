@@ -577,9 +577,6 @@ func agenticToolErrorJSON(err error) string {
 	if err != nil && strings.TrimSpace(err.Error()) != "" {
 		payload["error"] = truncateForError(err.Error())
 	}
-	data, marshalErr := json.Marshal(payload)
-	if marshalErr != nil {
-		return `{"ok":false,"error":"tool call failed"}`
-	}
+	data, _ := json.Marshal(payload)
 	return string(data)
 }

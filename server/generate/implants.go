@@ -25,7 +25,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path"
 	"path/filepath"
@@ -346,11 +345,7 @@ func overwriteImplantBuild(dst *clientpb.ImplantBuild, src *clientpb.ImplantBuil
 }
 
 func SaveStage(build *clientpb.ImplantBuild, config *clientpb.ImplantConfig, stage2 []byte, stageType string) error {
-	return saveStage(build, config, stage2, stageType, publishNewImplantFile)
-}
-
-func saveStage(build *clientpb.ImplantBuild, config *clientpb.ImplantConfig, stage2 []byte, stageType string, publish func(string, string) error) error {
-	return saveImplantBuildData(build, config, stage2, stageType, publish)
+	return saveImplantBuildData(build, config, stage2, stageType, publishNewImplantFile)
 }
 
 func stageImplantFile(buildsDir string, data []byte) (string, error) {
@@ -359,14 +354,10 @@ func stageImplantFile(buildsDir string, data []byte) (string, error) {
 		return "", err
 	}
 	path := staged.Name()
-	if written, err := staged.Write(data); err != nil {
+	if _, err := staged.Write(data); err != nil {
 		_ = staged.Close()
 		_ = os.Remove(path)
 		return "", err
-	} else if written != len(data) {
-		_ = staged.Close()
-		_ = os.Remove(path)
-		return "", io.ErrShortWrite
 	}
 	if err := staged.Close(); err != nil {
 		_ = os.Remove(path)

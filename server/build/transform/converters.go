@@ -228,7 +228,6 @@ func validateConverterPE(input []byte, arch string) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = file.Close() }()
 	want := map[string]uint16{"386": 0x014c, "amd64": 0x8664}[arch]
 	if want == 0 || file.Machine != want || file.Characteristics&0x2000 != 0 {
 		return errors.New("PE machine or executable type does not match the frozen target")
@@ -248,7 +247,6 @@ func validateConverterMachO(input []byte) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = file.Close() }()
 	if file.Cpu != macho.CpuArm64 || file.Type != macho.TypeDylib {
 		return errors.New("Mach-O target or shared-library type does not match the frozen step")
 	}
@@ -260,7 +258,6 @@ func validateConverterELF(input []byte, arch string) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = file.Close() }()
 	want := map[string]elf.Machine{"amd64": elf.EM_X86_64, "arm64": elf.EM_AARCH64}[arch]
 	if want == 0 || file.Machine != want || file.Type != elf.ET_DYN {
 		return errors.New("ELF target or shared-library type does not match the frozen step")

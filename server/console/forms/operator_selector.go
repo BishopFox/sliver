@@ -40,9 +40,6 @@ func SelectOperator(title string, operators []string, value *string) error {
 }
 
 func ensureSelectedValue(options []string, value *string) {
-	if value == nil || len(options) == 0 {
-		return
-	}
 	if strings.TrimSpace(*value) == "" {
 		*value = options[0]
 		return
@@ -64,9 +61,6 @@ func makeStringOptions(options []string) []huh.Option[string] {
 }
 
 func listHeight(count int) int {
-	if count < 1 {
-		return 1
-	}
 	if count > defaultSelectHeight {
 		return defaultSelectHeight
 	}

@@ -25,6 +25,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -385,7 +386,7 @@ func TestWasmMemoryFSExtendedDirectoriesAndMetadata(t *testing.T) {
 		names = append(names, entries[0].Name)
 	}
 	sort.Strings(names)
-	if want := []string{"one.txt", "sub", "two.txt"}; !equalStrings(names, want) {
+	if want := []string{"one.txt", "sub", "two.txt"}; !slices.Equal(names, want) {
 		t.Fatalf("directory entries: got %v want %v", names, want)
 	}
 	if offset, errno := dir.Seek(0, io.SeekStart); errno != 0 || offset != 0 {
@@ -755,18 +756,6 @@ func TestWasmMemoryFSExtendedConcurrentAccess(t *testing.T) {
 			t.Fatalf("block %d was corrupted: %v", i, got)
 		}
 	}
-}
-
-func equalStrings(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
 }
 
 func memFSTestHostDir(t *testing.T) string {

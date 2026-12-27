@@ -11,7 +11,6 @@ type completionRequest struct {
 }
 
 type sdkDriver interface {
-	Name() string
 	Supports(*RuntimeConfig) bool
 	CompleteConversation(context.Context, *RuntimeConfig, *completionRequest) (*Completion, error)
 }

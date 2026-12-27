@@ -278,10 +278,6 @@ func openRouterContextWindowCacheKey(runtime *RuntimeConfig, model string) strin
 }
 
 func cachedOpenRouterContextWindowTokens(cacheKey string) (int64, bool) {
-	if cacheKey == "" {
-		return 0, false
-	}
-
 	now := time.Now()
 	openRouterContextWindowCache.RLock()
 	cached, ok := openRouterContextWindowCache.entries[cacheKey]
@@ -299,10 +295,6 @@ func cachedOpenRouterContextWindowTokens(cacheKey string) (int64, bool) {
 }
 
 func storeOpenRouterContextWindowTokens(cacheKey string, tokens int64) {
-	if cacheKey == "" || tokens <= 0 {
-		return
-	}
-
 	openRouterContextWindowCache.Lock()
 	openRouterContextWindowCache.entries[cacheKey] = cachedOpenRouterContextWindow{
 		tokens:    tokens,

@@ -182,7 +182,6 @@ const (
 	MsgPivotPeerEnvelope
 	// MsgPivotPeerFailure - Failure to send an envelope to a pivot peer
 	MsgPivotPeerFailure
-	// MsgPivotSessionEnvelope
 	MsgPivotSessionEnvelope
 
 	// MsgStartServiceReq - Request to start a service
@@ -201,17 +200,12 @@ const (
 	MsgEnvReq
 	// MsgEnvInfo - Response to environment variable request
 	MsgEnvInfo
-	// MsgSetEnvReq
 	MsgSetEnvReq
-	// MsgSetEnv
 	MsgSetEnv
 	// MsgExecuteWindowsReq - Execute request executed with the current (Windows) token
 	MsgExecuteWindowsReq
-	// MsgRegistryReadReq
 	MsgRegistryReadReq
-	// MsgRegistryWriteReq
 	MsgRegistryWriteReq
-	// MsgRegistryCreateKeyReq
 	MsgRegistryCreateKeyReq
 
 	// MsgWGStartPortFwdReq - Request to start a port forwarding in a WG transport
@@ -235,13 +229,11 @@ const (
 	// MsgSocksData - Response of SocksData
 	MsgSocksData
 
-	// MsgReconfigureReq
 	MsgReconfigureReq
 
 	// MsgReconfigure - Set Reconfigure
 	MsgReconfigure
 
-	// MsgUnsetEnvReq
 	MsgUnsetEnvReq
 
 	// MsgSSHCommandReq - Run a SSH command
@@ -272,7 +264,6 @@ const (
 	// MsgCloseSession - Close the active session
 	MsgCloseSession
 
-	// MsgRegistryDeleteKeyReq
 	MsgRegistryDeleteKeyReq
 
 	// MsgMvReq - Request to move or rename a file

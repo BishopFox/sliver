@@ -1071,7 +1071,6 @@ func packageSearchTokens(query string) []string {
 	results := make([]string, 0, len(fields))
 	seen := map[string]struct{}{}
 	for _, field := range fields {
-		field = strings.TrimSpace(field)
 		if len(field) < 2 {
 			continue
 		}

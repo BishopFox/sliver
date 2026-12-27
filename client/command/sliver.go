@@ -85,10 +85,8 @@ func SliverCommands(con *client.SliverClient) console.Commands {
 			opfor.Commands,
 			docscmd.Commands,
 			reconfig.Commands,
-			// sessions.Commands,
 			sessions.SliverCommands,
 			kill.Commands,
-			// use.Commands,
 			tasks.Commands,
 			pivots.Commands,
 			aka.ImplantCommands,
@@ -96,7 +94,6 @@ func SliverCommands(con *client.SliverClient) console.Commands {
 
 		// [ Info ]
 		bind(consts.InfoHelpGroup,
-			// info.Commands,
 			info.SliverCommands,
 			screenshot.Commands,
 			environment.Commands,

@@ -55,9 +55,6 @@ func StartService(hostname string, binPath string, arguments string, serviceName
 		return err
 	}
 	err = service.Start()
-	if err != nil {
-		return err
-	}
 	return err
 }
 
@@ -190,8 +187,6 @@ func ListServices(hostName string) ([]*sliverpb.ServiceDetails, error) {
 
 	if len(serviceErrors) > 0 {
 		operationError = fmt.Errorf("%s", strings.Join(serviceErrors, "\n"))
-	} else {
-		operationError = nil
 	}
 
 	return servicesList, operationError

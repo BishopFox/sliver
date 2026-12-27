@@ -236,7 +236,6 @@ func mtlsConnect(uri *url.URL) (*Connection, error) {
 
 	send := make(chan *pb.Envelope)
 	recv := make(chan *pb.Envelope)
-	ctrl := make(chan struct{})
 	done := make(chan struct{})
 	var conn *tls.Conn
 	var muxSession *yamux.Session
@@ -244,7 +243,6 @@ func mtlsConnect(uri *url.URL) (*Connection, error) {
 	connection := &Connection{
 		Send:    send,
 		Recv:    recv,
-		ctrl:    ctrl,
 		tunnels: map[uint64]*Tunnel{},
 		mutex:   &sync.RWMutex{},
 		IsOpen:  false,
@@ -451,7 +449,6 @@ func wgConnect(uri *url.URL) (*Connection, error) {
 
 	send := make(chan *pb.Envelope)
 	recv := make(chan *pb.Envelope)
-	ctrl := make(chan struct{})
 	done := make(chan struct{})
 
 	var conn net.Conn
@@ -471,7 +468,6 @@ func wgConnect(uri *url.URL) (*Connection, error) {
 	connection := &Connection{
 		Send:    send,
 		Recv:    recv,
-		ctrl:    ctrl,
 		tunnels: map[uint64]*Tunnel{},
 		mutex:   &sync.RWMutex{},
 		uri:     uri,
@@ -706,7 +702,6 @@ func httpConnect(uri *url.URL) (*Connection, error) {
 	connection := &Connection{
 		Send:    send,
 		Recv:    recv,
-		ctrl:    ctrl,
 		tunnels: map[uint64]*Tunnel{},
 		mutex:   &sync.RWMutex{},
 		uri:     uri,
@@ -824,7 +819,6 @@ func dnsConnect(uri *url.URL) (*Connection, error) {
 	connection := &Connection{
 		Send:    send,
 		Recv:    recv,
-		ctrl:    ctrl,
 		tunnels: map[uint64]*Tunnel{},
 		mutex:   &sync.RWMutex{},
 		IsOpen:  true,
@@ -941,7 +935,6 @@ func tcpPivotConnect(uri *url.URL) (*Connection, error) {
 	connection := &Connection{
 		Send:    send,
 		Recv:    recv,
-		ctrl:    ctrl,
 		tunnels: map[uint64]*Tunnel{},
 		mutex:   &sync.RWMutex{},
 		IsOpen:  true,

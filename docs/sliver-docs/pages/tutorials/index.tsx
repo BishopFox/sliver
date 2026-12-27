@@ -2,7 +2,6 @@ import TopicLink from "@/components/eva/topic-link";
 import { useEvaMode } from "@/util/eva-mode";
 import MarkdownViewer from "@/components/markdown";
 import LoadingState from "@/components/loading-state";
-import { Tutorials } from "@/util/tutorials";
 import { PREBUILD_VERSION } from "@/util/__generated__/prebuild-version";
 import { fetchTutorials as fetchTutorialsContent } from "@/util/content-fetchers";
 import {
@@ -58,7 +57,6 @@ const TutorialsIndexPage: NextPage = () => {
 
   const visibleTutorials = React.useMemo(() => {
     if (filterValue) {
-      // Fuzzy match display names
       const fuzzy = fuse.search(filterValue).map((r) => r.item);
       return fuzzy;
     }

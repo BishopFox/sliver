@@ -41,14 +41,6 @@ var (
 		consts.WatchtowerEvent,
 		consts.LootAddedEvent,
 		consts.LootRemovedEvent,
-
-		// Not sure if we want to add these or not:
-		// consts.JobStartedEvent,
-		// consts.JobStoppedEvent,
-		// consts.BuildEvent,
-		// consts.BuildCompletedEvent,
-		// consts.ProfileEvent,
-		// consts.WebsiteEvent,
 	}
 )
 

@@ -71,7 +71,6 @@ func serverArchiveExtractors() []serverArchiveExtractor {
 
 func TestServerArchiveExtractors(t *testing.T) {
 	for _, extractor := range serverArchiveExtractors() {
-		extractor := extractor
 		t.Run(extractor.name, func(t *testing.T) {
 			base := t.TempDir()
 			dest := filepath.Join(base, "destination")
@@ -103,7 +102,6 @@ func TestServerArchiveExtractors(t *testing.T) {
 
 func TestServerArchiveExtractorsRejectUnsafePaths(t *testing.T) {
 	for _, extractor := range serverArchiveExtractors() {
-		extractor := extractor
 		t.Run(extractor.name, func(t *testing.T) {
 			tests := []struct {
 				name        string
@@ -142,7 +140,6 @@ func TestServerArchiveExtractorsRejectUnsafePaths(t *testing.T) {
 			}
 
 			for _, test := range tests {
-				test := test
 				t.Run(test.name, func(t *testing.T) {
 					base := t.TempDir()
 					dest := filepath.Join(base, "destination")
@@ -166,7 +163,6 @@ func TestServerArchiveExtractorsRejectUnsafePaths(t *testing.T) {
 
 func TestServerArchiveExtractorsRejectPreexistingSymlinkEscape(t *testing.T) {
 	for _, extractor := range serverArchiveExtractors() {
-		extractor := extractor
 		t.Run(extractor.name, func(t *testing.T) {
 			base := t.TempDir()
 			dest := filepath.Join(base, "destination")
@@ -199,7 +195,6 @@ func TestServerArchiveExtractorsRejectPreexistingSymlinkEscape(t *testing.T) {
 
 func TestServerArchiveExtractorsRejectDuplicatesLinksAndOverwrite(t *testing.T) {
 	for _, extractor := range serverArchiveExtractors() {
-		extractor := extractor
 		t.Run(extractor.name, func(t *testing.T) {
 			entryName := func(name string) string {
 				if extractor.skipTopLevel {

@@ -260,9 +260,6 @@ func normalizeAIConfig(config *AIConfig) *AIConfig {
 }
 
 func normalizeAIProviderConfig(provider *AIProviderConfig) {
-	if provider == nil {
-		return
-	}
 	provider.Models = normalizeStringSlice(provider.Models)
 	provider.APIKey = strings.TrimSpace(provider.APIKey)
 	provider.BaseURL = strings.TrimSpace(provider.BaseURL)
@@ -303,9 +300,6 @@ func normalizeOptionalBool(value *bool) *bool {
 }
 
 func normalizeStringMap(values map[string]string) map[string]string {
-	if len(values) == 0 {
-		return map[string]string{}
-	}
 	normalized := make(map[string]string, len(values))
 	for key, value := range values {
 		key = strings.TrimSpace(key)
@@ -315,16 +309,10 @@ func normalizeStringMap(values map[string]string) map[string]string {
 		}
 		normalized[key] = value
 	}
-	if len(normalized) == 0 {
-		return map[string]string{}
-	}
 	return normalized
 }
 
 func migrateLegacyAIModel(config *AIConfig) {
-	if config == nil {
-		return
-	}
 	legacyModel := strings.TrimSpace(config.Model)
 	if legacyModel == "" {
 		return
@@ -339,9 +327,6 @@ func migrateLegacyAIModel(config *AIConfig) {
 }
 
 func legacyAIModelProvider(config *AIConfig) string {
-	if config == nil {
-		return aiProviderOpenAI
-	}
 	if provider := normalizeAIProviderName(config.Provider); isSupportedAIProvider(provider) {
 		return provider
 	}
@@ -375,9 +360,6 @@ func isSupportedAIProvider(provider string) bool {
 }
 
 func aiProviderConfigByName(config *AIConfig, provider string) *AIProviderConfig {
-	if config == nil {
-		return nil
-	}
 	switch normalizeAIProviderName(provider) {
 	case aiProviderAnthropic:
 		return config.Anthropic

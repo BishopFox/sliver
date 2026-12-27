@@ -52,12 +52,9 @@ var (
 )
 
 func ptsname(f *os.File) (string, error) {
-	master, err := isptmaster(f.Fd())
+	_, err := isptmaster(f.Fd())
 	if err != nil {
 		return "", err
-	}
-	if !master {
-		return "", syscall.EINVAL
 	}
 
 	const n = _C_SPECNAMELEN + 1

@@ -15,30 +15,25 @@ import (
 // ParseFlagArgumentsToBuffer parses flag-style arguments based on extension manifest
 // and converts them to a BOF-compatible binary buffer
 func ParseFlagArgumentsToBuffer(_ *cobra.Command, args []string, _ string, ext *ExtCommand) ([]byte, error) {
-	// Create a flag set and parse the arguments
 	fs, stringValues, wstringValues, intValues, shortValues, fileValues, err := bofSetupAndParseFlags(args, ext)
 	if err != nil {
 		return nil, err
 	}
 
-	// Initialize the BOF arguments buffer
 	argsBuffer := core.BOFArgsBuffer{
 		Buffer: new(bytes.Buffer),
 	}
 
-	// Process arguments and build the buffer
 	missingRequiredArgs, err := bofProcessArgumentsToBuffer(fs, ext, argsBuffer,
 		stringValues, wstringValues, intValues, shortValues, fileValues)
 	if err != nil {
 		return nil, err
 	}
 
-	// Return error if we have missing required arguments
 	if len(missingRequiredArgs) > 0 {
 		return nil, fmt.Errorf("required arguments %s were not provided", strings.Join(missingRequiredArgs, ", "))
 	}
 
-	// Get the final binary buffer
 	parsedArgs, err := argsBuffer.GetBuffer()
 	if err != nil {
 		return nil, fmt.Errorf("failed to get buffer: %v", err)
@@ -52,17 +47,14 @@ func ParseFlagArgumentsToBuffer(_ *cobra.Command, args []string, _ string, ext *
 func bofSetupAndParseFlags(args []string, ext *ExtCommand) (*flag.FlagSet,
 	map[string]*string, map[string]*string, map[string]*int, map[string]*int, map[string]*string, error) {
 
-	// Create a new FlagSet
 	fs := flag.NewFlagSet("sliver-bof", flag.ContinueOnError)
 
-	// Maps to store flag value pointers
 	stringValues := make(map[string]*string)
 	intValues := make(map[string]*int)
 	shortValues := make(map[string]*int)
 	fileValues := make(map[string]*string) // Path to file data
 	wstringValues := make(map[string]*string)
 
-	// Define expected flags based on manifest arguments
 	for _, arg := range ext.Arguments {
 		flagName := arg.Name
 		flagDesc := arg.Desc
@@ -83,7 +75,6 @@ func bofSetupAndParseFlags(args []string, ext *ExtCommand) (*flag.FlagSet,
 		}
 	}
 
-	// Parse the arguments
 	if err := fs.Parse(args); err != nil {
 		return nil, nil, nil, nil, nil, nil, err
 	}
@@ -104,7 +95,6 @@ func bofProcessArgumentsToBuffer(fs *flag.FlagSet, ext *ExtCommand, argsBuffer c
 		var provided bool
 		var err error
 
-		// Process based on argument type
 		switch argDef.Type {
 		case "string":
 			provided, err = bofProcessStringArg(fs, argDef, stringValues, argsBuffer)
@@ -122,7 +112,6 @@ func bofProcessArgumentsToBuffer(fs *flag.FlagSet, ext *ExtCommand, argsBuffer c
 			return nil, err
 		}
 
-		// If argument not provided, handle according to rules
 		if !provided {
 			if argDef.Optional {
 				// Try to apply default or type-appropriate zero value
@@ -131,7 +120,6 @@ func bofProcessArgumentsToBuffer(fs *flag.FlagSet, ext *ExtCommand, argsBuffer c
 					return nil, err
 				}
 			} else {
-				// Required argument was not provided
 				missingRequiredArgs = append(missingRequiredArgs, "`"+argDef.Name+"`")
 			}
 		}
@@ -220,7 +208,6 @@ func bofProcessFileArg(fs *flag.FlagSet, argDef *extensionArgument, fileValues m
 	flagWasSet := *ptr != "" && bofFlagWasProvided(fs, argDef.Name)
 
 	if flagWasSet {
-		// Validate file exists and read it
 		data, err := os.ReadFile(*ptr)
 		if err != nil {
 			return false, fmt.Errorf("error reading file for argument %s: %v", argDef.Name, err)
@@ -237,14 +224,12 @@ func bofProcessFileArg(fs *flag.FlagSet, argDef *extensionArgument, fileValues m
 
 // bofApplyDefaultValue applies a default value based on the argument definition
 func bofApplyDefaultValue(argDef *extensionArgument, argsBuffer core.BOFArgsBuffer) error {
-	// Try to use default value from manifest if available
 	if argDef.Default != nil {
 		switch argDef.Type {
 		case "string":
 			// Handle string default - could be string literal or numeric in JSON
 			defaultVal, ok := argDef.Default.(string)
 			if !ok {
-				// Try to convert from other types
 				defaultVal = fmt.Sprintf("%v", argDef.Default)
 			}
 			err := argsBuffer.AddString(defaultVal)
@@ -254,7 +239,6 @@ func bofApplyDefaultValue(argDef *extensionArgument, argsBuffer core.BOFArgsBuff
 			fmt.Printf("  -%s:%s (default)\n", argDef.Name, defaultVal)
 
 		case "wstring":
-			// Handle wstring default
 			defaultVal, ok := argDef.Default.(string)
 			if !ok {
 				defaultVal = fmt.Sprintf("%v", argDef.Default)
@@ -269,12 +253,10 @@ func bofApplyDefaultValue(argDef *extensionArgument, argsBuffer core.BOFArgsBuff
 			// Handle int default - could be number or string in JSON
 			var defaultInt uint32
 
-			// Try as number first
 			numVal, ok := argDef.Default.(float64) // JSON unmarshals numbers as float64
 			if ok {
 				defaultInt = uint32(numVal)
 			} else {
-				// Try as string
 				strVal, ok := argDef.Default.(string)
 				if ok {
 					val, err := strconv.ParseUint(strVal, 10, 32)
@@ -294,12 +276,10 @@ func bofApplyDefaultValue(argDef *extensionArgument, argsBuffer core.BOFArgsBuff
 			// Handle short default - could be number or string in JSON
 			var defaultShort uint16
 
-			// Try as number first
 			numVal, ok := argDef.Default.(float64) // JSON unmarshals numbers as float64
 			if ok {
 				defaultShort = uint16(numVal)
 			} else {
-				// Try as string
 				strVal, ok := argDef.Default.(string)
 				if ok {
 					val, err := strconv.ParseUint(strVal, 10, 16)
@@ -355,7 +335,6 @@ func bofApplyDefaultValue(argDef *extensionArgument, argsBuffer core.BOFArgsBuff
 			fmt.Printf("  -%s:0 (default)\n", argDef.Name)
 
 		case "file":
-			// Empty data for optional file
 			err := argsBuffer.AddData([]byte{})
 			if err != nil {
 				return fmt.Errorf("failed to add default file data: %v", err)

@@ -53,22 +53,20 @@ func WGSocksListCmd(cmd *cobra.Command, con *console.SliverClient, args []string
 		return
 	}
 
-	if socksList.Servers != nil {
-		if 0 < len(socksList.Servers) {
-			tw := table.NewWriter()
-			tw.SetStyle(settings.GetTableStyle(con))
-			tw.AppendHeader(table.Row{
-				"ID",
-				"Local Address",
+	if 0 < len(socksList.Servers) {
+		tw := table.NewWriter()
+		tw.SetStyle(settings.GetTableStyle(con))
+		tw.AppendHeader(table.Row{
+			"ID",
+			"Local Address",
+		})
+		for _, server := range socksList.Servers {
+			tw.AppendRow(table.Row{
+				server.ID,
+				server.LocalAddr,
 			})
-			for _, server := range socksList.Servers {
-				tw.AppendRow(table.Row{
-					server.ID,
-					server.LocalAddr,
-				})
-			}
-			con.Println(tw.Render())
 		}
+		con.Println(tw.Render())
 	}
 }
 

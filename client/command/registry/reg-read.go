@@ -102,9 +102,7 @@ func RegReadCmd(cmd *cobra.Command, con *console.SliverClient, args []string) {
 		return
 	}
 
-	if strings.Contains(regPath, "/") {
-		regPath = strings.ReplaceAll(regPath, "/", "\\")
-	}
+	regPath = strings.ReplaceAll(regPath, "/", "\\")
 	var ok bool
 	finalPath, key, ok = strings.CutLast(regPath, `\`)
 	if !ok {
@@ -256,9 +254,7 @@ func RegReadHiveCommand(cmd *cobra.Command, con *console.SliverClient, args []st
 		}
 	}
 
-	if strings.Contains(requestedHive, "/") {
-		requestedHive = strings.ReplaceAll(requestedHive, "/", "\\")
-	}
+	requestedHive = strings.ReplaceAll(requestedHive, "/", "\\")
 
 	hiveDump, err := con.Rpc.RegistryReadHive(context.Background(), &sliverpb.RegistryReadHiveReq{
 		RootHive:      rootHive,

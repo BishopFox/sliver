@@ -2080,7 +2080,6 @@ func TestSocksServerAuthenticationPolicyConcurrentIsolation(t *testing.T) {
 	errs := make(chan error, probeCount)
 	var workers sync.WaitGroup
 	for index := 0; index < probeCount; index++ {
-		index := index
 		workers.Add(1)
 		go func() {
 			defer workers.Done()

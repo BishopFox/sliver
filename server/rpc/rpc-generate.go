@@ -439,13 +439,9 @@ func (rpc *Server) Canaries(ctx context.Context, _ *commonpb.Empty) (*clientpb.C
 	}
 
 	rpcLog.Infof("Found %d canaries", len(dbCanaries))
-	canaries := []*clientpb.DNSCanary{}
-	for _, canary := range dbCanaries {
-		canaries = append(canaries, canary)
-	}
 
 	return &clientpb.Canaries{
-		Canaries: canaries,
+		Canaries: dbCanaries,
 	}, nil
 }
 

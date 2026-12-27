@@ -229,14 +229,12 @@ func (profile Profile) validateOutputs() error {
 }
 
 func (profile Profile) validateInputs() error {
-	seen := map[string]bool{}
 	slotKinds := map[string]string{}
 	for _, input := range profile.PerBuildInputs {
-		if !inputPattern.MatchString(input.Name) || seen[input.Name] || input.Kind != "secret" && input.Kind != "input-artifact" ||
+		if !inputPattern.MatchString(input.Name) || slotKinds[input.Name] != "" || input.Kind != "secret" && input.Kind != "input-artifact" ||
 			(input.Kind == "input-artifact") != (input.Artifact != nil) {
 			return errors.New("invalid or duplicate per-build input")
 		}
-		seen[input.Name] = true
 		slotKinds[input.Name] = input.Kind
 		if input.Artifact != nil {
 			if err := validateArtifact(*input.Artifact); err != nil {

@@ -226,18 +226,8 @@ func applyGenerateForm(cmd *cobra.Command, result *forms.GenerateFormResult) err
 
 	c2Value := strings.TrimSpace(result.C2Value)
 	switch result.C2Type {
-	case "mtls":
-		return cmd.Flags().Set("mtls", c2Value)
-	case "wg":
-		return cmd.Flags().Set("wg", c2Value)
-	case "http":
-		return cmd.Flags().Set("http", c2Value)
-	case "dns":
-		return cmd.Flags().Set("dns", c2Value)
-	case "named-pipe":
-		return cmd.Flags().Set("named-pipe", c2Value)
-	case "tcp-pivot":
-		return cmd.Flags().Set("tcp-pivot", c2Value)
+	case "mtls", "wg", "http", "dns", "named-pipe", "tcp-pivot":
+		return cmd.Flags().Set(result.C2Type, c2Value)
 	default:
 		return errors.New("unsupported C2 transport selection")
 	}
@@ -1016,14 +1006,6 @@ func parseShellcodeFlags(cmd *cobra.Command, targetOS string, configFormat clien
 
 	// macOS and Linux shellcode currently only support compression.
 	if targetOS != "windows" {
-		if targetOS != "darwin" && targetOS != "linux" {
-			// parseCompileFlags normally blocks this, but keep a safe fallback.
-			if anyChanged {
-				con.PrintWarnf("Shellcode options are only supported on Windows, macOS, and Linux shellcode, ignoring.\n")
-			}
-			return nil, nil
-		}
-
 		if windowsOnlyChanged {
 			if targetOS == "darwin" {
 				con.PrintWarnf("Windows-only shellcode options are ignored on macOS shellcode.\n")

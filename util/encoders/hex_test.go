@@ -26,7 +26,6 @@ import (
 func TestHex(t *testing.T) {
 	sample := randomData()
 
-	// Server-side
 	x := new(Hex)
 	output, _ := x.Encode(sample)
 	data, err := x.Decode(output)

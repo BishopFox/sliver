@@ -245,9 +245,6 @@ func googleAIConfig(result *AIConfigFormResult) error {
 }
 
 func normalizeAIConfigResult(result *AIConfigFormResult) {
-	if result == nil {
-		return
-	}
 	result.Provider = ai.NormalizeProviderName(result.Provider)
 	if !ai.IsSupportedProvider(result.Provider) {
 		result.Provider = ai.ProviderOpenAI

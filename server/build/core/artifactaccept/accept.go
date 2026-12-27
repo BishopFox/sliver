@@ -198,7 +198,6 @@ func validatePE(data []byte, expected buildplan.Artifact) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = file.Close() }()
 	want := map[string]uint16{"386": 0x014c, "amd64": 0x8664, "arm64": 0xaa64}[expected.Target.Arch]
 	if want == 0 || file.Machine != want {
 		return fmt.Errorf("PE machine %#x does not match %s", file.Machine, expected.Target.Arch)
@@ -233,7 +232,6 @@ func validateELF(data []byte, expected buildplan.Artifact) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = file.Close() }()
 	want := map[string]elf.Machine{"386": elf.EM_386, "amd64": elf.EM_X86_64, "arm64": elf.EM_AARCH64}[expected.Target.Arch]
 	if want == 0 || file.Machine != want {
 		return fmt.Errorf("ELF machine %s does not match %s", file.Machine, expected.Target.Arch)
@@ -265,7 +263,6 @@ func validateMachO(data []byte, expected buildplan.Artifact) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = file.Close() }()
 	want := map[string]macho.Cpu{"amd64": macho.CpuAmd64, "arm64": macho.CpuArm64}[expected.Target.Arch]
 	if want == 0 || file.Cpu != want {
 		return fmt.Errorf("Mach-O CPU %s does not match %s", file.Cpu, expected.Target.Arch)

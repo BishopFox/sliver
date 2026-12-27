@@ -204,9 +204,6 @@ func verifyRaw(publicKey PublicKey, rawMessage []byte, isHashed bool) bool {
 		h := blake2b.Sum512(message)
 		message = h[:]
 	}
-	if !ed25519.Verify(ed25519.PublicKey(publicKey.bytes[:]), message, signature[:]) {
-		return false
-	}
 	return ed25519.Verify(ed25519.PublicKey(publicKey.bytes[:]), message, signature[:])
 }
 

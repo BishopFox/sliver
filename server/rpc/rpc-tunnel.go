@@ -265,9 +265,7 @@ func (s *Server) TunnelData(stream rpcpb.SliverRPC_TunnelDataServer) (resultErr 
 							}
 							data, err := proto.Marshal(originalTunnelData)
 							if err != nil {
-								// {{if .Config.Debug}}
 								tunnelLog.Debugf("[shell] Failed to marshal protobuf %s", err)
-								// {{end}}
 								core.Tunnels.CloseIf(tunnel)
 								return
 							}

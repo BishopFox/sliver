@@ -454,12 +454,7 @@ func sameStringSet(a, b []string) bool {
 	b = slices.Clone(b)
 	slices.Sort(a)
 	slices.Sort(b)
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
+	return slices.Equal(a, b)
 }
 
 func artifactPointerSupports(a, b *buildplan.Artifact) bool {

@@ -171,14 +171,6 @@ func LootDownload(download *sliverpb.Download, lootName string, fileType clientp
 				break
 			}
 
-			if entryHeader == nil {
-				/*
-					If the entry is nil, skip it (not sure when this would happen,
-						but we do not want to attempt operations on something that is nil)
-				*/
-				continue
-			}
-
 			if entryHeader.Typeflag == tar.TypeDir {
 				// Keep going to dig into the directory
 				continue

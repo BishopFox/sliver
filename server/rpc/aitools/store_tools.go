@@ -626,9 +626,6 @@ func parseHashTypeValue(value *int32) (clientpb.HashType, bool, error) {
 
 func normalizeEnumName(name string) string {
 	name = strings.ToUpper(strings.TrimSpace(name))
-	if name == "" {
-		return ""
-	}
 	replacer := strings.NewReplacer("-", "_", " ", "_")
 	return replacer.Replace(name)
 }

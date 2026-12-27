@@ -816,10 +816,7 @@ func (s *suite) runFreeRDPDesktop(ctx context.Context, transport string, route s
 	}()
 	writeDone := make(chan error, 1)
 	go func() {
-		written, writeErr := writePipe.Write(argumentBytes)
-		if writeErr == nil && written != len(argumentBytes) {
-			writeErr = io.ErrShortWrite
-		}
+		_, writeErr := writePipe.Write(argumentBytes)
 		closeErr := writePipe.Close()
 		writeDone <- errors.Join(writeErr, closeErr)
 	}()

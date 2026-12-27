@@ -41,13 +41,6 @@ type crackTopSnapshot struct {
 	taskTelemetry map[string]crackTopTaskTelemetry
 }
 
-// CrackTop snapshots are atomic. A successful refresh replaces all previously
-// displayed server state, while a failed refresh returns no snapshot and leaves
-// the model's existing value untouched.
-func mergeCrackTopSnapshot(_ *crackTopSnapshot, incoming *crackTopSnapshot) *crackTopSnapshot {
-	return incoming
-}
-
 func loadCrackTopSnapshot(ctx context.Context, rpc crackTopRPC, perCallTimeout time.Duration, completionTime time.Time) (*crackTopSnapshot, error) {
 	if rpc == nil {
 		return nil, crackTopContextError("load crack top snapshot", errors.New("rpc client is unavailable"))

@@ -23,6 +23,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 
 	"github.com/bishopfox/sliver/implant/sliver/source/wasmnet"
@@ -65,7 +66,7 @@ func validateTrafficEncoderFunction(name string, function api.Function, params, 
 		return fmt.Errorf("traffic encoder must export %s", name)
 	}
 	definition := function.Definition()
-	if !sameValueTypes(definition.ParamTypes(), params) || !sameValueTypes(definition.ResultTypes(), results) {
+	if !slices.Equal(definition.ParamTypes(), params) || !slices.Equal(definition.ResultTypes(), results) {
 		return fmt.Errorf("traffic encoder export %s has an incompatible function signature", name)
 	}
 	return nil
@@ -84,18 +85,6 @@ func validateTrafficEncoderMalloc(function api.Function) error {
 		return fmt.Errorf("traffic encoder export malloc has an incompatible function signature")
 	}
 	return nil
-}
-
-func sameValueTypes(left, right []api.ValueType) bool {
-	if len(left) != len(right) {
-		return false
-	}
-	for index := range left {
-		if left[index] != right[index] {
-			return false
-		}
-	}
-	return true
 }
 
 // Encode - Encode data using the wasm backend

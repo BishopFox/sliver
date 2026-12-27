@@ -185,9 +185,6 @@ func processBOFFileArg(command *aiExtensionCommand, fs *flag.FlagSet, argDef *ai
 }
 
 func applyBOFDefaultValue(command *aiExtensionCommand, argDef *aiExtensionArgument, argsBuffer core.BOFArgsBuffer) error {
-	if argDef == nil {
-		return nil
-	}
 	if argDef.Default == nil {
 		return addBOFZeroValue(argDef.Type, argsBuffer)
 	}

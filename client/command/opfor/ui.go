@@ -39,7 +39,7 @@ func (manager *Manager) presentPrompt(
 	responder opforengine.AggressorPromptResponder,
 ) error {
 	if responder == nil {
-		return errorsPromptResponderNil()
+		return fmt.Errorf("opfor: prompt responder is nil")
 	}
 	if err := ctx.Err(); err != nil {
 		return err
@@ -105,8 +105,4 @@ func joinPromptTitle(parts ...string) string {
 		}
 	}
 	return strings.Join(nonempty, ": ")
-}
-
-func errorsPromptResponderNil() error {
-	return fmt.Errorf("opfor: prompt responder is nil")
 }

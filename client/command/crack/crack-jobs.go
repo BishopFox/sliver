@@ -404,7 +404,7 @@ func CrackJobRmCmd(cmd *cobra.Command, con *console.SliverClient, args []string)
 		con.PrintErrorf("%s\n", err)
 		return
 	}
-	removed, err := removeFetchedCrackJob(cmd.Context(), jobID, job, promptCrackJobRemoval, func(parent context.Context, job *clientpb.CrackJob) (*commonpb.Empty, error) {
+	removed, err := removeFetchedCrackJob(cmd.Context(), jobID, job, promptCrackJobConfirmation, func(parent context.Context, job *clientpb.CrackJob) (*commonpb.Empty, error) {
 		deleteCtx, deleteCancel := crackCommandContext(parent, cmd)
 		defer deleteCancel()
 		return con.Rpc.CrackJobDelete(deleteCtx, job)
@@ -451,14 +451,6 @@ func validateFetchedCrackJobID(requestedID string, job *clientpb.CrackJob) error
 			safeCrackCell(returnedID), safeCrackCell(requestedID))
 	}
 	return nil
-}
-
-func promptCrackJobRemoval(prompt string) (bool, error) {
-	confirmed := false
-	if err := forms.Confirm(prompt, &confirmed); err != nil {
-		return false, err
-	}
-	return confirmed, nil
 }
 
 func removeCrackJob(

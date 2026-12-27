@@ -169,7 +169,7 @@ func registerImplantTargetFlagCompletions(cmd *cobra.Command, con *console.Slive
 	registerTargetFlagCompletion(cmd, "arch", compilerArchValues, con)
 }
 
-// FormatCompleter completes builds' architectures.
+// ArchCompleter completes build architectures.
 func ArchCompleter(con *console.SliverClient) carapace.Action {
 	return carapace.ActionCallback(func(_ carapace.Context) carapace.Action {
 		compiler, err := compilerTargets(con)
@@ -181,7 +181,7 @@ func ArchCompleter(con *console.SliverClient) carapace.Action {
 	})
 }
 
-// FormatCompleter completes build operating systems.
+// OSCompleter completes build operating systems.
 func OSCompleter(con *console.SliverClient) carapace.Action {
 	return carapace.ActionCallback(func(_ carapace.Context) carapace.Action {
 		compiler, err := compilerTargets(con)

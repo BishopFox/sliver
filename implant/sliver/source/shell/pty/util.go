@@ -1,3 +1,4 @@
+//go:build !windows
 // +build !windows
 
 package pty
@@ -16,11 +17,7 @@ func InheritSize(pty, tty *os.File) error {
 	if err != nil {
 		return err
 	}
-	err = Setsize(tty, size)
-	if err != nil {
-		return err
-	}
-	return nil
+	return Setsize(tty, size)
 }
 
 // Setsize resizes t to s.

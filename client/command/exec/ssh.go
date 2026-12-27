@@ -24,7 +24,6 @@ import (
 	"strings"
 
 	"github.com/bishopfox/sliver/client/console"
-	"github.com/bishopfox/sliver/client/forms"
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
 	"github.com/spf13/cobra"
@@ -78,16 +77,6 @@ func SSHCmd(cmd *cobra.Command, con *console.SliverClient, args []string) {
 		}
 	}
 
-	skipLoot, _ := cmd.Flags().GetBool("skip-loot")
-
-	if password == "" && len(privKey) == 0 && !skipLoot {
-		oldUsername := username
-		username, password, privKey = tryCredsFromLoot(con)
-		if username == "" {
-			username = oldUsername
-		}
-	}
-
 	sshCmd, err := con.Rpc.RunSSHCommand(context.Background(), &sliverpb.SSHCommandReq{
 		Username: username,
 		Hostname: hostname,
@@ -136,15 +125,4 @@ func PrintSSHCmd(sshCmd *sliverpb.SSHCommand, con *console.SliverClient) {
 			con.Println(sshCmd.StdErr)
 		}
 	}
-}
-
-func tryCredsFromLoot(con *console.SliverClient) (string, string, []byte) {
-	var (
-		username string
-		password string
-		privKey  []byte
-	)
-	confirm := false
-	_ = forms.Confirm("No credentials provided, use from loot?", &confirm)
-	return username, password, privKey
 }

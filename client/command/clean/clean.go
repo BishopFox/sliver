@@ -127,7 +127,7 @@ func removeSessionsAndBeacons(con *console.SliverClient) error {
 	return nil
 }
 
-// Commands returns the `exit` command.
+// Command returns the clean command.
 func Command(con *console.SliverClient) []*cobra.Command {
 	return []*cobra.Command{{
 		Use:   "clean",

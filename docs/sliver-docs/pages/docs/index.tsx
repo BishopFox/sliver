@@ -2,7 +2,6 @@ import TopicLink from "@/components/eva/topic-link";
 import { useEvaMode } from "@/util/eva-mode";
 import MarkdownViewer from "@/components/markdown";
 import LoadingState from "@/components/loading-state";
-import { Docs } from "@/util/docs";
 import { PREBUILD_VERSION } from "@/util/__generated__/prebuild-version";
 import { fetchDocs as fetchDocsContent } from "@/util/content-fetchers";
 import {
@@ -67,7 +66,6 @@ const DocsIndexPage: NextPage = () => {
 
   const visibleDocs = React.useMemo(() => {
     if (filterValue) {
-      // Fuzzy match display names
       const fuzzy = fuse.search(filterValue).map((r) => r.item);
       return fuzzy;
     }

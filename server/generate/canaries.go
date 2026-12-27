@@ -33,7 +33,6 @@ import (
 const (
 	// CanaryBucketName - DNS Canary bucket name
 	CanaryBucketName = "canaries"
-	canaryPrefix     = "can://"
 	canarySize       = 6
 )
 

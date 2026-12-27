@@ -21,7 +21,6 @@ package generate
 import (
 	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/server/db"
-	"github.com/bishopfox/sliver/server/db/models"
 )
 
 // PrepareRemoteSliverCore generates the runtime identity for an assigned-step
@@ -29,12 +28,7 @@ import (
 //
 //nolint:gocyclo // Keep platform file naming and the persisted configuration in the same preparation path.
 func PrepareRemoteSliverCore(name string, config *clientpb.ImplantConfig) (*clientpb.ExternalImplantConfig, error) {
-	config.IncludeMTLS = config.IncludeMTLS || models.IsC2Enabled([]string{"mtls"}, config.C2)
-	config.IncludeWG = config.IncludeWG || models.IsC2Enabled([]string{"wg"}, config.C2)
-	config.IncludeHTTP = config.IncludeHTTP || models.IsC2Enabled([]string{"http", "https"}, config.C2)
-	config.IncludeDNS = config.IncludeDNS || models.IsC2Enabled([]string{"dns"}, config.C2)
-	config.IncludeNamePipe = config.IncludeNamePipe || models.IsC2Enabled([]string{"namedpipe"}, config.C2)
-	config.IncludeTCP = config.IncludeTCP || models.IsC2Enabled([]string{"tcppivot"}, config.C2)
+	includeSliverC2(config)
 
 	// Set the output extension for the worker's artifact.
 	if config.Format == clientpb.OutputFormat_GO_ARCHIVE {

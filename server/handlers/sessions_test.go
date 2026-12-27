@@ -62,15 +62,6 @@ func marshalTunnelCloseData(t *testing.T, tunnelID uint64) []byte {
 	return data
 }
 
-func marshalSessionSocksData(t *testing.T, frame *sliverpb.SocksData) []byte {
-	t.Helper()
-	data, err := proto.Marshal(frame)
-	if err != nil {
-		t.Fatalf("marshal SOCKS data: %v", err)
-	}
-	return data
-}
-
 func assertNoPanic(t *testing.T, fn func()) {
 	t.Helper()
 
@@ -681,7 +672,7 @@ func TestSocksDataHandlerRelaysCanonicalImplantAcknowledgementOutOfBand(t *testi
 	atomic.StoreUint64(&tunnel.ToImplantSequence, 3)
 
 	for _, ack := range []uint64{1, 3, 2} {
-		socksDataHandler(connection, marshalSessionSocksData(t, &sliverpb.SocksData{TunnelID: tunnel.ID, Ack: ack}))
+		socksDataHandler(connection, marshalSocksData(t, &sliverpb.SocksData{TunnelID: tunnel.ID, Ack: ack}))
 	}
 	select {
 	case ack := <-tunnel.AcknowledgementsToClient():
@@ -732,7 +723,7 @@ func TestSocksDataHandlerRejectsInvalidAcknowledgementOnExactTunnelOnly(t *testi
 			frame := proto.Clone(test.frame).(*sliverpb.SocksData)
 			frame.TunnelID = tunnel.ID
 
-			socksDataHandler(connection, marshalSessionSocksData(t, frame))
+			socksDataHandler(connection, marshalSocksData(t, frame))
 			select {
 			case <-tunnel.Done():
 			case <-time.After(time.Second):

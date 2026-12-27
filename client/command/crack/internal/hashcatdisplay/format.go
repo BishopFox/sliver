@@ -412,11 +412,5 @@ func HumanizeRate(rate uint64) string {
 		exp++
 	}
 	suffixes := []string{"kH/s", "MH/s", "GH/s", "TH/s", "PH/s"}
-	if exp == 0 {
-		return fmt.Sprintf("%d H/s", rate)
-	}
-	if exp > len(suffixes) {
-		exp = len(suffixes)
-	}
 	return fmt.Sprintf("%.2f %s", value, suffixes[exp-1])
 }

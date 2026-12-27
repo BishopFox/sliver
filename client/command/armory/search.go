@@ -36,7 +36,6 @@ func ArmorySearchCmd(cmd *cobra.Command, con *console.SliverClient, args []strin
 	con.Printf(console.Clearln + "\r")
 
 	rawNameExpr := args[0]
-	// rawNameExpr := ctx.Args.String("name")
 	if rawNameExpr == "" {
 		con.PrintErrorf("Please specify a search term!\n")
 		return

@@ -59,15 +59,8 @@ const (
 )
 
 func managedCrackFileURI(crackFile *models.CrackFile) string {
-	typeName := ""
-	switch clientpb.CrackFileType(crackFile.Type) {
-	case clientpb.CrackFileType_WORDLIST:
-		typeName = "wordlist"
-	case clientpb.CrackFileType_RULES:
-		typeName = "rules"
-	case clientpb.CrackFileType_MARKOV_HCSTAT2:
-		typeName = "hcstat2"
-	default:
+	typeName := crackFileTypeName(clientpb.CrackFileType(crackFile.Type))
+	if typeName == "" {
 		return ""
 	}
 	return fmt.Sprintf("crackfile://%s/%s", typeName, strings.ToLower(crackFile.Sha2_256))

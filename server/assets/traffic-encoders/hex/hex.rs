@@ -1,8 +1,3 @@
-extern crate alloc;
-extern crate core;
-extern crate hex;
-extern crate wee_alloc;
-
 use std::alloc::{alloc, dealloc, Layout};
 use std::slice;
 
@@ -16,12 +11,6 @@ fn decode(input: &[u8]) -> Vec<u8> {
     let mut output: Vec<u8> = vec![0; input.len() / 2];
     hex::decode_to_slice(input, &mut output).unwrap();
     return output;
-}
-
-#[link(wasm_import_module = "hex")]
-extern "C" {
-    #[link_name = "log"]
-    fn _log(ptr: u32, size: u32);
 }
 
 /// WebAssembly export that accepts a string (linear memory offset, byteCount)
@@ -55,7 +44,6 @@ pub unsafe extern "C" fn _encode(ptr: u32, len: u32) -> u64 {
 #[no_mangle]
 pub unsafe extern "C" fn _decode(ptr: u32, len: u32) -> u64 {
     let input = slice::from_raw_parts_mut(ptr as *mut u8, len as usize);
-    // log(&format!("input size: {:?}", input.len()));
 
     let output = decode(input);
     let (ptr, len) = (output.as_ptr(), output.len());
@@ -64,23 +52,6 @@ pub unsafe extern "C" fn _decode(ptr: u32, len: u32) -> u64 {
     // we call forget, the caller must deallocate externally to prevent leaks.
     std::mem::forget(output);
     return ((ptr as u64) << 32) | len as u64;
-}
-
-/// Logs a message to the console using [`_log`].
-fn log(message: &String) {
-    unsafe {
-        let (ptr, len) = string_to_ptr(message);
-        _log(ptr, len);
-    }
-}
-
-/// Returns a pointer and size pair for the given string in a way compatible
-/// with WebAssembly numeric types.
-///
-/// Note: This doesn't change the ownership of the String. To intentionally
-/// leak it, use [`std::mem::forget`] on the input after calling this.
-unsafe fn string_to_ptr(s: &String) -> (u32, u32) {
-    return (s.as_ptr() as u32, s.len() as u32);
 }
 
 /// WebAssembly export that allocates a pointer (linear memory offset) that can

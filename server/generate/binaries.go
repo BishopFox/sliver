@@ -87,7 +87,6 @@ const (
 	// LINUX OS
 	LINUX = "linux"
 
-	clientsDirName = "clients"
 	sliversDirName = "slivers"
 
 	// DefaultReconnectInterval - In seconds
@@ -132,9 +131,6 @@ func isZigCC(cc string) bool {
 		return false
 	}
 	parts := strings.Fields(cc)
-	if len(parts) == 0 {
-		return false
-	}
 	// We typically set CC as: "<zigpath> cc -target <triple>"
 	if filepath.Base(parts[0]) == "zig" && len(parts) >= 2 && parts[1] == "cc" {
 		return true
@@ -149,9 +145,6 @@ func isZigCompilerCmd(cmd string) bool {
 		return false
 	}
 	parts := strings.Fields(cmd)
-	if len(parts) == 0 {
-		return false
-	}
 	// We typically set CC/CXX as: "<zigpath> cc|c++ -target <triple>"
 	if filepath.Base(parts[0]) == "zig" && len(parts) >= 2 && (parts[1] == "cc" || parts[1] == "c++") {
 		return true
@@ -165,9 +158,6 @@ func ensureZigPrefixMap(cmd string) string {
 		return cmd
 	}
 	zigDir := assets.GetZigDir()
-	if zigDir == "" {
-		return cmd
-	}
 	mapPrefix := fmt.Sprintf("-fdebug-prefix-map=%s=", zigDir)
 	if strings.Contains(cmd, mapPrefix) {
 		return cmd
@@ -769,12 +759,9 @@ func writeZipMember(zipWriter *zip.Writer, path, name string, size int64) error 
 	if err != nil {
 		return err
 	}
-	copied, err := io.CopyN(fileWriter, inFile, size)
+	_, err = io.CopyN(fileWriter, inFile, size)
 	if err != nil {
 		return fmt.Errorf("copy archive input %q: %w", name, err)
-	}
-	if copied != size {
-		return fmt.Errorf("copy archive input %q: %w", name, io.ErrUnexpectedEOF)
 	}
 	return nil
 }

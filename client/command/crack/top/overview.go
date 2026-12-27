@@ -283,7 +283,7 @@ func (m *crackTopModel) renderOverviewStateCard(width, height int) string {
 			"ACTIVE —   JOBS —",
 			"WORKERS —   DEVICES —",
 		}
-		return crackTopOverviewPanel(width, height, border, crackTopFitLines(lines, innerWidth))
+		return crackTopPanel(width, height, border, crackTopFitLines(lines, innerWidth))
 	}
 
 	state := "IDLE"
@@ -320,7 +320,7 @@ func (m *crackTopModel) renderOverviewStateCard(width, height int) string {
 		jobLine,
 		workerLine,
 	}
-	return crackTopOverviewPanel(width, height, clienttheme.Primary(), crackTopFitLines(lines, innerWidth))
+	return crackTopPanel(width, height, clienttheme.Primary(), crackTopFitLines(lines, innerWidth))
 }
 
 func (m *crackTopModel) renderOverviewThroughputCard(width, height int) string {
@@ -334,7 +334,7 @@ func (m *crackTopModel) renderOverviewThroughputCard(width, height int) string {
 			"AVG —   PEAK —",
 			"RECOVERED — loaded   VIEW —",
 		}
-		return crackTopOverviewPanel(width, height, clienttheme.Secondary(), crackTopFitLines(lines, innerWidth))
+		return crackTopPanel(width, height, clienttheme.Secondary(), crackTopFitLines(lines, innerWidth))
 	}
 	rate := "—"
 	if m.dashboard.ClusterRateKnown {
@@ -380,7 +380,7 @@ func (m *crackTopModel) renderOverviewThroughputCard(width, height int) string {
 		averageLine,
 		recoveredLine,
 	}
-	return crackTopOverviewPanel(width, height, clienttheme.Secondary(), crackTopFitLines(lines, innerWidth))
+	return crackTopPanel(width, height, clienttheme.Secondary(), crackTopFitLines(lines, innerWidth))
 }
 
 func (m *crackTopModel) renderOverviewDiagnosticsCard(width, height int) string {
@@ -398,7 +398,7 @@ func (m *crackTopModel) renderOverviewDiagnosticsCard(width, height int) string 
 			"QUEUE — run   — leased   — waiting",
 			"SOURCE " + crackTopOverviewSource(m),
 		}
-		return crackTopOverviewPanel(width, height, border, crackTopFitLines(lines, innerWidth))
+		return crackTopPanel(width, height, border, crackTopFitLines(lines, innerWidth))
 	}
 	issues := crackTopLiveDataIssueCount(m.dashboard)
 	if m.lastError != "" {
@@ -431,7 +431,7 @@ func (m *crackTopModel) renderOverviewDiagnosticsCard(width, height int) string 
 		queueLine,
 		"SOURCE " + crackTopOverviewSource(m),
 	}
-	return crackTopOverviewPanel(width, height, border, crackTopFitLines(lines, innerWidth))
+	return crackTopPanel(width, height, border, crackTopFitLines(lines, innerWidth))
 }
 
 //nolint:gocyclo // The three meters intentionally share one snapshot and freshness decision path.
@@ -517,7 +517,7 @@ func (m *crackTopModel) renderOverviewMeter(width, height int, title, label stri
 		m.styles.heading.Render(title),
 		crackTopFitLine(label+" "+bar, innerWidth),
 	}
-	return crackTopOverviewPanel(width, height, fill, strings.Join(content, "\n"))
+	return crackTopPanel(width, height, fill, strings.Join(content, "\n"))
 }
 
 func (m *crackTopModel) renderOverviewCharts(width, height int) string {
@@ -585,10 +585,8 @@ func (m *crackTopModel) renderOverviewChart(
 	plotHeight := max(1, innerHeight-1)
 	plot := crackTopRenderPlot(points, innerWidth, plotHeight, fixedMaximum)
 	content := m.styles.heading.Render(crackTopFitLine(header, innerWidth))
-	if plotHeight > 0 {
-		content += "\n" + lipgloss.NewStyle().Foreground(lineColor).Render(plot)
-	}
-	return crackTopOverviewPanel(width, height, lineColor, content)
+	content += "\n" + lipgloss.NewStyle().Foreground(lineColor).Render(plot)
+	return crackTopPanel(width, height, lineColor, content)
 }
 
 func (m *crackTopModel) renderOverviewDetails(width, height int) string {
@@ -635,7 +633,7 @@ func (m *crackTopModel) renderOverviewJournal(width, height int) string {
 		line := m.styles.muted.Render(stamp) + "  " + labelStyle.Render(entry.label) + "  " + m.styles.normal.Render(entry.message)
 		lines = append(lines, crackTopFitLine(line, innerWidth))
 	}
-	return crackTopOverviewPanel(width, height, clienttheme.DefaultMod(300), strings.Join(lines, "\n"))
+	return crackTopPanel(width, height, clienttheme.DefaultMod(300), strings.Join(lines, "\n"))
 }
 
 func (m *crackTopModel) overviewHistory() []crackTopHistorySample {
@@ -646,27 +644,6 @@ func (m *crackTopModel) overviewHistory() []crackTopHistorySample {
 		return nil
 	}
 	return []crackTopHistorySample{crackTopHistorySampleFromDashboard(m.dashboard, m.snapshot.RefreshedAt)}
-}
-
-func crackTopOverviewPanel(width, height int, border color.Color, content string) string {
-	width = max(4, width)
-	height = max(3, height)
-	innerWidth := max(1, width-4)
-	innerHeight := max(1, height-2)
-	lines := strings.Split(content, "\n")
-	if len(lines) > innerHeight {
-		lines = lines[:innerHeight]
-	}
-	for index := range lines {
-		lines[index] = crackTopFitLine(lines[index], innerWidth)
-	}
-	return lipgloss.NewStyle().
-		Width(width).
-		Height(height).
-		Padding(0, 1).
-		Border(lipgloss.NormalBorder()).
-		BorderForeground(border).
-		Render(strings.Join(lines, "\n"))
 }
 
 func crackTopSplitWidths(width, count, gap int) []int {

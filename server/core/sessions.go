@@ -330,7 +330,7 @@ func cleanupSessionTunnels(sessionID string) {
 func NewSession(implantConn *ImplantConnection) *Session {
 	implantConn.UpdateLastMessage()
 	return &Session{
-		ID:           nextSessionID(),
+		ID:           uuid.NewV4().String(),
 		Connection:   implantConn,
 		FirstContact: time.Now().Unix(),
 		Integrity:    "-",
@@ -348,12 +348,6 @@ func (s *sessions) FromImplantConnection(conn *ImplantConnection) *Session {
 		return true
 	})
 	return found
-}
-
-// nextSessionID - Returns an incremental nonce as an id
-func nextSessionID() string {
-	id := uuid.NewV4()
-	return id.String()
 }
 
 // UpdateSession - In place update of a session pointer

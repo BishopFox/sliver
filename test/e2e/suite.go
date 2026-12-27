@@ -121,7 +121,6 @@ type listener struct {
 	transport string
 	jobID     uint32
 	c2URL     string
-	port      int
 	nport     int
 	keyPort   int
 }
@@ -776,7 +775,7 @@ func (s *suite) startListeners() error {
 		if err != nil {
 			return fmt.Errorf("start mTLS listener: %w", err)
 		}
-		s.listeners["mtls"] = &listener{transport: "mtls", jobID: mtlsJob.JobID, c2URL: fmt.Sprintf("mtls://127.0.0.1:%d", mtlsPort), port: mtlsPort}
+		s.listeners["mtls"] = &listener{transport: "mtls", jobID: mtlsJob.JobID, c2URL: fmt.Sprintf("mtls://127.0.0.1:%d", mtlsPort)}
 		if err := s.waitForListener("mTLS", mtlsPort); err != nil {
 			return err
 		}
@@ -805,7 +804,7 @@ func (s *suite) startListeners() error {
 		if err != nil {
 			return fmt.Errorf("start WireGuard listener: %w", err)
 		}
-		s.listeners["wg"] = &listener{transport: "wg", jobID: wgJob.JobID, c2URL: fmt.Sprintf("wg://127.0.0.1:%d", wgPort), port: wgPort, nport: wgNPort, keyPort: wgKeyPort}
+		s.listeners["wg"] = &listener{transport: "wg", jobID: wgJob.JobID, c2URL: fmt.Sprintf("wg://127.0.0.1:%d", wgPort), nport: wgNPort, keyPort: wgKeyPort}
 	}
 
 	if s.transportSelected("http") {
@@ -824,7 +823,7 @@ func (s *suite) startListeners() error {
 		if err != nil {
 			return fmt.Errorf("start HTTP listener: %w", err)
 		}
-		s.listeners["http"] = &listener{transport: "http", jobID: httpJob.JobID, c2URL: fmt.Sprintf("http://127.0.0.1:%d?force-http=true&poll-timeout=1s", httpPort), port: httpPort}
+		s.listeners["http"] = &listener{transport: "http", jobID: httpJob.JobID, c2URL: fmt.Sprintf("http://127.0.0.1:%d?force-http=true&poll-timeout=1s", httpPort)}
 		if err := s.waitForListener("HTTP", httpPort); err != nil {
 			return err
 		}

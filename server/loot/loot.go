@@ -69,11 +69,7 @@ func (l *LootStore) Update(lootReq *clientpb.Loot) (*clientpb.Loot, error) {
 
 // Remove - Remove a piece of loot from the loot store
 func (l *LootStore) Rm(lootID string) error {
-	err := l.backend.Rm(lootID)
-	if err != nil {
-		return err
-	}
-	return nil
+	return l.backend.Rm(lootID)
 }
 
 // GetContent - Get the content of a piece of loot from the loot store

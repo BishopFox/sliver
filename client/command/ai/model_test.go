@@ -53,95 +53,6 @@ func TestPromptConversationTitleUsesFirstNonEmptyLine(t *testing.T) {
 	}
 }
 
-func TestBuildConversationMarkdownUsesMarkdownSectionsAndOperatorLabel(t *testing.T) {
-	conversation := &clientpb.AIConversation{
-		OperatorName: "alice",
-		Summary:      "Operator context",
-		Messages: []*clientpb.AIConversationMessage{
-			{Role: "user", Content: "Hello"},
-			{Role: "assistant", Content: "## Reply"},
-		},
-	}
-
-	markdown := buildConversationMarkdown(conversation)
-	expected := []string{
-		"Operator context",
-		"### alice",
-		"Hello",
-		"### AI",
-		"## Reply",
-	}
-	for _, fragment := range expected {
-		if !strings.Contains(markdown, fragment) {
-			t.Fatalf("expected markdown to contain %q, got %q", fragment, markdown)
-		}
-	}
-	if strings.Contains(markdown, "```text") {
-		t.Fatalf("expected markdown messages to avoid text fences, got %q", markdown)
-	}
-}
-
-func TestBuildConversationMarkdownFallsBackToUserLabel(t *testing.T) {
-	conversation := &clientpb.AIConversation{
-		Messages: []*clientpb.AIConversationMessage{
-			{Role: "user", Content: "Hello"},
-		},
-	}
-
-	markdown := buildConversationMarkdown(conversation)
-	if !strings.Contains(markdown, "### User\n\nHello") {
-		t.Fatalf("expected markdown to contain user fallback label, got %q", markdown)
-	}
-}
-
-func TestBuildConversationMarkdownIncludesSystemPromptAsFirstMessage(t *testing.T) {
-	conversation := &clientpb.AIConversation{
-		SystemPrompt: "Stay concise.",
-		Messages: []*clientpb.AIConversationMessage{
-			{Role: "assistant", Content: "Hello"},
-		},
-	}
-
-	markdown := buildConversationMarkdown(conversation)
-	systemIndex := strings.Index(markdown, "### System\n\nStay concise.")
-	assistantIndex := strings.Index(markdown, "### AI\n\nHello")
-	if systemIndex == -1 {
-		t.Fatalf("expected markdown to include the system prompt as a message, got %q", markdown)
-	}
-	if assistantIndex == -1 {
-		t.Fatalf("expected markdown to include the assistant message, got %q", markdown)
-	}
-	if systemIndex > assistantIndex {
-		t.Fatalf("expected system prompt to appear before assistant reply, got %q", markdown)
-	}
-}
-
-func TestBuildConversationMarkdownFormatsToolCallsAsCodeBlocks(t *testing.T) {
-	conversation := &clientpb.AIConversation{
-		Messages: []*clientpb.AIConversationMessage{
-			{
-				Kind:          clientpb.AIConversationMessageKind_AI_MESSAGE_KIND_TOOL_CALL,
-				ToolName:      "fs_ls",
-				ToolArguments: `{"path":"/tmp","session_id":"session-1"}`,
-				ToolResult:    `{"path":"/tmp","exists":true}`,
-			},
-		},
-	}
-
-	markdown := buildConversationMarkdown(conversation)
-	for _, fragment := range []string{
-		"### Tool: fs\\_ls",
-		"Arguments:\n```json",
-		"\"path\": \"/tmp\"",
-		"Result:\n```json",
-		"\"exists\": true",
-	} {
-		if !strings.Contains(markdown, fragment) {
-			t.Fatalf("expected markdown to contain %q, got %q", fragment, markdown)
-		}
-	}
-}
-
 func TestMessageBlockLabelIgnoresUnknownOperatorPlaceholders(t *testing.T) {
 	conversation := &clientpb.AIConversation{OperatorName: "<unknown>"}
 	message := &clientpb.AIConversationMessage{
@@ -161,7 +72,6 @@ func TestThinkingLevelOptionFocusedStyleUsesDarkerPrimaryShade(t *testing.T) {
 
 	assertColorEqual(t, model.styles.optionFocused.GetBackground(), clienttheme.PrimaryMod(200))
 	assertColorEqual(t, model.styles.optionFocused.GetForeground(), clienttheme.DefaultMod(900))
-	assertColorEqual(t, model.styles.itemFocused.GetBackground(), clienttheme.PrimaryMod(800))
 }
 
 func TestTranscriptSelectionStyleUsesExplicitHighlightColors(t *testing.T) {
@@ -193,34 +103,6 @@ func TestTranscriptSystemPromptStyleUsesSecondaryTheme(t *testing.T) {
 	assertColorEqual(t, styles.border.GetForeground(), clienttheme.Secondary())
 	assertColorEqual(t, styles.label.GetBackground(), clienttheme.Secondary())
 	assertColorEqual(t, styles.meta.GetForeground(), clienttheme.Secondary())
-}
-
-func TestBuildConversationMarkdownWithoutConversationAvoidsKeyHints(t *testing.T) {
-	markdown := buildConversationMarkdown(nil)
-	if strings.Contains(markdown, "`n`") {
-		t.Fatalf("expected empty-state markdown to avoid inline key hints, got %q", markdown)
-	}
-	if !strings.Contains(markdown, "Create a new conversation") {
-		t.Fatalf("expected empty-state markdown to describe the action without keybindings, got %q", markdown)
-	}
-}
-
-func TestRenderTranscriptMarkdownLinesRendersAssistantMarkdown(t *testing.T) {
-	model := newAIModel(nil, aiContext{}, nil)
-	model.currentConversation = &clientpb.AIConversation{
-		ID: "conv-1",
-		Messages: []*clientpb.AIConversationMessage{
-			{Role: "assistant", Content: "## Reply\n\n- first item"},
-		},
-	}
-
-	rendered := ansi.Strip(strings.Join(model.renderTranscriptMarkdownLines(48), "\n"))
-	if !strings.Contains(rendered, "Reply") {
-		t.Fatalf("expected rendered transcript to contain the assistant heading text, got %q", rendered)
-	}
-	if !strings.Contains(rendered, "• first item") {
-		t.Fatalf("expected assistant markdown list to be rendered with glow styling, got %q", rendered)
-	}
 }
 
 func TestRenderConversationTranscriptLinesWrapsMessagesInBoxes(t *testing.T) {

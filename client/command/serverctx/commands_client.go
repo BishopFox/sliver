@@ -11,7 +11,6 @@ import (
 	"sort"
 	"strings"
 	"sync"
-	"time"
 
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
@@ -203,8 +202,6 @@ type consoleInstance struct {
 	ID        string
 	ConfigKey string
 	Config    *assets.ClientConfig
-	CreatedAt time.Time
-	LastUsed  time.Time
 }
 
 func (i *consoleInstance) DisplayName() string {
@@ -245,14 +242,11 @@ func (m *consoleManager) syncActiveFromConsole(con *console.SliverClient) {
 
 	m.nextID++
 	id := fmt.Sprintf("%d", m.nextID)
-	now := time.Now()
 	m.activeID = id
 	m.insts = append(m.insts, &consoleInstance{
 		ID:        id,
 		ConfigKey: details.ConfigKey,
 		Config:    details.Config,
-		CreatedAt: now,
-		LastUsed:  now,
 	})
 }
 
@@ -280,12 +274,6 @@ func (m *consoleManager) setActive(id string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.activeID = id
-	for _, inst := range m.insts {
-		if inst != nil && inst.ID == id {
-			inst.LastUsed = time.Now()
-			break
-		}
-	}
 }
 
 func (m *consoleManager) addInstance(configKey string, cfg *assets.ClientConfig) *consoleInstance {
@@ -294,13 +282,10 @@ func (m *consoleManager) addInstance(configKey string, cfg *assets.ClientConfig)
 
 	m.nextID++
 	id := fmt.Sprintf("%d", m.nextID)
-	now := time.Now()
 	inst := &consoleInstance{
 		ID:        id,
 		ConfigKey: configKey,
 		Config:    cfg,
-		CreatedAt: now,
-		LastUsed:  now,
 	}
 	m.insts = append(m.insts, inst)
 	m.activeID = id

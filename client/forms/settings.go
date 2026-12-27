@@ -46,9 +46,6 @@ func SettingsForm(settings *assets.ClientSettings, tableStyleOptions []string) (
 	if result.TableStyle == "" {
 		result.TableStyle = tableStyleOptions[0]
 	}
-	if result.PromptStyle == "" {
-		result.PromptStyle = assets.PromptStyleHost
-	}
 
 	styleOptions := make([]huh.Option[string], 0, len(tableStyleOptions))
 	for _, option := range tableStyleOptions {

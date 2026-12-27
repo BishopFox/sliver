@@ -372,7 +372,10 @@ func (m *crackTopModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			previousDashboard := m.dashboard
 			m.suppressDeletedJobs(msg.snapshot)
 			m.applyJobStatusOverrides(msg.snapshot)
-			m.snapshot = mergeCrackTopSnapshot(m.snapshot, msg.snapshot)
+			// CrackTop snapshots are atomic. A successful refresh replaces all previously
+			// displayed server state, while a failed refresh returns no snapshot and leaves
+			// the model's existing value untouched.
+			m.snapshot = msg.snapshot
 			m.dashboard = buildCrackTopDashboard(m.snapshot)
 			m.recordDashboardObservation(previousDashboard, hadSnapshot, m.snapshot.RefreshedAt)
 			m.normalizeJobSelection()

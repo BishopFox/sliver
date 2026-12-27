@@ -103,7 +103,6 @@ func parseBeaconFlags(cmd *cobra.Command, config *clientpb.ImplantConfig) error 
 		If seconds have been specified, then add them regardless.
 	*/
 	if (!cmd.Flags().Changed("seconds") && interval.Seconds() == 0) || (cmd.Flags().Changed("seconds")) {
-		// if (ctx.Flags["seconds"].IsDefault && interval.Seconds() == 0) || (!ctx.Flags["seconds"].IsDefault) {
 		seconds, _ := cmd.Flags().GetInt64("seconds")
 		interval += time.Duration(seconds) * time.Second
 	}
@@ -146,28 +145,8 @@ func applyGenerateBeaconForm(cmd *cobra.Command, result *forms.GenerateBeaconFor
 
 	c2Value := strings.TrimSpace(result.C2Value)
 	switch result.C2Type {
-	case "mtls":
-		if err := cmd.Flags().Set("mtls", c2Value); err != nil {
-			return err
-		}
-	case "wg":
-		if err := cmd.Flags().Set("wg", c2Value); err != nil {
-			return err
-		}
-	case "http":
-		if err := cmd.Flags().Set("http", c2Value); err != nil {
-			return err
-		}
-	case "dns":
-		if err := cmd.Flags().Set("dns", c2Value); err != nil {
-			return err
-		}
-	case "named-pipe":
-		if err := cmd.Flags().Set("named-pipe", c2Value); err != nil {
-			return err
-		}
-	case "tcp-pivot":
-		if err := cmd.Flags().Set("tcp-pivot", c2Value); err != nil {
+	case "mtls", "wg", "http", "dns", "named-pipe", "tcp-pivot":
+		if err := cmd.Flags().Set(result.C2Type, c2Value); err != nil {
 			return err
 		}
 	default:

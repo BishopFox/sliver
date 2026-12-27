@@ -15,13 +15,6 @@ import (
 )
 
 func (r *runner) downloadFile(url, dest string) error {
-	if err := ensureDir(filepath.Dir(dest)); err != nil {
-		return err
-	}
-	return r.downloadFileTo(url, dest)
-}
-
-func (r *runner) downloadFileTo(url, dest string) error {
 	tmpName, err := r.downloadToTemp(url, filepath.Dir(dest))
 	if err != nil {
 		return err
@@ -55,13 +48,11 @@ func (r *runner) downloadToTempWithContext(ctx context.Context, url, dir string)
 		delay = 0
 	}
 
-	var lastErr error
-	for attempt := 1; attempt <= attempts; attempt++ {
+	for attempt := 1; ; attempt++ {
 		name, retryable, err := r.downloadAttempt(ctx, url, dir)
 		if err == nil {
 			return name, nil
 		}
-		lastErr = err
 		if !retryable || attempt == attempts {
 			return "", err
 		}
@@ -72,8 +63,6 @@ func (r *runner) downloadToTempWithContext(ctx context.Context, url, dir string)
 		}
 		delay *= 2
 	}
-
-	return "", lastErr
 }
 
 func (r *runner) downloadAttempt(ctx context.Context, url, dir string) (string, bool, error) {

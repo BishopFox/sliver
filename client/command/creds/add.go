@@ -22,7 +22,6 @@ import (
 	"bufio"
 	"context"
 	"os"
-	"strconv"
 	"strings"
 
 	"github.com/bishopfox/sliver/client/console"
@@ -127,15 +126,7 @@ func CredsAddHashFileCmd(cmd *cobra.Command, con *console.SliverClient, args []s
 	PrintCreds(creds.Credentials, con)
 }
 
-func parseHashType(raw string) clientpb.HashType {
-	hashInt, err := strconv.Atoi(raw)
-	if err == nil {
-		return clientpb.HashType(hashInt)
-	}
-	return clientpb.HashType_INVALID
-}
-
-// same as parseHashType, but use the string representation.
+// parseHashTypeString parses a credential type name.
 func parseHashTypeString(raw string) clientpb.HashType {
 	if hashType, valid := clientpb.HashType_value[raw]; valid {
 		return clientpb.HashType(hashType)

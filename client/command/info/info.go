@@ -59,12 +59,10 @@ func InfoCmd(cmd *cobra.Command, con *console.SliverClient, args []string) {
 			return
 		}
 	} else {
-		if session == nil && beacon == nil {
-			session, beacon, err = use.SelectSessionOrBeacon(con)
-			if err != nil {
-				con.PrintErrorf("%s\n", err)
-				return
-			}
+		session, beacon, err = use.SelectSessionOrBeacon(con)
+		if err != nil {
+			con.PrintErrorf("%s\n", err)
+			return
 		}
 	}
 

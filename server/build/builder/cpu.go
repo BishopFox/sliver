@@ -8,9 +8,6 @@ import "runtime"
 func effectiveCPUCores() uint32 {
 	affinity, quota, quotaKnown := osCPULimits()
 	count := combineCPULimits(runtime.NumCPU(), runtime.GOMAXPROCS(0), affinity, quota, quotaKnown)
-	if count < 0 {
-		return 0
-	}
 	return uint32(count)
 }
 

@@ -55,9 +55,7 @@ func RegDeleteKeyCmd(cmd *cobra.Command, con *console.SliverClient, args []strin
 		con.PrintErrorf("You must provide a path\n")
 		return
 	}
-	if strings.Contains(regPath, "/") {
-		regPath = strings.ReplaceAll(regPath, "/", "\\")
-	}
+	regPath = strings.ReplaceAll(regPath, "/", "\\")
 	finalPath, key, ok := strings.CutLast(regPath, `\`)
 	if !ok {
 		con.PrintErrorf("invalid path: %s", regPath)

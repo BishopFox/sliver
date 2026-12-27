@@ -165,15 +165,10 @@ func ServerCommands(con *client.SliverClient, serverCmds func() []*cobra.Command
 			_, err := extensions.LoadExtensionManifest(manifest)
 			// Absorb error in case there's no extensions manifest
 			if err != nil {
-				//con doesn't appear to be initialised here?
-				//con.PrintErrorf("Failed to load extension: %s", err)
 				fmt.Printf("Failed to load extension: %s\n", err)
 				continue
 			}
 
-			//for _, ext := range mext.ExtCommand {
-			//	extensions.ExtensionRegisterCommand(ext, sliver, con)
-			//}
 		}
 
 		// Everything below this line should preferably not be any command binding

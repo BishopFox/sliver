@@ -240,7 +240,7 @@ pub(crate) fn canonical_uuid(value: &str) -> Option<String> {
     ))
 }
 
-fn format_uuid_bytes(bytes: &[u8]) -> String {
+pub(crate) fn format_uuid_bytes(bytes: &[u8]) -> String {
     let hex = crate::wire::encode_hex(bytes);
     format!(
         "{}-{}-{}-{}-{}",

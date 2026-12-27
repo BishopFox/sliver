@@ -73,9 +73,7 @@ func RegWriteCmd(cmd *cobra.Command, con *console.SliverClient, args []string) {
 		con.PrintErrorf("You must provide a path and a value to write")
 		return
 	}
-	if strings.Contains(regPath, "/") {
-		regPath = strings.ReplaceAll(regPath, "/", "\\")
-	}
+	regPath = strings.ReplaceAll(regPath, "/", "\\")
 	finalPath, key, ok := strings.CutLast(regPath, `\`)
 	if !ok {
 		con.PrintErrorf("invalid path: %s", regPath)

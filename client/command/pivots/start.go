@@ -51,7 +51,7 @@ func StartTCPListenerCmd(cmd *cobra.Command, con *console.SliverClient, args []s
 	con.PrintInfof("Started tcp pivot listener %s with id %d\n", listener.BindAddress, listener.ID)
 }
 
-// StartNamedPipeListenerCmd - Start a TCP pivot listener on the remote system.
+// StartNamedPipeListenerCmd starts a named pipe pivot listener on the remote system.
 func StartNamedPipeListenerCmd(cmd *cobra.Command, con *console.SliverClient, args []string) {
 	session := con.ActiveTarget.GetSessionInteractive()
 	if session == nil {

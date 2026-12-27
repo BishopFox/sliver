@@ -114,7 +114,6 @@ var (
 	currentArmories = sync.Map{}
 
 	// cacheTime - How long to cache the index/pkg manifests
-	//cacheTime = time.Hour
 	cacheTime = 2 * time.Minute
 
 	// This will kill a download if exceeded so needs to be large

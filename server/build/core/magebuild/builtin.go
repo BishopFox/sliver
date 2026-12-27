@@ -29,21 +29,11 @@ func BuiltinSliverDigest() (string, error) {
 		return "", err
 	}
 	h := sha256.New()
-	if _, err := io.WriteString(h, "magefile.go"); err != nil {
-		return "", err
-	}
-	if _, err := h.Write([]byte{0}); err != nil {
-		return "", err
-	}
-	if err := binary.Write(h, binary.LittleEndian, int64(len(data))); err != nil {
-		return "", err
-	}
-	if _, err := h.Write([]byte{0}); err != nil {
-		return "", err
-	}
-	if _, err := h.Write(data); err != nil {
-		return "", err
-	}
+	_, _ = io.WriteString(h, "magefile.go")
+	_, _ = h.Write([]byte{0})
+	_ = binary.Write(h, binary.LittleEndian, int64(len(data)))
+	_, _ = h.Write([]byte{0})
+	_, _ = h.Write(data)
 	return "sha256:" + hex.EncodeToString(h.Sum(nil)), nil
 }
 

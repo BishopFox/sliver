@@ -34,7 +34,6 @@ export default function App({ Component, pageProps }: AppProps) {
     [router],
   );
 
-  // Initialize query client
   const [queryClient] = React.useState(() => new QueryClient());
   const versionRef = React.useRef(PREBUILD_VERSION);
 

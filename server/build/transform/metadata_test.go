@@ -50,7 +50,6 @@ func TestPEMetadataCopiesDonorTimestampAndCleansScratch(t *testing.T) {
 	if file.TimeDateStamp != wantTimestamp || file.Machine != pe.IMAGE_FILE_MACHINE_AMD64 {
 		t.Fatalf("spoofed output metadata differs: timestamp=%#x machine=%#x", file.TimeDateStamp, file.Machine)
 	}
-	_ = file.Close()
 	entries, err := os.ReadDir(scratch)
 	if err != nil || len(entries) != 0 {
 		t.Fatalf("private metadata scratch remains: entries=%v err=%v", entries, err)
@@ -113,7 +112,6 @@ func assertConfiguredPEMetadata(t *testing.T, step buildplan.Step, input, donor 
 	if configuredPE.TimeDateStamp != wantTimestamp {
 		t.Fatalf("configured metadata did not copy donor timestamp: %#x", configuredPE.TimeDateStamp)
 	}
-	_ = configuredPE.Close()
 	wrongConfig := append([]byte(nil), configJSON...)
 	wrongConfig = append(wrongConfig, ' ')
 	if _, err := ApplyPEMetadataConfig(context.Background(), step, input, donor, wrongConfig); err == nil ||

@@ -13,7 +13,6 @@ import (
 )
 
 const (
-	openAIDriverName         = "openai-go"
 	defaultOpenRouterBaseURL = "https://openrouter.ai/api/v1"
 	openAIWebSearchContext   = "medium"
 )
@@ -27,10 +26,6 @@ type openAIClient struct {
 
 func newOpenAIDriver() sdkDriver {
 	return &openAIDriver{}
-}
-
-func (d *openAIDriver) Name() string {
-	return openAIDriverName
 }
 
 func (d *openAIDriver) Supports(runtime *RuntimeConfig) bool {

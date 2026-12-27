@@ -159,7 +159,6 @@ func printGrep(grep *sliverpb.Grep, searchPattern string, searchPath string, cmd
 	currentDateTime := time.Now().Format("2006-01-02_150405")
 	if !cmd.Flags().Changed("lootName") {
 		// If the loot name has not been specified by the operator, generate one
-		con.GetActiveSessionConfig()
 		lootName = fmt.Sprintf("grep from %s on %s (%s)", searchPath, con.GetActiveSessionConfig().ID, currentDateTime)
 	}
 	if grep.Response != nil && grep.Response.Err != "" {

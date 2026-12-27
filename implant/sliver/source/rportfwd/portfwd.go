@@ -23,7 +23,6 @@ import (
 	"log"
 	// {{end}}
 
-	"context"
 	"encoding/binary"
 	"io"
 	"math/rand"
@@ -182,11 +181,6 @@ func (p *ChannelProxy) HandleConn(src net.Conn) {
 	// {{if .Config.Debug}}
 	log.Printf("[tcpproxy] Handling new connection")
 	// {{end}}
-	ctx := context.Background()
-	cancelContext := func() {}
-	if p.DialTimeout >= 0 {
-		ctx, cancelContext = context.WithTimeout(ctx, p.dialTimeout())
-	}
 	if conn, ok := src.(*net.TCPConn); ok {
 		// {{if .Config.Debug}}
 		log.Printf("[portfwd] Configuring keep alive")
@@ -219,7 +213,6 @@ func (p *ChannelProxy) HandleConn(src net.Conn) {
 	)
 	if !p.Conn.AddTunnel(tunnel) {
 		tunnel.Close()
-		cancelContext()
 		return
 	}
 	cleanup := func(reason error) {
@@ -227,7 +220,6 @@ func (p *ChannelProxy) HandleConn(src net.Conn) {
 		log.Printf("[portfwd] Closing tunnel %d (%s)", tunnel.ID, reason)
 		// {{end}}
 		p.Conn.CloseTunnelLocal(tunnel)
-		cancelContext()
 	}
 
 	go func() {
@@ -288,13 +280,6 @@ func (p *ChannelProxy) Port() uint32 {
 func (p *ChannelProxy) Host() string {
 	host, _ := p.HostPort()
 	return host
-}
-
-func (p *ChannelProxy) dialTimeout() time.Duration {
-	if p.DialTimeout > 0 {
-		return p.DialTimeout
-	}
-	return 30 * time.Second
 }
 
 func nextPortfwdID() int {

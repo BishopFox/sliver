@@ -517,7 +517,6 @@ func coreBeaconFlags(name string, cmd *cobra.Command) {
 // compileImplantFlags binds all flags used when actually compiling an implant (not when creating a profile).
 func compileImplantFlags(name string, cmd *cobra.Command) {
 	flags.Bind(name, false, cmd, func(f *pflag.FlagSet) {
-		f.StringP("name", "N", "", "agent name")
 		f.BoolP("external-builder", "E", false, "use a remote assigned-step builder")
 		f.Bool("remote-step", false, "run the neutral assigned-step pipeline on a remote builder")
 		f.String("builder", "", "pin generation to a connected assigned-step builder")

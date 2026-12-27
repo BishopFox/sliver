@@ -45,9 +45,6 @@ func (forward *activePortForward) stopWithin(ctx context.Context) error {
 		return nil
 	}
 	forward.stopOnce.Do(func() {
-		if forward.stopDone == nil {
-			forward.stopDone = make(chan struct{})
-		}
 		go func() {
 			if !clientcore.Portfwds.Remove(forward.id) {
 				forward.stopErr = fmt.Errorf("port forward %d was not registered", forward.id)

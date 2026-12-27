@@ -219,11 +219,6 @@ func addSection(peFile *pe.File, name string, size uint32) (*pe.Section, error) 
 	newSection.VirtualAddress = virtualAddr
 	newSection.Offset = rawPtr
 
-	newSection.PointerToRelocations = 0
-	newSection.PointerToLineNumbers = 0
-	newSection.NumberOfLineNumbers = 0
-	newSection.NumberOfRelocations = 0
-
 	peFile.FileHeader.NumberOfSections += 1
 	peFile.Sections = append(peFile.Sections, newSection)
 	return newSection, nil

@@ -56,7 +56,6 @@ func ProfilesNewCmd(cmd *cobra.Command, con *console.SliverClient, args []string
 		con.PrintErrorf("%s\n", err)
 		return
 	}
-	// name := ctx.Args.String("name")
 	_, config := parseCompileFlags(cmd, con)
 	if config == nil {
 		return
@@ -94,7 +93,6 @@ func ProfilesNewBeaconCmd(cmd *cobra.Command, con *console.SliverClient, args []
 	} else if len(args) > 0 {
 		name = args[0]
 	}
-	// name := ctx.Args.String("name")
 	if name == "" {
 		con.PrintErrorf("No profile name specified\n")
 		return
@@ -201,28 +199,8 @@ func applyGenerateProfilesNewForm(cmd *cobra.Command, result *forms.GenerateProf
 
 	c2Value := strings.TrimSpace(result.C2Value)
 	switch result.C2Type {
-	case "mtls":
-		if err := cmd.Flags().Set("mtls", c2Value); err != nil {
-			return "", err
-		}
-	case "wg":
-		if err := cmd.Flags().Set("wg", c2Value); err != nil {
-			return "", err
-		}
-	case "http":
-		if err := cmd.Flags().Set("http", c2Value); err != nil {
-			return "", err
-		}
-	case "dns":
-		if err := cmd.Flags().Set("dns", c2Value); err != nil {
-			return "", err
-		}
-	case "named-pipe":
-		if err := cmd.Flags().Set("named-pipe", c2Value); err != nil {
-			return "", err
-		}
-	case "tcp-pivot":
-		if err := cmd.Flags().Set("tcp-pivot", c2Value); err != nil {
+	case "mtls", "wg", "http", "dns", "named-pipe", "tcp-pivot":
+		if err := cmd.Flags().Set(result.C2Type, c2Value); err != nil {
 			return "", err
 		}
 	default:
@@ -257,28 +235,8 @@ func applyGenerateProfilesNewBeaconForm(cmd *cobra.Command, result *forms.Genera
 
 	c2Value := strings.TrimSpace(result.C2Value)
 	switch result.C2Type {
-	case "mtls":
-		if err := cmd.Flags().Set("mtls", c2Value); err != nil {
-			return "", err
-		}
-	case "wg":
-		if err := cmd.Flags().Set("wg", c2Value); err != nil {
-			return "", err
-		}
-	case "http":
-		if err := cmd.Flags().Set("http", c2Value); err != nil {
-			return "", err
-		}
-	case "dns":
-		if err := cmd.Flags().Set("dns", c2Value); err != nil {
-			return "", err
-		}
-	case "named-pipe":
-		if err := cmd.Flags().Set("named-pipe", c2Value); err != nil {
-			return "", err
-		}
-	case "tcp-pivot":
-		if err := cmd.Flags().Set("tcp-pivot", c2Value); err != nil {
+	case "mtls", "wg", "http", "dns", "named-pipe", "tcp-pivot":
+		if err := cmd.Flags().Set(result.C2Type, c2Value); err != nil {
 			return "", err
 		}
 	default:

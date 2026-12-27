@@ -597,17 +597,12 @@ func untarSkipTopLevel(dst string, r io.Reader) error {
 
 		switch {
 
-		// if no more files are found return
 		case err == io.EOF:
 			return nil
 
-		// return any other error
 		case err != nil:
 			return err
 
-		// if the header is nil, just skip it (not sure how this happens)
-		case header == nil:
-			continue
 		}
 
 		entries++
@@ -628,14 +623,8 @@ func untarSkipTopLevel(dst string, r io.Reader) error {
 			return fmt.Errorf("tar archive member %q exceeds size limit", header.Name)
 		}
 
-		// the following switch could also be done using fi.Mode(), not sure if there
-		// a benefit of using one vs. the other.
-		// fi := header.FileInfo()
-
-		// check the file type
 		switch header.Typeflag {
 
-		// if its a dir and it doesn't exist create it
 		case tar.TypeDir:
 			if header.Size != 0 {
 				return fmt.Errorf("tar directory %q has content", header.Name)
@@ -644,7 +633,6 @@ func untarSkipTopLevel(dst string, r io.Reader) error {
 				return fmt.Errorf("create archive directory: %w", err)
 			}
 
-		// if it's a file create it
 		case tar.TypeReg, tar.TypeRegA: //nolint:staticcheck // TypeRegA is valid in legacy tar archives.
 			if err := writeArchiveFile(root, entryPath, os.FileMode(header.Mode), 0o700, tr, header.Size); err != nil {
 				return err
@@ -1120,10 +1108,7 @@ func writeArchiveFile(root *os.Root, name string, mode, parentMode fs.FileMode, 
 	if err != nil {
 		return fmt.Errorf("create archive file: %w", err)
 	}
-	copied, copyErr := io.CopyN(out, src, expectedSize)
-	if copyErr == nil && copied != expectedSize {
-		copyErr = io.ErrUnexpectedEOF
-	}
+	_, copyErr := io.CopyN(out, src, expectedSize)
 	if copyErr == nil {
 		var extra [1]byte
 		if n, err := src.Read(extra[:]); n != 0 || err != io.EOF {

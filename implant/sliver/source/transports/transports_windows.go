@@ -45,7 +45,6 @@ func namedPipeConnect(uri *url.URL) (*Connection, error) {
 	connection := &Connection{
 		Send:    send,
 		Recv:    recv,
-		ctrl:    ctrl,
 		tunnels: map[uint64]*Tunnel{},
 		mutex:   &sync.RWMutex{},
 		IsOpen:  true,

@@ -123,11 +123,7 @@ func (rpc *Server) GetCredsByHashType(ctx context.Context, req *clientpb.Credent
 		credsRpcLog.Errorf("Failed to get credential: %s", err)
 		return nil, ErrCredOperationFailed
 	}
-	credentials := []*clientpb.Credential{}
-	for _, dbCred := range dbCreds {
-		credentials = append(credentials, dbCred)
-	}
-	return &clientpb.Credentials{Credentials: credentials}, nil
+	return &clientpb.Credentials{Credentials: dbCreds}, nil
 }
 
 func (rpc *Server) CredsSniffHashType(ctx context.Context, req *clientpb.Credential) (*clientpb.Credential, error) {
@@ -140,9 +136,5 @@ func (rpc *Server) GetPlaintextCredsByHashType(ctx context.Context, req *clientp
 		credsRpcLog.Errorf("Failed to get credential: %s", err)
 		return nil, ErrCredOperationFailed
 	}
-	credentials := []*clientpb.Credential{}
-	for _, dbCred := range dbCreds {
-		credentials = append(credentials, dbCred)
-	}
-	return &clientpb.Credentials{Credentials: credentials}, nil
+	return &clientpb.Credentials{Credentials: dbCreds}, nil
 }

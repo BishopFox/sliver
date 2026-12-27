@@ -2,7 +2,6 @@ package configs
 
 import (
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 )
@@ -40,12 +39,9 @@ func atomicWriteConfig(path string, data []byte) error {
 	if err := temp.Chmod(0600); err != nil {
 		return fmt.Errorf("set temporary config permissions: %w", err)
 	}
-	n, err := temp.Write(data)
+	_, err = temp.Write(data)
 	if err != nil {
 		return fmt.Errorf("write temporary config: %w", err)
-	}
-	if n != len(data) {
-		return io.ErrShortWrite
 	}
 	if err := temp.Sync(); err != nil {
 		return fmt.Errorf("sync temporary config: %w", err)
