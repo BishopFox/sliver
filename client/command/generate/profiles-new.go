@@ -34,7 +34,7 @@ import (
 // ProfilesNewCmd - Create a new implant profile.
 func ProfilesNewCmd(cmd *cobra.Command, con *console.SliverClient, args []string) {
 	var name string
-	if shouldRunGenerateProfilesNewForm(cmd, con, args) {
+	if shouldRunGenerateForm(cmd, con, args) {
 		result, err := forms.GenerateProfilesNewForm()
 		if err != nil {
 			if errors.Is(err, forms.ErrUserAborted) {
@@ -76,7 +76,7 @@ func ProfilesNewCmd(cmd *cobra.Command, con *console.SliverClient, args []string
 // ProfilesNewBeaconCmd - Create a new beacon profile.
 func ProfilesNewBeaconCmd(cmd *cobra.Command, con *console.SliverClient, args []string) {
 	var name string
-	if shouldRunGenerateProfilesNewBeaconForm(cmd, con, args) {
+	if shouldRunGenerateForm(cmd, con, args) {
 		result, err := forms.GenerateProfilesNewBeaconForm()
 		if err != nil {
 			if errors.Is(err, forms.ErrUserAborted) {
@@ -176,16 +176,6 @@ func reportSavedProfile(name string, beacon bool, con *console.SliverClient) {
 		label, name, doc.Revision, doc.FinalArtifact.Kind, doc.FinalArtifact.Container)
 }
 
-func shouldRunGenerateProfilesNewForm(cmd *cobra.Command, con *console.SliverClient, args []string) bool {
-	if con == nil || con.IsCLI {
-		return false
-	}
-	if len(args) != 0 {
-		return false
-	}
-	return cmd.Flags().NFlag() == 0
-}
-
 func applyGenerateProfilesNewForm(cmd *cobra.Command, result *forms.GenerateProfilesNewFormResult) (string, error) {
 	if err := cmd.Flags().Set("os", result.OS); err != nil {
 		return "", err
@@ -240,16 +230,6 @@ func applyGenerateProfilesNewForm(cmd *cobra.Command, result *forms.GenerateProf
 	}
 
 	return profileName, nil
-}
-
-func shouldRunGenerateProfilesNewBeaconForm(cmd *cobra.Command, con *console.SliverClient, args []string) bool {
-	if con == nil || con.IsCLI {
-		return false
-	}
-	if len(args) != 0 {
-		return false
-	}
-	return cmd.Flags().NFlag() == 0
 }
 
 func applyGenerateProfilesNewBeaconForm(cmd *cobra.Command, result *forms.GenerateProfilesNewBeaconFormResult) (string, error) {

@@ -889,12 +889,8 @@ func getRemoteAddr(req *http.Request) string {
 		xForwardedFor := req.Header.Get("X-Forwarded-For")
 		if xForwardedFor != "" {
 			ips := strings.Split(xForwardedFor, ",")
-			if len(ips) > 0 {
-				// Extracts original client ip address
-				ipAddress = strings.TrimSpace(ips[0])
-			} else {
-				ipAddress = xForwardedFor
-			}
+			// Extracts original client ip address
+			ipAddress = strings.TrimSpace(ips[0])
 		}
 	}
 	if ipAddress == "" {

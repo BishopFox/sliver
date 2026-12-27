@@ -321,7 +321,7 @@ func compileShellcodeCore(ctx context.Context, name string, build *clientpb.Impl
 		GOCACHE: gogo.GetGoCache(appDir), GOMODCACHE: gogo.GetGoModCache(appDir),
 		GOROOT: gogo.GetGoRootDir(appDir), GOPROXY: getGoProxy(),
 		HTTPPROXY: getGoHttpProxy(), HTTPSPROXY: getGoHttpsProxy(),
-		Obfuscation: config.ObfuscateSymbols, GOGARBLE: goGarble(config),
+		Obfuscation: config.ObfuscateSymbols, GOGARBLE: allGoPrivate,
 	}
 	buildMode := "pie"
 	ext := ".intermediate.exe"

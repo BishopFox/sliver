@@ -188,18 +188,6 @@ func processes(fullInfo bool) ([]Process, error) {
 	return results, nil
 }
 
-const sizeOfUintPtr = unsafe.Sizeof(uintptr(0))
-
-func uintptrToBytes(u *uintptr) []byte {
-	return (*[sizeOfUintPtr]byte)(unsafe.Pointer(u))[:]
-}
-
-func main() {
-
-	var u = uintptr(1025)
-	fmt.Println(uintptrToBytes(&u))
-}
-
 func getCmdLine(pid uint32) ([]string, error) {
 	handle, err := syscall.CreateToolhelp32Snapshot(syscall.TH32CS_SNAPMODULE, pid)
 	if err != nil {

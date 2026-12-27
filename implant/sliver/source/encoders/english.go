@@ -28,10 +28,6 @@ var dictionary map[int][]string
 
 var rawEnglishDictionary []string
 
-func getEnglishDictionary() []string {
-	return rawEnglishDictionary
-}
-
 // English Encoder - An ASCIIEncoder for binary to english text
 type EnglishEncoder struct{}
 
@@ -66,7 +62,7 @@ func (e EnglishEncoder) Decode(words []byte) ([]byte, error) {
 
 func buildDictionary() {
 	dictionary = map[int][]string{}
-	for _, word := range getEnglishDictionary() {
+	for _, word := range rawEnglishDictionary {
 		word = strings.TrimSpace(word)
 		sum := sumWord(word)
 		dictionary[sum] = append(dictionary[sum], word)

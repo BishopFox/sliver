@@ -190,36 +190,7 @@ func NewTxtHook(name string) *TxtHook {
 
 // Fire - Implements the fire method of the Logrus hook
 func (hook *TxtHook) Fire(entry *logrus.Entry) error {
-	if hook.logger == nil {
-		return errors.New("no txt logger")
-	}
-
-	// Determine the caller (filename/line number)
-	srcFile := "<no caller>"
-	if entry.HasCaller() {
-		sliverIndex := strings.Index(entry.Caller.File, "sliver")
-		srcFile = entry.Caller.File
-		if sliverIndex != -1 {
-			srcFile = srcFile[sliverIndex:]
-		}
-	}
-
-	switch entry.Level {
-	case logrus.PanicLevel:
-		hook.logger.Panicf("[%s:%d] %s", srcFile, entry.Caller.Line, entry.Message)
-	case logrus.FatalLevel:
-		hook.logger.Fatalf("[%s:%d] %s", srcFile, entry.Caller.Line, entry.Message)
-	case logrus.ErrorLevel:
-		hook.logger.Errorf("[%s:%d] %s", srcFile, entry.Caller.Line, entry.Message)
-	case logrus.WarnLevel:
-		hook.logger.Warnf("[%s:%d] %s", srcFile, entry.Caller.Line, entry.Message)
-	case logrus.InfoLevel:
-		hook.logger.Infof("[%s:%d] %s", srcFile, entry.Caller.Line, entry.Message)
-	case logrus.DebugLevel, logrus.TraceLevel:
-		hook.logger.Debugf("[%s:%d] %s", srcFile, entry.Caller.Line, entry.Message)
-	}
-
-	return nil
+	return fireOutputHook(hook.logger, entry)
 }
 
 // Levels - Hook all levels
@@ -256,7 +227,11 @@ func NewStdoutHook(name string) *StdoutHook {
 
 // Fire - Implements the fire method of the Logrus hook
 func (hook *StdoutHook) Fire(entry *logrus.Entry) error {
-	if hook.logger == nil {
+	return fireOutputHook(hook.logger, entry)
+}
+
+func fireOutputHook(logger *logrus.Logger, entry *logrus.Entry) error {
+	if logger == nil {
 		return errors.New("no txt logger")
 	}
 
@@ -272,17 +247,17 @@ func (hook *StdoutHook) Fire(entry *logrus.Entry) error {
 
 	switch entry.Level {
 	case logrus.PanicLevel:
-		hook.logger.Panicf("[%s:%d] %s", srcFile, entry.Caller.Line, entry.Message)
+		logger.Panicf("[%s:%d] %s", srcFile, entry.Caller.Line, entry.Message)
 	case logrus.FatalLevel:
-		hook.logger.Fatalf("[%s:%d] %s", srcFile, entry.Caller.Line, entry.Message)
+		logger.Fatalf("[%s:%d] %s", srcFile, entry.Caller.Line, entry.Message)
 	case logrus.ErrorLevel:
-		hook.logger.Errorf("[%s:%d] %s", srcFile, entry.Caller.Line, entry.Message)
+		logger.Errorf("[%s:%d] %s", srcFile, entry.Caller.Line, entry.Message)
 	case logrus.WarnLevel:
-		hook.logger.Warnf("[%s:%d] %s", srcFile, entry.Caller.Line, entry.Message)
+		logger.Warnf("[%s:%d] %s", srcFile, entry.Caller.Line, entry.Message)
 	case logrus.InfoLevel:
-		hook.logger.Infof("[%s:%d] %s", srcFile, entry.Caller.Line, entry.Message)
+		logger.Infof("[%s:%d] %s", srcFile, entry.Caller.Line, entry.Message)
 	case logrus.DebugLevel, logrus.TraceLevel:
-		hook.logger.Debugf("[%s:%d] %s", srcFile, entry.Caller.Line, entry.Message)
+		logger.Debugf("[%s:%d] %s", srcFile, entry.Caller.Line, entry.Message)
 	}
 
 	return nil

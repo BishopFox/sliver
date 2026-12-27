@@ -20,7 +20,6 @@ package configs
 
 import (
 	"errors"
-	"regexp"
 	"strings"
 
 	"github.com/bishopfox/sliver/protobuf/clientpb"
@@ -51,8 +50,6 @@ var (
 	ErrMissingC2ProfileName       = errors.New("C2 Profile name is required")
 	ErrC2ProfileNotFound          = errors.New("C2 Profile does not exist")
 	ErrUserAgentIllegalCharacters = errors.New("user agent cannot contain the ` character")
-
-	fileNameExp = regexp.MustCompile(`[^a-zA-Z0-9\\._-]+`)
 )
 
 // checkHTTPC2Config - Validate the HTTP C2 config, coerces common mistakes
@@ -77,14 +74,6 @@ func coerceHeaderProbability(headers []*clientpb.HTTPC2Header) {
 			header.Probability = 100
 		}
 	}
-}
-
-func coerceFileExt(value string) string {
-	value = fileNameExp.ReplaceAllString(value, "")
-	for strings.HasPrefix(value, ".") {
-		value = strings.TrimPrefix(value, ".")
-	}
-	return value
 }
 
 func checkServerConfig(config *clientpb.HTTPC2ServerConfig) error {

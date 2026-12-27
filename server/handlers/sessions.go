@@ -300,7 +300,7 @@ func tunnelDataHandler(implantConn *core.ImplantConnection, data []byte) *sliver
 		)
 		if opening.closing.Load() || openingContext.Err() != nil {
 			if tunnel := rtunnels.GetRTunnel(tunnelData.TunnelID); tunnel != nil && tunnel.OwnedBy(session.ID, implantConn.ID) {
-				_ = closeReverseTunnelRemote(tunnel)
+				_ = rtunnels.CloseRemoteIfActive(tunnel)
 			}
 			return response
 		}
@@ -534,18 +534,18 @@ func handleActiveReverseTunnelTerminal(implantConn *core.ImplantConnection, sess
 	if err != nil {
 		if !errors.Is(err, rtunnels.ErrReverseTunnelClosed) {
 			sessionHandlerLog.Warnf("Closing session %s after invalid terminal sequence on reverse tunnel %d: %v", sessionID, rtunnel.ID, err)
-			if closeReverseTunnelRemote(rtunnel) {
+			if rtunnels.CloseRemoteIfActive(rtunnel) {
 				implantConn.Close()
 			}
 		}
 		return
 	}
 	if ready {
-		_ = closeReverseTunnelRemote(rtunnel)
+		_ = rtunnels.CloseRemoteIfActive(rtunnel)
 		return
 	}
 	rtunnel.StartPeerCloseDeadline(reverseTunnelSendTimeout, func() {
-		if closeReverseTunnelRemote(rtunnel) {
+		if rtunnels.CloseRemoteIfActive(rtunnel) {
 			sessionHandlerLog.Warnf("Closing session %s after incomplete terminal sequence on reverse tunnel %d", sessionID, rtunnel.ID)
 			implantConn.Close()
 		}
@@ -747,19 +747,19 @@ func createReverseTunnelHandlerWithContextAndPublish(openingContext context.Cont
 		onPublished(tunnel)
 	}
 	if openingContext.Err() != nil {
-		_ = closeReverseTunnelRemote(tunnel)
+		_ = rtunnels.CloseRemoteIfActive(tunnel)
 		rejectCreation(openingContext.Err())
 		return nil
 	}
 	if current := core.Sessions.FromImplantConnection(implantConn); current != session || current.Connection != implantConn {
-		_ = closeReverseTunnelRemote(tunnel)
+		_ = rtunnels.CloseRemoteIfActive(tunnel)
 		rejectCreation(core.ErrImplantConnectionClosed)
 		return nil
 	}
 	go func() {
 		select {
 		case <-implantConn.Done():
-			_ = closeReverseTunnelRemote(tunnel)
+			_ = rtunnels.CloseRemoteIfActive(tunnel)
 		case <-tunnel.Done():
 		}
 	}()
@@ -767,10 +767,8 @@ func createReverseTunnelHandlerWithContextAndPublish(openingContext context.Cont
 	var cleanupOnce sync.Once
 	cleanup := func(reason error) {
 		cleanupOnce.Do(func() {
-			// {{if .Config.Debug}}
 			sessionHandlerLog.Infof("[portfwd] Closing tunnel %d (%v)", tunnel.ID, reason)
-			// {{end}}
-			_, _ = closeReverseTunnelLocal(tunnel)
+			_, _ = rtunnels.CloseLocalIfActive(tunnel)
 		})
 	}
 
@@ -781,10 +779,7 @@ func createReverseTunnelHandlerWithContextAndPublish(openingContext context.Cont
 		}
 		// portfwd only uses one reader, hence the tunnel.Readers[0]
 		n, err := io.Copy(tWriter, tunnel.Readers[0])
-		_ = n // avoid not used compiler error if debug mode is disabled
-		// {{if .Config.Debug}}
 		sessionHandlerLog.Infof("[tunnel] Tunnel done, wrote %v bytes", n)
-		// {{end}}
 
 		cleanup(err)
 	}()
@@ -838,12 +833,12 @@ func RTunnelDataHandlerWithContext(relayContext context.Context, tunnelData *sli
 		relayContext = context.Background()
 	}
 	if err := relayContext.Err(); err != nil {
-		_ = closeReverseTunnelRemote(tunnel)
+		_ = rtunnels.CloseRemoteIfActive(tunnel)
 		return err
 	}
 	if tunnelData.Resend {
 		sessionHandlerLog.Warnf("Closing reverse tunnel %d after unsupported resend control frame", tunnel.ID)
-		_, _ = closeReverseTunnelLocal(tunnel)
+		_, _ = rtunnels.CloseLocalIfActive(tunnel)
 		return errReverseTunnelPreCreateInvalid
 	}
 	pending, err := tunnel.ProcessInbound(tunnelData.Sequence, tunnelData.Data, func(payload []byte) error {
@@ -877,10 +872,10 @@ func RTunnelDataHandlerWithContext(relayContext context.Context, tunnelData *sli
 			return err
 		}
 		if relayErr := relayContext.Err(); relayErr != nil {
-			_ = closeReverseTunnelRemote(tunnel)
+			_ = rtunnels.CloseRemoteIfActive(tunnel)
 			return relayErr
 		}
-		closed, closeErr := closeReverseTunnelLocal(tunnel)
+		closed, closeErr := rtunnels.CloseLocalIfActive(tunnel)
 		if !closed {
 			return err
 		}
@@ -896,19 +891,11 @@ func RTunnelDataHandlerWithContext(relayContext context.Context, tunnelData *sli
 
 	_ = pending // reliable reverse transports retain bounded delayed frames
 	if err := relayContext.Err(); err != nil {
-		_ = closeReverseTunnelRemote(tunnel)
+		_ = rtunnels.CloseRemoteIfActive(tunnel)
 		return err
 	}
 	if tunnel.PeerCloseReady() {
-		_ = closeReverseTunnelRemote(tunnel)
+		_ = rtunnels.CloseRemoteIfActive(tunnel)
 	}
 	return nil
-}
-
-func closeReverseTunnelLocal(tunnel *rtunnels.RTunnel) (bool, error) {
-	return rtunnels.CloseLocalIfActive(tunnel)
-}
-
-func closeReverseTunnelRemote(tunnel *rtunnels.RTunnel) bool {
-	return rtunnels.CloseRemoteIfActive(tunnel)
 }

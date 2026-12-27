@@ -41,22 +41,11 @@ body {
   background: color-mix(in oklab, var(--accent) 32%, transparent);
 }
 
-/* Fallback for engines that do not support scrollbar-gutter. */
-@supports not (scrollbar-gutter: stable) {
-  html {
-    overflow-y: scroll;
-  }
-}
-
 /*
   Desktop sidebar pages are sensitive to viewport-width changes when the page
   scrollbar appears/disappears. Keep the page scrollbar track persistent.
 */
 @media (min-width: 1024px) {
-  html {
-    overflow-y: scroll;
-  }
-
   .sliver-sticky-sidebar {
     position: sticky;
     top: calc(var(--sliver-navbar-height) + 2.5rem);

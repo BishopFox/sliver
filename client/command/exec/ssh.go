@@ -146,19 +146,5 @@ func tryCredsFromLoot(con *console.SliverClient) (string, string, []byte) {
 	)
 	confirm := false
 	_ = forms.Confirm("No credentials provided, use from loot?", &confirm)
-	if confirm {
-		// cred, err := loot.SelectCredentials(con)
-		// if err != nil {
-		// 	con.PrintErrorf("Invalid loot data, will try to use the SSH agent")
-		// } else {
-		// 	switch cred.CredentialType {
-		// 	case clientpb.CredentialType_API_KEY:
-		// 		privKey = []byte(cred.Credential.APIKey)
-		// 	case clientpb.CredentialType_USER_PASSWORD:
-		// 		username = cred.Credential.User
-		// 		password = cred.Credential.Password
-		// 	}
-		// }
-	}
 	return username, password, privKey
 }

@@ -36,7 +36,6 @@ func MkdirCmd(cmd *cobra.Command, con *console.SliverClient, args []string) {
 	}
 
 	filePath := args[0]
-	// filePath := ctx.Args.String("path")
 
 	if filePath == "" {
 		con.PrintErrorf("Missing parameter: directory name\n")

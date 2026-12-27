@@ -30,8 +30,6 @@ jobs:
     defaults:
       run:
         working-directory: ${{ github.workspace }}/docs/sliver-docs
-    env:
-      working-directory: ${{ github.workspace }}/docs/sliver-docs
 
     steps:
       - name: Checkout
@@ -77,11 +75,9 @@ jobs:
             ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json', '**/yarn.lock') }}-
 
       - name: Install dependencies
-        working-directory: ${{ env.working-directory}}
         run: ${{ steps.detect-package-manager.outputs.manager }} ${{ steps.detect-package-manager.outputs.command }}
 
       - name: Build with Next.js
-        working-directory: ${{ env.working-directory}}
         run: ${{ steps.detect-package-manager.outputs.manager }} run build
 
       - name: Smoke test the static export

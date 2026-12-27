@@ -110,10 +110,6 @@ func ArmoryInstallCmd(cmd *cobra.Command, con *console.SliverClient, args []stri
 		}
 		names = result.SelectedNames
 	}
-	if len(names) == 0 {
-		con.PrintErrorf("A package or bundle name is required")
-		return
-	}
 	if slices.Contains(names, "all") {
 		names = []string{"all"}
 	}
@@ -408,10 +404,6 @@ func resolvePackageForCommand(name, armoryPK, minimumVersion string, allowPrompt
 		return packagesWithCommand[0], nil
 	}
 	return nil, ErrPackageNotFound
-}
-
-func buildInstallList(name, armoryPK string, forceInstallation bool, pendingPackages map[string]string) ([]string, error) {
-	return buildInstallListWithOptions(name, armoryPK, forceInstallation, true, pendingPackages)
 }
 
 func buildInstallListWithOptions(name, armoryPK string, forceInstallation, allowPrompt bool, pendingPackages map[string]string) ([]string, error) {

@@ -34,7 +34,6 @@ func archiveTestFormats() []archiveTestFormat {
 
 func TestExtractArchive(t *testing.T) {
 	for _, format := range archiveTestFormats() {
-		format := format
 		t.Run(format.name, func(t *testing.T) {
 			base := t.TempDir()
 			archivePath := filepath.Join(base, "archive"+format.extension)
@@ -60,7 +59,6 @@ func TestExtractArchive(t *testing.T) {
 
 func TestExtractArchiveRejectsUnsafePaths(t *testing.T) {
 	for _, format := range archiveTestFormats() {
-		format := format
 		t.Run(format.name, func(t *testing.T) {
 			tests := []struct {
 				name      string
@@ -89,7 +87,6 @@ func TestExtractArchiveRejectsUnsafePaths(t *testing.T) {
 			}
 
 			for _, test := range tests {
-				test := test
 				t.Run(test.name, func(t *testing.T) {
 					base := t.TempDir()
 					archivePath := filepath.Join(base, "archive"+format.extension)
@@ -111,7 +108,6 @@ func TestExtractArchiveRejectsUnsafePaths(t *testing.T) {
 
 func TestExtractArchiveRejectsPreexistingSymlinkEscape(t *testing.T) {
 	for _, format := range archiveTestFormats() {
-		format := format
 		t.Run(format.name, func(t *testing.T) {
 			base := t.TempDir()
 			archivePath := filepath.Join(base, "archive"+format.extension)

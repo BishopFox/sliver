@@ -373,10 +373,6 @@ func RandomizeImplantConfig(h *clientpb.HTTPC2ImplantConfig, goos string, goarch
 
 // GenerateUserAgent - Generate a user-agent depending on OS/Arch
 func GenerateUserAgent(goos string, goarch string, userAgent string, baseVer int32, macOsVer string) string {
-	return generateChromeUserAgent(goos, goarch, userAgent, baseVer, macOsVer)
-}
-
-func generateChromeUserAgent(goos string, goarch string, userAgent string, baseVer int32, macOsVer string) string {
 	if userAgent == "" {
 		switch goos {
 		case "windows":

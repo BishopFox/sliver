@@ -1807,7 +1807,7 @@ func TestViewKeepsTranscriptRightBorderVisibleWhileScrolled(t *testing.T) {
 	lines := strings.Split(view, "\n")
 	headerHeight, _, _, _ := model.layoutHeights()
 	sidebarWidth := clampInt(model.width/4, 24, 28)
-	transcriptWidth := maxInt(40, model.width-sidebarWidth)
+	transcriptWidth := max(40, model.width-sidebarWidth)
 	rightEdge := sidebarWidth + transcriptWidth - 1
 	_, transcriptPaneHeight := model.currentTranscriptPaneSize()
 	topRow := headerHeight

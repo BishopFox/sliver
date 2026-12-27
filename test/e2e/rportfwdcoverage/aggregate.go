@@ -68,7 +68,6 @@ func AggregateDirectory(root string) (GlobalReport, error) {
 
 	records := make([]Record, 0)
 	reportForTarget := make(map[coverage.Target]string, len(paths))
-	identitySource := make(map[Identity]string)
 	for _, path := range paths {
 		report, err := LoadTargetReport(path)
 		if err != nil {
@@ -95,16 +94,6 @@ func AggregateDirectory(root string) (GlobalReport, error) {
 		}
 		reportForTarget[report.Target] = path
 		for _, record := range report.Records {
-			identity := record.Identity()
-			if previous, ok := identitySource[identity]; ok {
-				return GlobalReport{}, fmt.Errorf(
-					"duplicate record identity %s in %s and %s",
-					identity,
-					previous,
-					path,
-				)
-			}
-			identitySource[identity] = path
 			records = append(records, record)
 		}
 	}
@@ -181,31 +170,12 @@ func (report GlobalReport) Validate() error {
 
 // FailedRecords returns a sorted copy of every explicitly failed observation.
 func (report GlobalReport) FailedRecords() []Record {
-	failed := make([]Record, 0, report.Summary.Fail)
-	for _, record := range report.Records {
-		if record.Status == coverage.StatusFail {
-			failed = append(failed, record)
-		}
-	}
-	return sortedRecords(failed)
+	return failedRecords(report.Records)
 }
 
 // NotRunIdentities returns every required identity without an observation.
 func (report GlobalReport) NotRunIdentities() []Identity {
-	missing := make([]Identity, 0, report.Summary.NotRun)
-	for _, row := range report.Matrix {
-		for _, cell := range row.Cells {
-			if cell.Status != MatrixStatusNotRun {
-				continue
-			}
-			missing = append(missing, Identity{
-				Target:    row.Target,
-				Transport: row.Transport,
-				Scenario:  cell.Scenario,
-			})
-		}
-	}
-	return missing
+	return notRunIdentities(report.Matrix)
 }
 
 // GateError returns nil only when all required combinations explicitly pass.

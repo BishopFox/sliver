@@ -26,10 +26,6 @@ import (
 	"github.com/bishopfox/sliver/server/db"
 )
 
-// var (
-// 	hostsRPCLog = log.NamedLogger("rpc", "hosts")
-// )
-
 // Hosts - List all hosts
 func (rpc *Server) Hosts(ctx context.Context, _ *commonpb.Empty) (*clientpb.AllHosts, error) {
 	dbHosts, err := db.ListHosts()

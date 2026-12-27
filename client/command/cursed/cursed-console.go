@@ -94,7 +94,6 @@ func startCursedConsole(curse *core.CursedProcess, helpers bool, target *overlor
 	shell := readline.NewShell()
 	shell.History.AddFromFile("cursed history", tmpFile.Name())
 	shell.Prompt.Primary(func() string { return console.StyleRed.Render("cursed »") + " " })
-	// 	EOFPrompt:         "exit",
 
 	if con.Settings.VimMode {
 		shell.Config.Set("editing-mode", "vi")

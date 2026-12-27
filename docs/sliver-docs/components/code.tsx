@@ -1,8 +1,6 @@
 import { Themes, useDisplayTheme } from "@/util/themes";
-import { faLinux, faPython } from "@fortawesome/free-brands-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Editor, { loader } from "@monaco-editor/react";
-import React, { useRef } from "react";
+import React from "react";
 
 export type CodeSchema = {
   name: string;
@@ -17,32 +15,12 @@ export type CodeViewerProps = {
   className?: string;
 };
 
-export function renderScriptTypeIcon(key: string, className?: string) {
-  switch (key) {
-    case "bash":
-      return (
-        <FontAwesomeIcon icon={faLinux} className={className || undefined} />
-      );
-
-    case "python":
-      return (
-        <FontAwesomeIcon icon={faPython} className={className || undefined} />
-      );
-    default:
-      return <></>;
-  }
-}
-
 const CodeViewer = (props: CodeViewerProps) => {
   const theme = useDisplayTheme();
 
   // Editor
   loader.config({ paths: { vs: "/js/monaco" } });
 
-  const editorRef = useRef(null as any);
-  function handleEditorDidMount(editor: any, monaco: any) {
-    editorRef.current = editor;
-  }
   const vsTheme = React.useMemo(() => {
     return theme === Themes.DARK ? "vs-dark" : undefined;
   }, [theme]);
@@ -72,7 +50,6 @@ const CodeViewer = (props: CodeViewerProps) => {
         onChange={(value, event) => {
           setScriptSourceCode(value || "");
         }}
-        onMount={handleEditorDidMount}
         options={{
           readOnly: true,
           fontFamily: "Fira Code",

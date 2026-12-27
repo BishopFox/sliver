@@ -206,7 +206,7 @@ func (registry *reverseTunnelPreCreateRegistry) stage(connection *core.ImplantCo
 			knownOpening.fail(frame.TunnelID, validationErr)
 		} else if knownTunnel != nil {
 			firstFailure := knownTunnel.ClaimProtocolFailure()
-			_ = closeReverseTunnelRemote(knownTunnel)
+			_ = rtunnels.CloseRemoteIfActive(knownTunnel)
 			if firstFailure {
 				rejectReverseTunnel(connection, frame.TunnelID, validationErr)
 			}

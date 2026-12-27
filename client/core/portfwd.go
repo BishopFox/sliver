@@ -398,13 +398,6 @@ func (p *ChannelProxy) closeTunnel(tunnel *TunnelIO) error {
 	return err
 }
 
-// func (p *ChannelProxy) keepAlivePeriod() time.Duration {
-// 	if p.KeepAlivePeriod != 0 {
-// 		return p.KeepAlivePeriod
-// 	}
-// 	return time.Minute
-// }
-
 func (p *ChannelProxy) dialTimeout() time.Duration {
 	if p.DialTimeout > 0 {
 		return p.DialTimeout

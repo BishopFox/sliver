@@ -45,9 +45,7 @@ func callTargetRPC[T responseMessage](
 	if err != nil {
 		return zero, err
 	}
-	if cancel != nil {
-		defer cancel()
-	}
+	defer cancel()
 
 	resp, err := invoke(callCtx, req)
 	if err != nil {

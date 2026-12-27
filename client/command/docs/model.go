@@ -305,7 +305,7 @@ func sanitizeBrowserSummary(value string) string {
 func renderMarkdownWithGlow(width int, markdown string) (string, error) {
 	renderer, err := glamour.NewTermRenderer(
 		glamour.WithStandardStyle(glamourstyles.DarkStyle),
-		glamour.WithWordWrap(maxInt(12, width)),
+		glamour.WithWordWrap(max(12, width)),
 		glamour.WithPreservedNewLines(),
 	)
 	if err != nil {
@@ -621,7 +621,7 @@ func (m *docsModel) moveBrowserCursorUp() {
 	}
 	if !m.browserPaginator.OnFirstPage() {
 		m.browserPaginator.PrevPage()
-		m.browserCursor = maxInt(0, m.browserPaginator.ItemsOnPage(len(m.visibleEntries()))-1)
+		m.browserCursor = max(0, m.browserPaginator.ItemsOnPage(len(m.visibleEntries()))-1)
 		return
 	}
 	m.browserCursor = 0
@@ -642,7 +642,7 @@ func (m *docsModel) moveBrowserCursorDown() {
 		m.browserCursor = 0
 		return
 	}
-	m.browserCursor = maxInt(0, itemsOnPage-1)
+	m.browserCursor = max(0, itemsOnPage-1)
 }
 
 func (m *docsModel) moveBrowserToStart() {
@@ -701,7 +701,7 @@ func (m *docsModel) selectedEntry() *docEntry {
 	if len(visible) == 0 {
 		return nil
 	}
-	index := m.browserPaginator.Page*maxInt(1, m.browserPaginator.PerPage) + m.browserCursor
+	index := m.browserPaginator.Page*max(1, m.browserPaginator.PerPage) + m.browserCursor
 	if index < 0 || index >= len(visible) {
 		return nil
 	}
@@ -717,7 +717,7 @@ func (m *docsModel) selectVisibleIndex(index int) {
 	}
 
 	index = clampInt(index, 0, len(visible)-1)
-	perPage := maxInt(1, m.browserPaginator.PerPage)
+	perPage := max(1, m.browserPaginator.PerPage)
 	m.browserPaginator.Page = index / perPage
 	m.browserCursor = index % perPage
 	m.clampBrowserSelection()
@@ -748,8 +748,8 @@ func (m *docsModel) clampBrowserSelection() {
 	if m.browserPaginator.TotalPages <= 0 {
 		m.browserPaginator.SetTotalPages(total)
 	}
-	if m.browserPaginator.Page > maxInt(0, m.browserPaginator.TotalPages-1) {
-		m.browserPaginator.Page = maxInt(0, m.browserPaginator.TotalPages-1)
+	if m.browserPaginator.Page > max(0, m.browserPaginator.TotalPages-1) {
+		m.browserPaginator.Page = max(0, m.browserPaginator.TotalPages-1)
 	}
 	if m.browserPaginator.Page < 0 {
 		m.browserPaginator.Page = 0
@@ -799,14 +799,14 @@ func (m *docsModel) View() tea.View {
 func (m *docsModel) renderPanes(bodyHeight int) (string, string) {
 	if m.isNarrow() {
 		browserHeight := clampInt(bodyHeight/3, 8, 13)
-		viewerHeight := maxInt(5, bodyHeight-browserHeight-docsPaneGap)
+		viewerHeight := max(5, bodyHeight-browserHeight-docsPaneGap)
 		browserPane := m.renderBrowserPane(m.width, browserHeight)
 		viewerPane := m.renderViewerPane(m.width, viewerHeight)
 		return browserPane, viewerPane
 	}
 
 	browserWidth := clampInt(m.width/3, docsBrowserMinWidth, docsBrowserMaxWidth)
-	viewerWidth := maxInt(docsMinWidth-browserWidth, m.width-browserWidth-docsPaneGap)
+	viewerWidth := max(docsMinWidth-browserWidth, m.width-browserWidth-docsPaneGap)
 	return m.renderBrowserPane(browserWidth, bodyHeight), m.renderViewerPane(viewerWidth, bodyHeight)
 }
 
@@ -816,8 +816,8 @@ func (m *docsModel) renderBrowserPane(width, height int) string {
 		style = m.styles.paneFocused
 	}
 
-	innerWidth := maxInt(1, width-style.GetHorizontalFrameSize())
-	innerHeight := maxInt(1, height-style.GetVerticalFrameSize())
+	innerWidth := max(1, width-style.GetHorizontalFrameSize())
+	innerHeight := max(1, height-style.GetVerticalFrameSize())
 	body := m.renderBrowserBody(innerWidth, innerHeight)
 	return style.Width(width).Height(height).Render(body)
 }
@@ -835,7 +835,7 @@ func (m *docsModel) renderBrowserBody(width, height int) string {
 	}
 	footerLines = append(footerLines, helpLines...)
 
-	itemHeight := maxInt(0, height-len(headerLines)-len(footerLines))
+	itemHeight := max(0, height-len(headerLines)-len(footerLines))
 	itemLines := m.renderBrowserItems(width, itemHeight)
 
 	lines := append([]string{}, headerLines...)
@@ -1064,7 +1064,7 @@ func (m *docsModel) renderBrowserItems(width, height int) []string {
 }
 
 func (m *docsModel) browserItemLines(entry docEntry, width int, selected bool) []string {
-	contentWidth := maxInt(1, width-2)
+	contentWidth := max(1, width-2)
 	title := truncatePlain(entry.Name+".md", contentWidth)
 	meta := truncatePlain(entry.Description, contentWidth)
 	gutter := " "
@@ -1092,7 +1092,7 @@ func (m *docsModel) renderViewerPane(width, height int) string {
 		style = m.styles.paneFocused
 	}
 
-	innerWidth := maxInt(1, width-style.GetHorizontalFrameSize())
+	innerWidth := max(1, width-style.GetHorizontalFrameSize())
 	header := truncateText(
 		m.styles.header.Render(m.viewerTitle())+" "+m.styles.headerMeta.Render(m.viewerMeta()),
 		innerWidth,
@@ -1107,8 +1107,8 @@ func (m *docsModel) renderViewerPane(width, height int) string {
 }
 
 func (m *docsModel) applyWindowSize(width, height int) {
-	m.width = maxInt(0, width)
-	m.height = maxInt(0, height)
+	m.width = max(0, width)
+	m.height = max(0, height)
 
 	if m.width < docsMinWidth || m.height < docsMinHeight {
 		return
@@ -1116,12 +1116,12 @@ func (m *docsModel) applyWindowSize(width, height int) {
 
 	if m.isNarrow() {
 		browserHeight := clampInt(m.height/3, 8, 13)
-		viewerHeight := maxInt(5, m.height-browserHeight-docsPaneGap)
+		viewerHeight := max(5, m.height-browserHeight-docsPaneGap)
 		m.setBrowserSize(m.width, browserHeight)
 		m.setViewerSize(m.width, viewerHeight)
 	} else {
 		browserWidth := clampInt(m.width/3, docsBrowserMinWidth, docsBrowserMaxWidth)
-		viewerWidth := maxInt(docsMinWidth-browserWidth, m.width-browserWidth-docsPaneGap)
+		viewerWidth := max(docsMinWidth-browserWidth, m.width-browserWidth-docsPaneGap)
 		m.setBrowserSize(browserWidth, m.height)
 		m.setViewerSize(viewerWidth, m.height)
 	}
@@ -1146,11 +1146,11 @@ func (m *docsModel) windowSizeCmd(width, height int) tea.Cmd {
 
 func (m *docsModel) setBrowserSize(width, height int) {
 	style := m.styles.pane
-	innerWidth := maxInt(1, width-style.GetHorizontalFrameSize())
-	innerHeight := maxInt(6, height-style.GetVerticalFrameSize())
+	innerWidth := max(1, width-style.GetHorizontalFrameSize())
+	innerHeight := max(6, height-style.GetVerticalFrameSize())
 	m.browserWidth = innerWidth
 	m.browserHeight = innerHeight
-	m.browserFilter.SetWidth(maxInt(8, innerWidth-lipgloss.Width(m.browserFilter.Prompt)-1))
+	m.browserFilter.SetWidth(max(8, innerWidth-lipgloss.Width(m.browserFilter.Prompt)-1))
 	m.updateBrowserPagination()
 }
 
@@ -1176,7 +1176,7 @@ func (m *docsModel) browserHelpHeight() int {
 	if rows == 0 {
 		return 1
 	}
-	return minInt(rows, docsBrowserFullHelpRows)
+	return min(rows, docsBrowserFullHelpRows)
 }
 
 func (m *docsModel) updateBrowserPagination() {
@@ -1186,15 +1186,15 @@ func (m *docsModel) updateBrowserPagination() {
 		docsBrowserFooterLines -
 		m.browserHelpHeight()
 
-	m.browserPaginator.PerPage = maxInt(1, availableHeight/docsBrowserItemHeight)
+	m.browserPaginator.PerPage = max(1, availableHeight/docsBrowserItemHeight)
 	m.browserPaginator.SetTotalPages(len(m.visibleEntries()))
 	m.clampBrowserSelection()
 }
 
 func (m *docsModel) setViewerSize(width, height int) {
 	style := m.styles.pane
-	innerWidth := maxInt(12, width-style.GetHorizontalFrameSize())
-	innerHeight := maxInt(3, height-style.GetVerticalFrameSize()-docsViewerHeaderLines)
+	innerWidth := max(12, width-style.GetHorizontalFrameSize())
+	innerHeight := max(3, height-style.GetVerticalFrameSize()-docsViewerHeaderLines)
 	m.viewer.SetWidth(innerWidth)
 	m.viewer.SetHeight(innerHeight)
 }
@@ -1238,7 +1238,7 @@ func (m *docsModel) renderCurrentDoc(preserveScroll bool) {
 }
 
 func (m *docsModel) restoreViewerScroll(scrollPercent float64) {
-	maxOffset := maxInt(0, m.viewer.TotalLineCount()-m.viewer.VisibleLineCount())
+	maxOffset := max(0, m.viewer.TotalLineCount()-m.viewer.VisibleLineCount())
 	m.viewer.SetYOffset(int(math.Round(scrollPercent * float64(maxOffset))))
 }
 
@@ -1258,7 +1258,7 @@ func (m *docsModel) viewerMeta() string {
 	if total == 0 {
 		return "embedded markdown via Glow"
 	}
-	line := minInt(total, m.viewer.YOffset()+1)
+	line := min(total, m.viewer.YOffset()+1)
 	return fmt.Sprintf("line %d/%d", line, total)
 }
 
@@ -1280,22 +1280,8 @@ func truncatePlain(value string, width int) string {
 	return ansi.Truncate(value, width, "…")
 }
 
-func minInt(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
-}
-
-func maxInt(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
-}
-
 func clampInt(value, low, high int) int {
-	return minInt(high, maxInt(low, value))
+	return min(high, max(low, value))
 }
 
 func docsWindowPollCmd() tea.Cmd {

@@ -117,7 +117,6 @@ func connectWithSpinner(out io.Writer, target string, connect func(transport.Con
 			render()
 			if canReturnPendingResult() {
 				result := *pendingResult
-				pendingResult = nil
 				clearSpinnerLine(out, lastWidth)
 				return result.rpc, result.conn, result.err
 			}
@@ -125,7 +124,6 @@ func connectWithSpinner(out io.Writer, target string, connect func(transport.Con
 
 		if pendingResult != nil && pendingResult.err != nil {
 			result := *pendingResult
-			pendingResult = nil
 			clearSpinnerLine(out, lastWidth)
 			return result.rpc, result.conn, result.err
 		}

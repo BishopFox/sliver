@@ -66,19 +66,6 @@ func shortText(value string, width int) string {
 	return ansi.Truncate(safeText(value, false), max(1, width), "~")
 }
 
-func rolePrefix(role clientpb.ChatRole) string {
-	switch role {
-	case clientpb.ChatRole_CHAT_ROLE_OWNER:
-		return "~"
-	case clientpb.ChatRole_CHAT_ROLE_OPERATOR:
-		return "@"
-	case clientpb.ChatRole_CHAT_ROLE_VOICE:
-		return "+"
-	default:
-		return ""
-	}
-}
-
 func statusChannelModes(channel *clientpb.ChatChannel) string {
 	if channel == nil {
 		return ""
@@ -226,7 +213,7 @@ func (m *Model) statusLineFor(w *window) string {
 			members = len(w.channel.Members)
 			for _, member := range w.channel.Members {
 				if member != nil && member.OperatorName == m.self {
-					prefix = rolePrefix(member.Role)
+					prefix = memberMark(member.Role)
 					break
 				}
 			}

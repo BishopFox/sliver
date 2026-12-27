@@ -53,7 +53,6 @@ type eventBroker struct {
 	publish     chan Event
 	subscribe   chan chan Event
 	unsubscribe chan chan Event
-	send        chan Event
 }
 
 // Start - Start a broker channel
@@ -121,7 +120,6 @@ func newBroker() *eventBroker {
 		publish:     make(chan Event, eventBufSize),
 		subscribe:   make(chan chan Event, eventBufSize),
 		unsubscribe: make(chan chan Event, eventBufSize),
-		send:        make(chan Event, eventBufSize),
 	}
 	go broker.Start()
 	return broker

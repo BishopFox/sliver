@@ -19,7 +19,6 @@ package exec
 */
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"fmt"
@@ -467,5 +466,4 @@ func executeInteractive(cmd *cobra.Command, hostProc string, shellcode []byte, r
 	}
 
 	log.Printf("Exit interactive")
-	bufio.NewWriter(os.Stdout).Flush()
 }

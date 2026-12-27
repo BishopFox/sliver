@@ -637,8 +637,6 @@ func sessionMainLoop(connection *transports.Connection) error {
 	defer connection.Stop()
 
 	connectionErrors = 0
-	// Reconnect active pivots
-	// pivots.ReconnectActivePivots(connection)
 	register := registerSliver()
 	register.ActiveC2 = connection.URL()
 	register.ProxyURL = connection.ProxyURL()
@@ -738,7 +736,6 @@ func sessionMainLoop(connection *transports.Connection) error {
 			}
 		}
 	}
-	return nil
 }
 
 // Envelope - Creates an envelope with the given type and data.
