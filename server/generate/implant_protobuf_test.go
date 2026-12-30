@@ -74,6 +74,38 @@ func TestSliverCoreAdapterStaticProtobufSelection(t *testing.T) {
 	}
 }
 
+func TestSliverCoreAdapterStaticProtobufLineEndings(t *testing.T) {
+	for _, name := range []string{implantStaticCodec, dnsStaticCodec} {
+		for _, ending := range []struct{ name, value string }{{"LF", "\n"}, {"CRLF", "\r\n"}} {
+			t.Run(name+"/"+ending.name, func(t *testing.T) {
+				body := []byte("package protobufcodec" + ending.value + ending.value + "// Preserve the staged body." + ending.value)
+				source := append([]byte("//go:build sliver_staticpb"+ending.value+ending.value), body...)
+				original := bytes.Clone(source)
+				got, err := selectSliverStaticProtobufSource(name, source)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !bytes.Equal(got, body) || !bytes.Equal(source, original) {
+					t.Fatal("codec selection changed the body or original input")
+				}
+			})
+		}
+	}
+}
+
+func TestSliverCoreAdapterStaticProtobufConstraintGuards(t *testing.T) {
+	for _, source := range []string{
+		"//go:build other\r\n\r\npackage protobufcodec\r\n",
+		"//go:build sliver_staticpb && windows\r\n\r\npackage protobufcodec\r\n",
+		"//go:build sliver_staticpb\r\npackage protobufcodec\r\n",
+		"//go:build sliver_staticpb\n",
+	} {
+		if _, err := selectSliverStaticProtobufSource(implantStaticCodec, []byte(source)); err == nil {
+			t.Fatalf("accepted malformed codec constraint: %q", source)
+		}
+	}
+}
+
 func TestSliverCoreAdapterProtobufProvenance(t *testing.T) {
 	for _, includeDNS := range []bool{false, true} {
 		t.Run(strconv.FormatBool(includeDNS), func(t *testing.T) {

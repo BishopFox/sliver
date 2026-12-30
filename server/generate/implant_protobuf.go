@@ -27,13 +27,18 @@ func selectSliverStaticProtobufSource(path string, source []byte) ([]byte, error
 	if path != implantStaticCodec && path != dnsStaticCodec {
 		return source, nil
 	}
-	constraint := []byte("//go:build sliver_staticpb\n\n")
-	if !bytes.HasPrefix(source, constraint) {
+	constraint, remaining, found := bytes.Cut(source, []byte("\n"))
+	if !found || !bytes.Equal(bytes.TrimSuffix(constraint, []byte("\r")), []byte("//go:build sliver_staticpb")) {
 		return nil, fmt.Errorf("static protobuf source %s has an unexpected build constraint", path)
 	}
+	separator, body, found := bytes.Cut(remaining, []byte("\n"))
+	if !found || len(bytes.TrimSuffix(separator, []byte("\r"))) != 0 {
+		return nil, fmt.Errorf("static protobuf source %s has no blank line after its build constraint", path)
+	}
 	// The private workspace contains only the selected implementation and can
-	// therefore be rebuilt without an additional build tag.
-	return source[len(constraint):], nil
+	// therefore be rebuilt without an additional build tag. Preserve the body
+	// byte-for-byte, including the checkout's LF or CRLF line endings.
+	return body, nil
 }
 
 type protobufSchemaProvenance struct {
