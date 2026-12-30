@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
-	"google.golang.org/protobuf/proto"
 )
 
 func TestCdHandlerReportsChdirFailure(t *testing.T) {

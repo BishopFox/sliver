@@ -354,7 +354,7 @@ func compileShellcodeCore(ctx context.Context, name string, build *clientpb.Impl
 	default:
 		return "", errors.New("Sliver shellcode core target OS is unsupported") //nolint:staticcheck // Preserve the existing error text and proper noun.
 	}
-	pkgPath, err := renderSliverGoCode(name, build, config, goConfig, httpConfig)
+	pkgPath, err := renderSliverGoCode(ctx, name, build, config, goConfig, httpConfig)
 	if err != nil {
 		return "", err
 	}

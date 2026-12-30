@@ -46,8 +46,7 @@ import (
 	"github.com/bishopfox/sliver/implant/sliver/source/version"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
 
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/reflect/protoreflect"
+	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 
 	// {{if .Config.IsService}}
 	"golang.org/x/sys/windows/svc"
@@ -739,7 +738,7 @@ func sessionMainLoop(connection *transports.Connection) error {
 }
 
 // Envelope - Creates an envelope with the given type and data.
-func wrapEnvelope(msgType uint32, message protoreflect.ProtoMessage) *sliverpb.Envelope {
+func wrapEnvelope(msgType uint32, message proto.Message) *sliverpb.Envelope {
 	data, err := proto.Marshal(message)
 	if err != nil {
 		// {{if .Config.Debug}}

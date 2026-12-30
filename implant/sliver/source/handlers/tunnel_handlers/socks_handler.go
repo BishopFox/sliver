@@ -34,10 +34,10 @@ import (
 	"sync/atomic"
 	"time"
 
+	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	"github.com/bishopfox/sliver/implant/sliver/source/transports"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
 	"github.com/things-go/go-socks5"
-	"google.golang.org/protobuf/proto"
 )
 
 const (

@@ -9,8 +9,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
-	"google.golang.org/protobuf/proto"
 )
 
 type closeSignalWriteCloser struct {

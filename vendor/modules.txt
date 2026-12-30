@@ -1338,6 +1338,11 @@ github.com/sliverarmory/opfor/internal/parser
 github.com/sliverarmory/opfor/internal/regexp2
 github.com/sliverarmory/opfor/internal/regexp2/syntax
 github.com/sliverarmory/opfor/source
+# github.com/sliverarmory/protoc-wasm v0.1.1-0.20261230023043-e74b5b257e97
+## explicit; go 1.25.0
+github.com/sliverarmory/protoc-wasm/compiler
+github.com/sliverarmory/protoc-wasm/staticproto
+github.com/sliverarmory/protoc-wasm/staticproto/wire
 # github.com/sliverarmory/reflektor v0.0.10
 ## explicit; go 1.26.6
 github.com/sliverarmory/reflektor/bof
@@ -2000,6 +2005,7 @@ google.golang.org/grpc/xds/csds
 google.golang.org/grpc/xds/googledirectpath
 # google.golang.org/protobuf v1.36.12
 ## explicit; go 1.23
+google.golang.org/protobuf/compiler/protogen
 google.golang.org/protobuf/encoding/protojson
 google.golang.org/protobuf/encoding/prototext
 google.golang.org/protobuf/encoding/protowire
@@ -2019,6 +2025,7 @@ google.golang.org/protobuf/internal/filetype
 google.golang.org/protobuf/internal/flags
 google.golang.org/protobuf/internal/genid
 google.golang.org/protobuf/internal/impl
+google.golang.org/protobuf/internal/msgfmt
 google.golang.org/protobuf/internal/order
 google.golang.org/protobuf/internal/pragma
 google.golang.org/protobuf/internal/protolazy
@@ -2028,11 +2035,14 @@ google.golang.org/protobuf/internal/version
 google.golang.org/protobuf/proto
 google.golang.org/protobuf/protoadapt
 google.golang.org/protobuf/reflect/protodesc
+google.golang.org/protobuf/reflect/protopath
+google.golang.org/protobuf/reflect/protorange
 google.golang.org/protobuf/reflect/protoreflect
 google.golang.org/protobuf/reflect/protoregistry
 google.golang.org/protobuf/runtime/protoiface
 google.golang.org/protobuf/runtime/protoimpl
 google.golang.org/protobuf/types/descriptorpb
+google.golang.org/protobuf/types/dynamicpb
 google.golang.org/protobuf/types/gofeaturespb
 google.golang.org/protobuf/types/known/anypb
 google.golang.org/protobuf/types/known/durationpb
@@ -2041,6 +2051,12 @@ google.golang.org/protobuf/types/known/fieldmaskpb
 google.golang.org/protobuf/types/known/structpb
 google.golang.org/protobuf/types/known/timestamppb
 google.golang.org/protobuf/types/known/wrapperspb
+google.golang.org/protobuf/types/pluginpb
+# google.golang.org/protobuf/sliverarmory v0.0.0 => github.com/sliverarmory/protoc-wasm/generator v0.0.0-20261230023043-e74b5b257e97
+## explicit; go 1.25.0
+google.golang.org/protobuf/sliverarmory
+google.golang.org/protobuf/sliverarmory/internal_gengo
+google.golang.org/protobuf/sliverarmory/internal_static
 # gopkg.in/go-playground/validator.v9 v9.31.0
 ## explicit
 gopkg.in/go-playground/validator.v9
@@ -2426,3 +2442,4 @@ tailscale.com/wgengine/wglog
 # github.com/rsteube/carapace v0.36.3 => github.com/reeflective/carapace v0.46.3-0.20231214181515-27e49f3c3b69
 # github.com/reeflective/readline => github.com/moloch--/readline v0.0.0-20260129035512-cb5b3e87d51a
 # github.com/reeflective/console => github.com/moloch--/console v0.0.0-20261002031128-9c7d5fba75f5
+# google.golang.org/protobuf/sliverarmory => github.com/sliverarmory/protoc-wasm/generator v0.0.0-20261230023043-e74b5b257e97

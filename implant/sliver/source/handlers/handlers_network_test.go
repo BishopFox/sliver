@@ -3,8 +3,8 @@ package handlers
 import (
 	"testing"
 
+	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
-	"google.golang.org/protobuf/proto"
 )
 
 func TestNetstatHandlerRespondsWithoutTCP(t *testing.T) {

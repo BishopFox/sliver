@@ -13,10 +13,10 @@ import (
 	"time"
 
 	"github.com/bishopfox/sliver/implant/sliver/source/extension"
+	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	"github.com/bishopfox/sliver/protobuf/commonpb"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
 	"github.com/sliverarmory/reflektor/bof"
-	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 

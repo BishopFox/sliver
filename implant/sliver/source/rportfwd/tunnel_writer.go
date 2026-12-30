@@ -23,9 +23,9 @@ import (
 	"log"
 	// {{end}}
 
+	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	"github.com/bishopfox/sliver/implant/sliver/source/transports"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
-	"google.golang.org/protobuf/proto"
 )
 
 // tunnelWriter - Sends data back to the server based on data read()

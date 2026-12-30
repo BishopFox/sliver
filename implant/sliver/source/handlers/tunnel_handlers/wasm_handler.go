@@ -12,10 +12,10 @@ import (
 	// {{end}}
 
 	"github.com/bishopfox/sliver/implant/sliver/source/extension"
+	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	"github.com/bishopfox/sliver/implant/sliver/source/transports"
 	"github.com/bishopfox/sliver/protobuf/commonpb"
 	pb "github.com/bishopfox/sliver/protobuf/sliverpb"
-	"google.golang.org/protobuf/proto"
 )
 
 var (

@@ -26,9 +26,9 @@ import (
 	"log"
 	// {{end}}
 
+	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	"github.com/bishopfox/sliver/implant/sliver/source/transports"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
-	"google.golang.org/protobuf/proto"
 )
 
 func TunnelDataHandler(envelope *sliverpb.Envelope, connection *transports.Connection) {

@@ -32,10 +32,11 @@ GENERATE_RUN=""
 OFFLINE_BUILD_PIPELINE=0
 PROFILE_YAML_ONLY=0
 C2_ONLY=0
+PACKAGE_PATTERNS=()
 
 usage() {
 	cat <<'EOF'
-Usage: ./go-tests.sh [--skip-generate | --unit-only | --c2-only | --generate-only | --offline-build-pipeline | --profile-yaml] [--run REGEX]
+Usage: ./go-tests.sh [--skip-generate | --unit-only | --c2-only | --generate-only | --offline-build-pipeline | --profile-yaml] [--run REGEX] [--package PATTERN ...]
 
   --skip-generate  Skip implant compilation tests.
   --unit-only      Skip implant compilation and C2 end-to-end tests.
@@ -44,8 +45,38 @@ Usage: ./go-tests.sh [--skip-generate | --unit-only | --c2-only | --generate-onl
   --offline-build-pipeline  Run focused catalog, planner, adapter, RPC, and console unit tests without generated compiler assets.
   --profile-yaml   Run only the embedded build profile YAML tests.
   --run REGEX      Select tagged generation tests by Go test name regex; requires --generate-only.
+  --package PATTERN  Select discovered test packages, using ./path or ./path/...; repeatable and requires --unit-only.
   --help          Show this help.
 EOF
+}
+
+valid_package_pattern() {
+	local pattern="$1"
+	local package_path
+	local component
+	local components=()
+	if [[ "$pattern" != ./* ]]; then
+		return 1
+	fi
+	if [ "$pattern" = "./..." ]; then
+		return 0
+	fi
+	package_path="${pattern#./}"
+	if [[ "$package_path" == */... ]]; then
+		package_path="${package_path%/...}"
+	fi
+	if [[ -z "$package_path" || "$package_path" == */ || "$package_path" == *//* || ! "$package_path" =~ ^[a-zA-Z0-9_./-]+$ ]]; then
+		return 1
+	fi
+	IFS=/ read -r -a components <<< "$package_path"
+	for component in "${components[@]}"; do
+		case "$component" in
+		"" | . | .. | ...)
+			return 1
+			;;
+		esac
+	done
+	return 0
 }
 
 while [ "$#" -gt 0 ]; do
@@ -88,6 +119,17 @@ while [ "$#" -gt 0 ]; do
 			exit 2
 		fi
 		;;
+	--package)
+		if [ "$#" -lt 2 ] || [ -z "$2" ] || [[ "$2" == --* ]]; then
+			echo "--package requires a non-empty package selector" >&2
+			exit 2
+		fi
+		PACKAGE_PATTERNS+=("$2")
+		shift
+		;;
+	--package=*)
+		PACKAGE_PATTERNS+=("${1#--package=}")
+		;;
 	--help | -h)
 		usage
 		exit 0
@@ -112,6 +154,18 @@ fi
 if [ -n "$GENERATE_RUN" ] && [ "$GENERATE_ONLY" -eq 0 ]; then
 	echo "--run requires --generate-only" >&2
 	exit 2
+fi
+if [ "${#PACKAGE_PATTERNS[@]}" -gt 0 ]; then
+	if [ "$UNIT_ONLY" -ne 1 ] || [ "$C2_ONLY" -eq 1 ] || [ "$GENERATE_ONLY" -eq 1 ] || [ "$OFFLINE_BUILD_PIPELINE" -eq 1 ] || [ "$PROFILE_YAML_ONLY" -eq 1 ]; then
+		echo "--package is only supported with --unit-only" >&2
+		exit 2
+	fi
+	for package_pattern in "${PACKAGE_PATTERNS[@]}"; do
+		if ! valid_package_pattern "$package_pattern"; then
+			echo "Invalid --package selector: $package_pattern (use ./path or ./path/...)" >&2
+			exit 2
+		fi
+	done
 fi
 
 echo "----------------------------------------------------------------"
@@ -251,6 +305,32 @@ collect_test_dirs() {
 	fi
 }
 
+package_matches_pattern() {
+	local pkg="$1"
+	local pattern="$2"
+	local prefix
+	if [[ "$pattern" == */... ]]; then
+		prefix="${pattern%/...}"
+		[[ "$pkg" == "$prefix" || "$pkg" == "$prefix/"* ]]
+	else
+		[ "$pkg" = "$pattern" ]
+	fi
+}
+
+package_is_selected() {
+	local pkg="$1"
+	local pattern
+	if [ "${#PACKAGE_PATTERNS[@]}" -eq 0 ]; then
+		return 0
+	fi
+	for pattern in "${PACKAGE_PATTERNS[@]}"; do
+		if package_matches_pattern "$pkg" "$pattern"; then
+			return 0
+		fi
+	done
+	return 1
+}
+
 unpack_server_assets() {
 	if [ -x "./sliver-server" ]; then
 		if ./sliver-server unpack --force; then
@@ -375,6 +455,20 @@ while IFS= read -r test_dir; do
 	TEST_DIRS+=("$test_dir")
 done < <(collect_test_dirs | xargs -n1 dirname | sort -u)
 
+for package_pattern in ${PACKAGE_PATTERNS[@]+"${PACKAGE_PATTERNS[@]}"}; do
+	package_matched=0
+	for test_dir in "${TEST_DIRS[@]}"; do
+		if package_matches_pattern "./$test_dir" "$package_pattern"; then
+			package_matched=1
+			break
+		fi
+	done
+	if [ "$package_matched" -eq 0 ]; then
+		echo "No discovered test packages match --package $package_pattern" >&2
+		exit 2
+	fi
+done
+
 CLIENT_TEST_PKGS=()
 UNTAGGED_TEST_PKGS=()
 IMPLANT_TEST_PKGS=()
@@ -383,6 +477,9 @@ E2E_SUPPORT_TEST_PKGS=()
 
 for test_dir in "${TEST_DIRS[@]}"; do
 	pkg="./$test_dir"
+	if ! package_is_selected "$pkg"; then
+		continue
+	fi
 	case "$pkg" in
 	./server/c2)
 		# handled separately below
@@ -410,7 +507,9 @@ for test_dir in "${TEST_DIRS[@]}"; do
 done
 
 ## Packages without client, implant, or server build tags.
-for pkg in "${UNTAGGED_TEST_PKGS[@]}"; do
+# Bash 3.2 with nounset treats an empty array as unset. Filtered runs can leave
+# any of these package buckets empty, so expand them only when they have values.
+for pkg in ${UNTAGGED_TEST_PKGS[@]+"${UNTAGGED_TEST_PKGS[@]}"}; do
 	if should_skip_package "$pkg"; then
 		continue
 	fi
@@ -418,7 +517,7 @@ for pkg in "${UNTAGGED_TEST_PKGS[@]}"; do
 done
 
 ## Client
-for pkg in "${CLIENT_TEST_PKGS[@]}"; do
+for pkg in ${CLIENT_TEST_PKGS[@]+"${CLIENT_TEST_PKGS[@]}"}; do
 	if should_skip_package "$pkg" "client,$TAGS"; then
 		continue
 	fi
@@ -427,7 +526,7 @@ done
 
 ## Comprehensive E2E support packages. The top-level lifecycle test skips
 ## unless a server binary is supplied; coverage/report unit tests run here.
-for pkg in "${E2E_SUPPORT_TEST_PKGS[@]}"; do
+for pkg in ${E2E_SUPPORT_TEST_PKGS[@]+"${E2E_SUPPORT_TEST_PKGS[@]}"}; do
 	if should_skip_package "$pkg" "client,$TAGS"; then
 		continue
 	fi
@@ -435,7 +534,7 @@ for pkg in "${E2E_SUPPORT_TEST_PKGS[@]}"; do
 done
 
 ## Implant
-for pkg in "${IMPLANT_TEST_PKGS[@]}"; do
+for pkg in ${IMPLANT_TEST_PKGS[@]+"${IMPLANT_TEST_PKGS[@]}"}; do
 	if should_skip_package "$pkg"; then
 		continue
 	fi
@@ -443,7 +542,7 @@ for pkg in "${IMPLANT_TEST_PKGS[@]}"; do
 done
 
 ## Server + Util, including generation helpers without compilation tests.
-for pkg in "${SERVER_UTIL_TEST_PKGS[@]}"; do
+for pkg in ${SERVER_UTIL_TEST_PKGS[@]+"${SERVER_UTIL_TEST_PKGS[@]}"}; do
 	if should_skip_package "$pkg" "server,$TAGS"; then
 		continue
 	fi
@@ -461,7 +560,9 @@ for pkg in "${SERVER_UTIL_TEST_PKGS[@]}"; do
 done
 
 ## Server c2 (unit + e2e)
-run_c2_tests || exit 1
+if package_is_selected ./server/c2; then
+	run_c2_tests || exit 1
+fi
 
 ## Implant compilation tests opt in with sliver_generate; helper tests run above.
 if [ "$SKIP_GENERATE" -eq 0 ]; then

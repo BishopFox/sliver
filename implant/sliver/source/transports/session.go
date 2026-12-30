@@ -61,8 +61,8 @@ import (
 	// {{end}}
 
 	// {{if .Config.IncludeTCP}}
+	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	"github.com/bishopfox/sliver/implant/sliver/source/transports/pivotclients"
-	"google.golang.org/protobuf/proto"
 
 	// {{end}}
 

@@ -35,8 +35,8 @@ import (
 	consts "github.com/bishopfox/sliver/implant/sliver/source/constants"
 	"github.com/bishopfox/sliver/implant/sliver/source/cryptography"
 	"github.com/bishopfox/sliver/implant/sliver/source/pivots"
+	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	pb "github.com/bishopfox/sliver/protobuf/sliverpb"
-	"google.golang.org/protobuf/proto"
 )
 
 var errInvalidPivotSessionID = errors.New("invalid pivot session ID")

@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
+	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
 	"golang.org/x/sys/unix"
-	"google.golang.org/protobuf/proto"
 )
 
 func TestMemfilesAddAndRemoveLifecycle(t *testing.T) {

@@ -26,9 +26,9 @@ import (
 
 	"github.com/bishopfox/sliver/implant/sliver/source/extension"
 	"github.com/bishopfox/sliver/implant/sliver/source/mount"
+	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	"github.com/bishopfox/sliver/protobuf/commonpb"
 	pb "github.com/bishopfox/sliver/protobuf/sliverpb"
-	"google.golang.org/protobuf/proto"
 )
 
 var (

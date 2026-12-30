@@ -59,11 +59,11 @@ import (
 
 	"github.com/bishopfox/sliver/implant/sliver/source/cryptography"
 	"github.com/bishopfox/sliver/implant/sliver/source/encoders"
+	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	"github.com/bishopfox/sliver/implant/sliver/source/util"
 	"github.com/bishopfox/sliver/protobuf/dnspb"
 	pb "github.com/bishopfox/sliver/protobuf/sliverpb"
 	"github.com/miekg/dns"
-	"google.golang.org/protobuf/proto"
 )
 
 const (
@@ -311,8 +311,8 @@ func (s *SliverDNSClient) SessionInit() error {
 	initMsg := &dnspb.DNSMessage{
 		ID:   s.nextMsgID(),
 		Type: dnspb.DNSMessageType_INIT,
-		Size: uint32(len(initData)),
 	}
+	setDNSMessageSize(initMsg, uint32(len(initData)))
 
 	var respData []byte
 	var initErr error
@@ -451,9 +451,9 @@ func (s *SliverDNSClient) readBootstrap(resolver DNSResolver, manifestData []byt
 	if s.noTXT {
 		chunkSize = 192
 	}
-	result := make([]byte, manifest.Size)
-	for start := uint32(0); start < manifest.Size; start += chunkSize {
-		stop := min(start+chunkSize, manifest.Size)
+	result := make([]byte, manifest.GetSize())
+	for start := uint32(0); start < manifest.GetSize(); start += chunkSize {
+		stop := min(start+chunkSize, manifest.GetSize())
 		chunk, err := s.readBootstrapChunk(resolver, manifest.ID, start, stop, chunkSize)
 		if err != nil {
 			return nil, 0, err
@@ -471,7 +471,7 @@ func parseBootstrapManifest(data []byte, sessionID uint32) (*dnspb.DNSMessage, e
 	if err := proto.Unmarshal(data, manifest); err != nil {
 		return nil, err
 	}
-	if manifest.Type != dnspb.DNSMessageType_MANIFEST || manifest.Size == 0 || manifest.Size > maxBootstrapSize ||
+	if manifest.Type != dnspb.DNSMessageType_MANIFEST || manifest.GetSize() == 0 || manifest.GetSize() > maxBootstrapSize ||
 		manifest.ID&sessionIDBitMask != sessionID || manifest.Start != 0 || manifest.Stop != 0 || len(manifest.Data) != 0 {
 		return nil, ErrInvalidResponse
 	}
@@ -588,7 +588,7 @@ func (s *SliverDNSClient) ReadEnvelope() (*pb.Envelope, error) {
 	if dnsMsg.Type != dnspb.DNSMessageType_MANIFEST {
 		return nil, ErrInvalidResponse
 	}
-	if dnsMsg.Size == 0 {
+	if dnsMsg.GetSize() == 0 {
 		return nil, nil
 	}
 	ciphertext, err := s.parallelRecv(dnsMsg)
@@ -642,8 +642,8 @@ func (s *SliverDNSClient) parallelSend(data []byte) error {
 	msg := &dnspb.DNSMessage{
 		Type: dnspb.DNSMessageType_DATA_FROM_IMPLANT,
 		ID:   s.nextMsgID(),
-		Size: uint32(len(data)),
 	}
+	setDNSMessageSize(msg, uint32(len(data)))
 
 	domains, err := s.SplitBuffer(msg, s.base32, data)
 	if err != nil {
@@ -677,14 +677,14 @@ func (s *SliverDNSClient) parallelRecv(manifest *dnspb.DNSMessage) ([]byte, erro
 	}
 
 	wg := &sync.WaitGroup{}
-	results := make(chan *DNSResult, int(manifest.Size/bytesPerTxt)+1)
-	for start := uint32(0); start < manifest.Size; start += bytesPerTxt {
+	results := make(chan *DNSResult, int(manifest.GetSize()/bytesPerTxt)+1)
+	for start := uint32(0); start < manifest.GetSize(); start += bytesPerTxt {
 		stop := start + bytesPerTxt
-		if manifest.Size < stop {
-			stop = manifest.Size
+		if manifest.GetSize() < stop {
+			stop = manifest.GetSize()
 		}
 		// {{if .Config.Debug}}
-		log.Printf("[dns] parallel read (%d): %d -> %d of %d", manifest.ID, start, stop, manifest.Size)
+		log.Printf("[dns] parallel read (%d): %d -> %d of %d", manifest.ID, start, stop, manifest.GetSize())
 		// {{end}}
 		recvMsg, _ := proto.Marshal(&dnspb.DNSMessage{
 			ID:    manifest.ID,
@@ -726,9 +726,9 @@ func (s *SliverDNSClient) parallelRecv(manifest *dnspb.DNSMessage) ([]byte, erro
 	errors := []error{}
 	go func() {
 		// {{if .Config.Debug}}
-		log.Printf("[dns] Manifest Len: %d ", manifest.Size)
+		log.Printf("[dns] Manifest Len: %d ", manifest.GetSize())
 		// {{end}}
-		recvDataBuf := make([]byte, manifest.Size)
+		recvDataBuf := make([]byte, manifest.GetSize())
 		for result := range results {
 			if result.Err != nil {
 				errors = append(errors, result.Err)
@@ -749,7 +749,7 @@ func (s *SliverDNSClient) parallelRecv(manifest *dnspb.DNSMessage) ([]byte, erro
 			// {{if .Config.Debug}}
 			log.Printf("[dns] recv msg: %v", recvMsg)
 			// {{end}}
-			if manifest.Size < recvMsg.Start || int(manifest.Size) < int(recvMsg.Start)+len(recvMsg.Data) {
+			if manifest.GetSize() < recvMsg.Start || int(manifest.GetSize()) < int(recvMsg.Start)+len(recvMsg.Data) {
 				// {{if .Config.Debug}}
 				log.Printf("[dns] invalid index")
 				// {{end}}

@@ -34,7 +34,7 @@ import (
 	"github.com/bishopfox/sliver/protobuf/commonpb"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
 
-	"google.golang.org/protobuf/proto"
+	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 )
 
 // ------------------------------------------------------------------------------------------

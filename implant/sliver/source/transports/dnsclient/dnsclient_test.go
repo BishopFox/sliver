@@ -30,9 +30,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bishopfox/sliver/implant/sliver/source/encoders"
+	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	"github.com/bishopfox/sliver/protobuf/dnspb"
-	"github.com/bishopfox/sliver/util/encoders"
-	"google.golang.org/protobuf/proto"
 )
 
 type errorEncoder struct {
@@ -45,6 +45,11 @@ func (e errorEncoder) Encode([]byte) ([]byte, error) {
 
 func (e errorEncoder) Decode([]byte) ([]byte, error) {
 	return nil, e.err
+}
+
+func dnsMessageWithSize(message *dnspb.DNSMessage, size uint32) *dnspb.DNSMessage {
+	setDNSMessageSize(message, size)
+	return message
 }
 
 const (
@@ -124,28 +129,28 @@ func TestSplitBufferBase32(t *testing.T) {
 	t.Logf("Testing with client1")
 	client1 := NewDNSClient(parent1, opts)
 	testData := randomData(2048)
-	clientSplitBuffer(t, client1, encoders.Base32{}, testData)
+	clientSplitBuffer(t, client1, encoders.Base32Encoder{}, testData)
 
 	t.Logf("Testing with client2")
 	client2 := NewDNSClient(parent2, opts)
 	testData2 := randomData(2048)
-	clientSplitBuffer(t, client2, encoders.Base32{}, testData2)
+	clientSplitBuffer(t, client2, encoders.Base32Encoder{}, testData2)
 
 	t.Logf("Testing with client3")
 	client3 := NewDNSClient(parent3, opts)
 	testData3 := randomData(2048)
-	clientSplitBuffer(t, client3, encoders.Base32{}, testData3)
+	clientSplitBuffer(t, client3, encoders.Base32Encoder{}, testData3)
 
 	t.Logf("Testing with client max")
 	clientMax := NewDNSClient(parentMax, opts)
 	testDataMax := randomData(2048)
-	clientSplitBuffer(t, clientMax, encoders.Base32{}, testDataMax)
+	clientSplitBuffer(t, clientMax, encoders.Base32Encoder{}, testDataMax)
 
 	t.Logf("Testing all clients with randomly sized data")
 	for _, client := range []*SliverDNSClient{client1, client2, client3} {
 		for count := 0; count < 10; count++ {
 			testData := randomDataRandomSize(2 * 1024 * 1024)
-			clientSplitBuffer(t, client, encoders.Base32{}, testData)
+			clientSplitBuffer(t, client, encoders.Base32Encoder{}, testData)
 		}
 	}
 }
@@ -159,17 +164,17 @@ func TestSplitBufferVarintBoundary(t *testing.T) {
 	if client.subdataSpace != 217 {
 		t.Fatalf("Unexpected subdata space for parent %s: %d", parent, client.subdataSpace)
 	}
-	clientSplitBuffer(t, client, encoders.Base32{}, randomData(256))
+	clientSplitBuffer(t, client, encoders.Base32Encoder{}, randomData(256))
 }
 
 func TestSplitBufferErrors(t *testing.T) {
 	client := NewDNSClient(parent1, opts)
-	if _, err := client.SplitBuffer(nil, encoders.Base32{}, []byte{1}); !errors.Is(err, ErrInvalidMsg) {
+	if _, err := client.SplitBuffer(nil, encoders.Base32Encoder{}, []byte{1}); !errors.Is(err, ErrInvalidMsg) {
 		t.Fatalf("Expected %s, got %v", ErrInvalidMsg, err)
 	}
 
 	encodeErr := errors.New("encode failed")
-	msg := &dnspb.DNSMessage{Type: dnspb.DNSMessageType_DATA_FROM_IMPLANT, Size: 1}
+	msg := dnsMessageWithSize(&dnspb.DNSMessage{Type: dnspb.DNSMessageType_DATA_FROM_IMPLANT}, 1)
 	if _, err := client.SplitBuffer(msg, errorEncoder{err: encodeErr}, []byte{1}); !errors.Is(err, encodeErr) {
 		t.Fatalf("Expected %s, got %v", encodeErr, err)
 	}
@@ -179,7 +184,7 @@ func TestSplitBufferErrors(t *testing.T) {
 	if client.subdataSpace != 1 {
 		t.Fatalf("Unexpected subdata space: %d", client.subdataSpace)
 	}
-	if _, err := client.SplitBuffer(msg, encoders.Base32{}, []byte{1}); !errors.Is(err, errMsgTooLong) {
+	if _, err := client.SplitBuffer(msg, encoders.Base32Encoder{}, []byte{1}); !errors.Is(err, errMsgTooLong) {
 		t.Fatalf("Expected %s, got %v", errMsgTooLong, err)
 	}
 }
@@ -187,11 +192,10 @@ func TestSplitBufferErrors(t *testing.T) {
 func TestSplitBufferDomainConstraints(t *testing.T) {
 	client := NewDNSClient(parent1, opts)
 	testData := randomData(8192)
-	msg := &dnspb.DNSMessage{
+	msg := dnsMessageWithSize(&dnspb.DNSMessage{
 		Type: dnspb.DNSMessageType_DATA_FROM_IMPLANT,
-		Size: uint32(len(testData)),
-	}
-	domains, err := client.SplitBuffer(msg, encoders.Base32{}, testData)
+	}, uint32(len(testData)))
+	domains, err := client.SplitBuffer(msg, encoders.Base32Encoder{}, testData)
 	if err != nil {
 		t.Fatalf("Unexpected error splitting buffer: %s", err)
 	}
@@ -217,12 +221,11 @@ func TestSplitBufferDomainConstraints(t *testing.T) {
 func TestSendInitAllowsEmptyResponses(t *testing.T) {
 	client := NewDNSClient(parent1, opts)
 	testData := randomData(4096)
-	msg := &dnspb.DNSMessage{
+	msg := dnsMessageWithSize(&dnspb.DNSMessage{
 		Type: dnspb.DNSMessageType_INIT,
 		ID:   1,
-		Size: uint32(len(testData)),
-	}
-	domains, err := client.SplitBuffer(msg, encoders.Base32{}, testData)
+	}, uint32(len(testData)))
+	domains, err := client.SplitBuffer(msg, encoders.Base32Encoder{}, testData)
 	if err != nil {
 		t.Fatalf("Unexpected error splitting buffer: %s", err)
 	}
@@ -235,7 +238,7 @@ func TestSendInitAllowsEmptyResponses(t *testing.T) {
 	responses[len(responses)-1] = expected
 	resolver := &initSequenceResolver{responses: responses}
 
-	resp, err := client.sendInit(resolver, encoders.Base32{}, msg, testData)
+	resp, err := client.sendInit(resolver, encoders.Base32Encoder{}, msg, testData)
 	if err != nil {
 		t.Fatalf("sendInit failed: %s", err)
 	}
@@ -272,7 +275,7 @@ func (r *bootstrapResolver) TXT(domain string) ([]byte, time.Duration, error) {
 func (r *bootstrapResolver) read(domain string) ([]byte, time.Duration, error) {
 	r.queries++
 	encoded := strings.ReplaceAll(strings.TrimSuffix(domain, r.parent), ".", "")
-	raw, err := encoders.Base32{}.Decode([]byte(encoded))
+	raw, err := encoders.Base32Encoder{}.Decode([]byte(encoded))
 	if err != nil {
 		return nil, 0, err
 	}
@@ -305,7 +308,7 @@ func TestReadBootstrapFragmentedResponse(t *testing.T) {
 			client.dnsSessionID = 42
 			client.noTXT = noTXT
 			data := randomData(3500)
-			manifest, err := proto.Marshal(&dnspb.DNSMessage{Type: dnspb.DNSMessageType_MANIFEST, ID: 0x0100002a, Size: uint32(len(data))})
+			manifest, err := proto.Marshal(dnsMessageWithSize(&dnspb.DNSMessage{Type: dnspb.DNSMessageType_MANIFEST, ID: 0x0100002a}, uint32(len(data))))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -329,11 +332,11 @@ func TestReadBootstrapRejectsInvalidManifestAndChunks(t *testing.T) {
 	client.dnsSessionID = 42
 	resolver := &bootstrapResolver{parent: parent1, data: randomData(3500)}
 	for _, manifest := range []*dnspb.DNSMessage{
-		{Type: dnspb.DNSMessageType_INIT, ID: 42, Size: 3500},
-		{Type: dnspb.DNSMessageType_MANIFEST, ID: 43, Size: 3500},
+		dnsMessageWithSize(&dnspb.DNSMessage{Type: dnspb.DNSMessageType_INIT, ID: 42}, 3500),
+		dnsMessageWithSize(&dnspb.DNSMessage{Type: dnspb.DNSMessageType_MANIFEST, ID: 43}, 3500),
 		{Type: dnspb.DNSMessageType_MANIFEST, ID: 42},
-		{Type: dnspb.DNSMessageType_MANIFEST, ID: 42, Size: maxBootstrapSize + 1},
-		{Type: dnspb.DNSMessageType_MANIFEST, ID: 42, Size: 3500, Data: []byte{1}},
+		dnsMessageWithSize(&dnspb.DNSMessage{Type: dnspb.DNSMessageType_MANIFEST, ID: 42}, maxBootstrapSize+1),
+		dnsMessageWithSize(&dnspb.DNSMessage{Type: dnspb.DNSMessageType_MANIFEST, ID: 42, Data: []byte{1}}, 3500),
 	} {
 		data, err := proto.Marshal(manifest)
 		if err != nil {
@@ -346,7 +349,7 @@ func TestReadBootstrapRejectsInvalidManifestAndChunks(t *testing.T) {
 	if resolver.queries != 0 {
 		t.Fatal("requested chunks for invalid manifest")
 	}
-	manifest, err := proto.Marshal(&dnspb.DNSMessage{Type: dnspb.DNSMessageType_MANIFEST, ID: 42, Size: 3500})
+	manifest, err := proto.Marshal(dnsMessageWithSize(&dnspb.DNSMessage{Type: dnspb.DNSMessageType_MANIFEST, ID: 42}, 3500))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -362,10 +365,9 @@ func TestReadBootstrapRejectsInvalidManifestAndChunks(t *testing.T) {
 }
 
 func clientSplitBuffer(t *testing.T, client *SliverDNSClient, encoder encoders.Encoder, testData []byte) {
-	msg := &dnspb.DNSMessage{
+	msg := dnsMessageWithSize(&dnspb.DNSMessage{
 		Type: dnspb.DNSMessageType_DATA_FROM_IMPLANT,
-		Size: uint32(len(testData)),
-	}
+	}, uint32(len(testData)))
 	domains, err := client.SplitBuffer(msg, encoder, testData)
 	if err != nil {
 		t.Fatalf("Unexpected error splitting buffer: %s", err)
@@ -429,7 +431,7 @@ func TestPollAndClearMsgRoundTrip(t *testing.T) {
 		if !isBase32String(test.encoded) {
 			t.Fatalf("%s contains non-base32 characters: %s", test.name, test.encoded)
 		}
-		raw, err := encoders.Base32{}.Decode([]byte(test.encoded))
+		raw, err := encoders.Base32Encoder{}.Decode([]byte(test.encoded))
 		if err != nil {
 			t.Fatalf("%s decode error: %s", test.name, err)
 		}

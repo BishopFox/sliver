@@ -36,8 +36,8 @@ import (
 	"os"
 
 	"github.com/bishopfox/sliver/implant/sliver/source/cryptography"
+	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	pb "github.com/bishopfox/sliver/protobuf/sliverpb"
-	"google.golang.org/protobuf/proto"
 )
 
 var (

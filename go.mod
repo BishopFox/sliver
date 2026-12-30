@@ -8,6 +8,13 @@ replace github.com/reeflective/readline => github.com/moloch--/readline v0.0.0-2
 
 replace github.com/reeflective/console => github.com/moloch--/console v0.0.0-20261002031128-9c7d5fba75f5
 
+replace google.golang.org/protobuf/sliverarmory => github.com/sliverarmory/protoc-wasm/generator v0.0.0-20261230023043-e74b5b257e97
+
+require (
+	github.com/sliverarmory/protoc-wasm v0.1.1-0.20261230023043-e74b5b257e97
+	google.golang.org/protobuf/sliverarmory v0.0.0 // indirect
+)
+
 require (
 	charm.land/bubbles/v2 v2.0.0
 	charm.land/bubbletea/v2 v2.1.0
