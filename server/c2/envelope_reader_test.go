@@ -72,8 +72,12 @@ func measureEnvelopeReadAlloc(t *testing.T, readFunc func(net.Conn) (*sliverpb.E
 func assertLargeTruncatedFrameHasBoundedAlloc(t *testing.T, readFunc func(net.Conn) (*sliverpb.Envelope, error)) {
 	t.Helper()
 
+	_, id, key := newImplantSignedEnvelopeFrame(t, testEnvelopeSigningSeed, &sliverpb.Envelope{Type: sliverpb.MsgPing})
+	storeImplantSigKey(t, id, key)
+
 	declaredLength := uint32(socketEnvelopeDiskSpoolThreshold + (8 * 1024 * 1024))
 	frame := envelopeFrameWithDeclaredLength(declaredLength, []byte{0x01})
+	copy(frame[8:40], id[:])
 
 	minAllocDelta := uint64(math.MaxUint64)
 	for i := 0; i < 3; i++ {

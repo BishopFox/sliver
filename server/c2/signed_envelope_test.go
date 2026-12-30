@@ -140,3 +140,57 @@ func TestServerRejectsInvalidLengthBeforeReadingSignatures(t *testing.T) {
 		})
 	}
 }
+
+func TestServerRejectsUnknownKeyBeforeReadingPayload(t *testing.T) {
+	header := envelopeFrameWithDeclaredLength(uint32(ServerMaxMessageSize), nil)[:signatures.HeaderSize]
+	reader := &headerOnlyEnvelopeReader{Reader: bytes.NewReader(header)}
+	if _, err := readSignedEnvelope(reader); err == nil {
+		t.Fatal("accepted envelope with unknown signing key")
+	}
+	if reader.readsAfterHeader != 0 {
+		t.Fatalf("read %d times after header before rejecting unknown signing key", reader.readsAfterHeader)
+	}
+}
+
+func TestServerRejectsMismatchedPinnedIdentityBeforeReadingPayload(t *testing.T) {
+	seedA := base64.RawStdEncoding.EncodeToString(bytes.Repeat([]byte{0x51}, 32))
+	seedB := base64.RawStdEncoding.EncodeToString(bytes.Repeat([]byte{0x52}, 32))
+	frameA, idA, keyA := newImplantSignedEnvelopeFrame(t, seedA, &sliverpb.Envelope{Type: sliverpb.MsgPing})
+	frameB, idB, keyB := newImplantSignedEnvelopeFrame(t, seedB, &sliverpb.Envelope{Type: sliverpb.MsgPing})
+	storeImplantSigKey(t, idA, keyA)
+	storeImplantSigKey(t, idB, keyB)
+
+	identity := &envelopeIdentity{}
+	if _, err := readSignedEnvelopeForIdentity(bytes.NewReader(frameA), identity); err != nil {
+		t.Fatalf("failed to pin initial identity: %v", err)
+	}
+
+	headerB := append([]byte(nil), frameB[:signatures.HeaderSize]...)
+	reader := &headerOnlyEnvelopeReader{Reader: bytes.NewReader(headerB)}
+	if _, err := readSignedEnvelopeForIdentity(reader, identity); err == nil {
+		t.Fatal("accepted mismatched signing identity on pinned connection")
+	}
+	if reader.readsAfterHeader != 0 {
+		t.Fatalf("read %d times after header before rejecting mismatched signing identity", reader.readsAfterHeader)
+	}
+}
+
+func TestUnverifiedFrameDoesNotPinIdentity(t *testing.T) {
+	seedA := base64.RawStdEncoding.EncodeToString(bytes.Repeat([]byte{0x53}, 32))
+	seedB := base64.RawStdEncoding.EncodeToString(bytes.Repeat([]byte{0x54}, 32))
+	frameA, idA, keyA := newImplantSignedEnvelopeFrame(t, seedA, &sliverpb.Envelope{Type: sliverpb.MsgPing})
+	frameB, idB, keyB := newImplantSignedEnvelopeFrame(t, seedB, &sliverpb.Envelope{Type: sliverpb.MsgPing})
+	storeImplantSigKey(t, idA, keyA)
+	storeImplantSigKey(t, idB, keyB)
+
+	corrupted := append([]byte(nil), frameA...)
+	corrupted[signatures.HeaderSize] ^= 0xff
+
+	identity := &envelopeIdentity{}
+	if _, err := readSignedEnvelopeForIdentity(bytes.NewReader(corrupted), identity); err == nil {
+		t.Fatal("accepted envelope with corrupted signature")
+	}
+	if _, err := readSignedEnvelopeForIdentity(bytes.NewReader(frameB), identity); err != nil {
+		t.Fatalf("corrupted frame prematurely pinned identity: %v", err)
+	}
+}
