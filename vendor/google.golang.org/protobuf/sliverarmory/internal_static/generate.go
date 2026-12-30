@@ -73,6 +73,9 @@ func generateMessage(g *protogen.GeneratedFile, m *protogen.Message, shared map[
 	if opts, ok := m.Desc.Options().(*descriptorpb.MessageOptions); ok && opts.GetMessageSetWireFormat() {
 		return fmt.Errorf("mode=static: %s uses unsupported MessageSet wire format", m.Desc.FullName())
 	}
+	if err := checkMethodNames(m); err != nil {
+		return err
+	}
 	for _, f := range m.Fields {
 		if f.Desc.IsMap() {
 			f = f.Message.Fields[1]
@@ -85,6 +88,7 @@ func generateMessage(g *protogen.GeneratedFile, m *protogen.Message, shared map[
 	c := codec{g}
 	c.extensionKeys(m, keys[m])
 	c.operations(m)
+	c.convenience(m)
 	key := codecKey(m)
 	if first, ok := shared[key]; ok {
 		c.forward(m.GoIdent, first)
@@ -149,16 +153,35 @@ func codecKey(m *protogen.Message) string {
 }
 
 func (c codec) forward(name, first protogen.GoIdent) {
-	c.P("func (x *", name, ") Marshal() ([]byte,error) { return (*", first, ")(x).Marshal() }")
-	c.P("func (x *", name, ") Size() int { return (*", first, ")(x).Size() }")
 	c.P("func (x *", name, ") ProtoSize(o ", c.rt("MarshalOptions"), ") int { return (*", first, ")(x).ProtoSize(o) }")
-	c.P("func (x *", name, ") MarshalAppend(b []byte) ([]byte,error) { return (*", first, ")(x).MarshalAppend(b) }")
-	c.P("func (x *", name, ") Unmarshal(b []byte) error { return (*", first, ")(x).Unmarshal(b) }")
-	c.P("func (x *", name, ") UnmarshalMerge(b []byte, depth int) error { return (*", first, ")(x).UnmarshalMerge(b,depth) }")
-	c.P("func (x *", name, ") CheckInitialized() error { return (*", first, ")(x).CheckInitialized() }")
 	c.P("func (x *", name, ") ProtoMarshal(b []byte,o ", c.rt("MarshalOptions"), ")([]byte,error){return (*", first, ")(x).ProtoMarshal(b,o)}")
 	c.P("func (x *", name, ") ProtoUnmarshal(b []byte,o ", c.rt("UnmarshalOptions"), ")error{return (*", first, ")(x).ProtoUnmarshal(b,o)}")
 	c.P("func (x *", name, ") ProtoCheck(o ", c.rt("UnmarshalOptions"), ")error{return (*", first, ")(x).ProtoCheck(o)}")
+}
+
+// Convenience methods are optional. Both standalone and shared codecs use
+// hooks directly, so omitting a convenience never changes wire behavior.
+func (c codec) convenience(m *protogen.Message) {
+	name := m.GoIdent
+	if optionalMethod(m, "Marshal") {
+		c.P("func (x *", name, ") Marshal() ([]byte,error) { return ", c.rt("Marshal"), "(x) }")
+	}
+	if optionalMethod(m, "Size") {
+		c.P("func (x *", name, ") Size() int {return x.ProtoSize(", c.rt("MarshalOptions"), "{})}")
+	}
+	if optionalMethod(m, "MarshalAppend") {
+		c.P("func (x *", name, ") MarshalAppend(b []byte)([]byte,error){return x.ProtoMarshal(b,", c.rt("MarshalOptions"), "{})}")
+	}
+	if optionalMethod(m, "Unmarshal") {
+		c.P("func (x *", name, ") Unmarshal(b []byte) error {return ", c.rt("Unmarshal"), "(b,x)}")
+	}
+	if optionalMethod(m, "UnmarshalMerge") {
+		c.P("// UnmarshalMerge merges partial wire data, deferring required-field checks to the caller.")
+		c.P("func (x *", name, ") UnmarshalMerge(b []byte,depth int)error{return x.ProtoUnmarshal(b,", c.rt("UnmarshalOptions"), "{RecursionLimit:depth})}")
+	}
+	if optionalMethod(m, "CheckInitialized") {
+		c.P("func (x *", name, ") CheckInitialized()error{return ", c.rt("CheckInitialized"), "(x)}")
+	}
 }
 
 // codec keeps the same import aliases for every emitted operation.

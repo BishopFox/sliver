@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"testing"
 
 	protobufs "github.com/bishopfox/sliver/protobuf"
@@ -67,40 +66,5 @@ func TestSetupGoPathContextCanceledBeforeWrites(t *testing.T) {
 	}
 	if _, err := os.Stat(destination); !os.IsNotExist(err) {
 		t.Fatalf("canceled preparation created source directory: %v", err)
-	}
-}
-
-func TestStaticProtobufHelperRewritesOnlyImport(t *testing.T) {
-	for _, alias := range []string{"", "messages "} {
-		source := []byte("package sliverpb\nimport " + alias + "\"google.golang.org/protobuf/proto\"\n" +
-			"// Keep google.golang.org/protobuf/proto as documentation.\n" +
-			"const runtimePath = \"google.golang.org/protobuf/proto\"\n")
-		original := bytes.Clone(source)
-		result, err := staticProtobufHelper(source)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !bytes.Equal(source, original) {
-			t.Fatal("preparing staged helper modified canonical input")
-		}
-		file, err := parser.ParseFile(token.NewFileSet(), "constants.go", result, parser.ParseComments)
-		if err != nil {
-			t.Fatal(err)
-		}
-		wantAlias := strings.TrimSpace(alias)
-		if wantAlias == "" {
-			wantAlias = "proto"
-		}
-		if len(file.Imports) != 1 || file.Imports[0].Name == nil || file.Imports[0].Name.Name != wantAlias ||
-			file.Imports[0].Path.Value != `"github.com/sliverarmory/protoc-wasm/staticproto"` {
-			t.Fatalf("unexpected rewritten imports: %s", result)
-		}
-		if !bytes.Contains(result, []byte(`const runtimePath = "google.golang.org/protobuf/proto"`)) ||
-			!bytes.Contains(result, []byte("// Keep google.golang.org/protobuf/proto as documentation.")) {
-			t.Fatal("helper conversion changed a literal or comment")
-		}
-	}
-	if _, err := staticProtobufHelper([]byte("package sliverpb\n")); err == nil {
-		t.Fatal("helper without the expected runtime import was accepted")
 	}
 }

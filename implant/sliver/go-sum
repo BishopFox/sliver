@@ -33,8 +33,8 @@ github.com/pkg/errors v0.9.1/go.mod h1:bwawxfHBFNV+L2hUp1rHADufV3IMtnDRdf1r5NINE
 github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZbAQM=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/sirupsen/logrus v1.7.0/go.mod h1:yWOB1SBYBC5VeMP7gHvWumXLIWorT60ONWic61uBYv0=
-github.com/sliverarmory/protoc-wasm v0.1.1-0.20261230023043-e74b5b257e97 h1:/RVdTPBC9GkCh0Jb8txw80157XpkgmdbK98PfiPQK74=
-github.com/sliverarmory/protoc-wasm v0.1.1-0.20261230023043-e74b5b257e97/go.mod h1:89CT9Xa4Z/bHdJydolgHCsVHFQETXCCi+H2QPn6t/T8=
+github.com/sliverarmory/protoc-wasm v0.1.1-0.20261230051911-de0639bb9562 h1:ZEcPXj0LPh6IH4qawAmxocrj2yBkg0mNiZK7QoEzkCY=
+github.com/sliverarmory/protoc-wasm v0.1.1-0.20261230051911-de0639bb9562/go.mod h1:89CT9Xa4Z/bHdJydolgHCsVHFQETXCCi+H2QPn6t/T8=
 github.com/sliverarmory/reflektor v0.0.10 h1:yL0i27PyviRIypaR1HEzSM4JlJV/imwv+ID0oy7zUsY=
 github.com/sliverarmory/reflektor v0.0.10/go.mod h1:DJSXyPWZsOhFWq9POXg3avIHL8IRyoBvG8yy317cgnc=
 github.com/stretchr/objx v0.1.0/go.mod h1:HFkY916IF+rwdDfMAkV7OtwuqBVzrE8GR6GFx+wExME=

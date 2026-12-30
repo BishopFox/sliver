@@ -27,9 +27,9 @@ import (
 	// {{end}}
 
 	"github.com/bishopfox/sliver/implant/sliver/source/handlers/tunnel_handlers"
-	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	"github.com/bishopfox/sliver/protobuf/commonpb"
 	pb "github.com/bishopfox/sliver/protobuf/sliverpb"
+	"google.golang.org/protobuf/proto"
 )
 
 // *** RPC Handlers ***

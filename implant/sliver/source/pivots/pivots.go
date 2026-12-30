@@ -34,8 +34,8 @@ import (
 
 	consts "github.com/bishopfox/sliver/implant/sliver/source/constants"
 	"github.com/bishopfox/sliver/implant/sliver/source/cryptography"
-	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	pb "github.com/bishopfox/sliver/protobuf/sliverpb"
+	"google.golang.org/protobuf/proto"
 )
 
 // MaxFrameLength bounds the payload size a pivot will allocate from a peer's

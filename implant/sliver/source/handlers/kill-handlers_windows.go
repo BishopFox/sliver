@@ -35,7 +35,7 @@ import (
 	"log"
 	// {{end}}
 
-	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
+	"google.golang.org/protobuf/proto"
 )
 
 var killHandlers = map[uint32]KillHandler{

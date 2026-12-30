@@ -5,6 +5,7 @@ package generate
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -81,7 +82,7 @@ func testStaticProtobufWorkspaceCase(t *testing.T, tc staticProtobufBuildCase) {
 		cleanupGeneratedArtifacts(t, filepath.Join(goConfig.ProjectDir, "bin", "compile-test"))
 	})
 	if tc.debug {
-		assertStaticWorkspaceCodecSelection(t, sourceDir)
+		assertStaticWorkspaceRuntimeImports(t, sourceDir)
 	}
 	deps := runStaticWorkspaceGo(t, goConfig, sourceDir, "list", "-deps", "-mod=vendor", "-tags=netgo", ".")
 	assertStaticWorkspaceDependencies(t, tc, deps)
@@ -91,12 +92,37 @@ func testStaticProtobufWorkspaceCase(t *testing.T, tc staticProtobufBuildCase) {
 	}
 }
 
-func assertStaticWorkspaceCodecSelection(t *testing.T, sourceDir string) {
+func assertStaticWorkspaceRuntimeImports(t *testing.T, sourceDir string) {
 	t.Helper()
-	for _, upstream := range []string{implantUpstreamCodec, dnsUpstreamCodec} {
-		if _, err := os.Stat(filepath.Join(sourceDir, "implant", "sliver", filepath.FromSlash(upstream))); !errors.Is(err, os.ErrNotExist) {
-			t.Fatalf("upstream codec retained in workspace: %s: %v", upstream, err)
+	coreDir := filepath.Join(sourceDir, "implant", "sliver", "source")
+	for _, adapter := range []string{"protobufcodec", "transports/dnsclient/protobuf_static.go", "transports/dnsclient/protobuf_upstream.go"} {
+		if _, err := os.Stat(filepath.Join(coreDir, filepath.FromSlash(adapter))); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("protobuf adapter retained in workspace: %s: %v", adapter, err)
 		}
+	}
+	staticImports := 0
+	err := filepath.WalkDir(coreDir, func(name string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if entry.IsDir() || !strings.HasSuffix(name, ".go") {
+			return nil
+		}
+		source, err := os.ReadFile(name)
+		if err != nil {
+			return err
+		}
+		imports := protobufSourceImports(t, name, source)
+		if imports["google.golang.org/protobuf/proto"] {
+			t.Errorf("staged source retains upstream runtime: %s", name)
+		}
+		if imports["github.com/sliverarmory/protoc-wasm/staticproto"] {
+			staticImports++
+		}
+		return nil
+	})
+	if err != nil || staticImports == 0 {
+		t.Fatalf("workspace static imports: count=%d err=%v", staticImports, err)
 	}
 }
 
@@ -143,9 +169,13 @@ func replayStaticWorkspaceTests(t *testing.T, config *gogo.GoConfig, sourceDir s
 	if config.GOOS == "darwin" {
 		testArgs = append(testArgs, "-ldflags=-checklinkname=0")
 	}
-	runStaticWorkspaceGo(t, config, sourceDir, append(testArgs, "./implant/sliver/source/protobufcodec")...)
+	// Other transport test files reference features disabled by this build's
+	// templates. The shared protobuf contract is self-contained; compile it on
+	// its own while the complete implant package is covered by the build above.
+	transportArgs := append(append([]string{}, testArgs...), "./implant/sliver/source/transports/protobuf_test.go")
+	runStaticWorkspaceGo(t, config, sourceDir, transportArgs...)
 	if dns {
-		dnsArgs := append(append([]string{}, testArgs...), "-run", "^Test(SplitBuffer|PollAndClearMsgRoundTrip|SubdataSpace|JoinSubdata)", "./implant/sliver/source/transports/dnsclient")
+		dnsArgs := append(append([]string{}, testArgs...), "-run", "^Test(ImplantProtobuf|SplitBuffer|PollAndClearMsgRoundTrip|SubdataSpace|JoinSubdata)", "./implant/sliver/source/transports/dnsclient")
 		runStaticWorkspaceGo(t, config, sourceDir, dnsArgs...)
 	}
 }

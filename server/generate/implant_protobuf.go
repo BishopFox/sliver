@@ -1,7 +1,6 @@
 package generate
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -11,35 +10,6 @@ import (
 	"github.com/bishopfox/sliver/server/build/core/workspace"
 	"github.com/bishopfox/sliver/util/protogen"
 )
-
-const (
-	implantUpstreamCodec = "source/protobufcodec/codec_upstream.go"
-	implantStaticCodec   = "source/protobufcodec/codec_static.go"
-	dnsUpstreamCodec     = "source/transports/dnsclient/protobuf_upstream.go"
-	dnsStaticCodec       = "source/transports/dnsclient/protobuf_static.go"
-)
-
-func sliverUpstreamProtobufSource(path string) bool {
-	return path == implantUpstreamCodec || path == dnsUpstreamCodec
-}
-
-func selectSliverStaticProtobufSource(path string, source []byte) ([]byte, error) {
-	if path != implantStaticCodec && path != dnsStaticCodec {
-		return source, nil
-	}
-	constraint, remaining, found := bytes.Cut(source, []byte("\n"))
-	if !found || !bytes.Equal(bytes.TrimSuffix(constraint, []byte("\r")), []byte("//go:build sliver_staticpb")) {
-		return nil, fmt.Errorf("static protobuf source %s has an unexpected build constraint", path)
-	}
-	separator, body, found := bytes.Cut(remaining, []byte("\n"))
-	if !found || len(bytes.TrimSuffix(separator, []byte("\r"))) != 0 {
-		return nil, fmt.Errorf("static protobuf source %s has no blank line after its build constraint", path)
-	}
-	// The private workspace contains only the selected implementation and can
-	// therefore be rebuilt without an additional build tag. Preserve the body
-	// byte-for-byte, including the checkout's LF or CRLF line endings.
-	return body, nil
-}
 
 type protobufSchemaProvenance struct {
 	Path   string `json:"path"`

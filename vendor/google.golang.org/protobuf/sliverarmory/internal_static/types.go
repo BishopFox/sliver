@@ -3,7 +3,6 @@ package internal_static
 import (
 	"fmt"
 	"math"
-	"strings"
 
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -75,87 +74,46 @@ func fieldType(g *protogen.GeneratedFile, f *protogen.Field) string {
 	}
 }
 
-// Keep the getter names selected by protogen, even when a new static method
-// takes the same name as a field (e.g. Size() and GetSize()).
+// Preserve the names selected by upstream protogen for storage and getters.
+// Static conveniences must yield to this API, never rename schema fields.
 func accessor(f *protogen.Field) string { return f.GoName }
 
-func storage(f *protogen.Field) string {
-	if realOneof(f) || f.Desc.IsExtension() {
-		// A wrapper's field is on a different type from the message methods.
-		return f.GoName
-	}
-	return storageName(f.Parent, f.GoName)
-}
+func storage(f *protogen.Field) string      { return f.GoName }
+func oneofStorage(o *protogen.Oneof) string { return o.GoName }
 
-func oneofStorage(o *protogen.Oneof) string { return storageName(o.Parent, o.GoName) }
-
-func methodName(m *protogen.Message, name string) bool {
-	switch name {
-	case "Size", "Marshal", "MarshalAppend", "Unmarshal", "UnmarshalMerge",
-		"CheckInitialized", "Reset", "GetUnknown", "SetUnknown",
-		"ProtoUnknown", "ProtoSetUnknown", "ProtoEqual", "ProtoNew", "ProtoMerge",
-		"ProtoMarshal", "ProtoUnmarshal", "ProtoCheck", "ProtoExtensions", "ProtoValid", "ProtoSize":
-		return true
-	}
-	for _, prefix := range []string{"Get", "Set", "Has", "Clear"} {
-		if suffix, ok := strings.CutPrefix(name, prefix); ok {
-			for _, f := range m.Fields {
-				if accessor(f) == suffix && (prefix == "Get" || prefix == "Set" || f.Desc.HasPresence()) {
-					return true
-				}
-			}
-			for _, o := range m.Oneofs {
-				if !o.Desc.IsSynthetic() && o.GoName == suffix && prefix != "Set" {
-					return true
-				}
-			}
-		}
-	}
-	return false
-}
-
-func storageName(m *protogen.Message, name string) string {
-	if !methodName(m, name) {
-		return name
-	}
-	// Leave unrelated names alone, including any already ending in '_'.
-	// Resolve colliding names in declaration order without mutating protogen.
-	var fields []string
-	used := make(map[string]bool)
+// A oneof case's field is stored on its wrapper, not the parent message.
+// Its getter is still part of the parent's upstream API.
+func upstreamMember(m *protogen.Message, name string) bool {
 	for _, f := range m.Fields {
-		n := f.GoName
-		if realOneof(f) {
-			if f.Oneof.Fields[0] != f {
-				continue
-			}
-			n = f.Oneof.GoName
+		if (!realOneof(f) && name == storage(f)) || name == "Get"+accessor(f) {
+			return true
 		}
-		fields = append(fields, n)
-		used[n] = true
 	}
-	for _, n := range fields {
-		if !methodName(m, n) {
-			continue
-		}
-		candidate := n + "_"
-		for used[candidate] || methodName(m, candidate) {
-			candidate += "_"
-		}
-		if n == name {
-			return candidate
-		}
-		used[candidate] = true
-	}
-	panic("missing static storage field " + name)
-}
-
-func hasUnknownField(m *protogen.Message) bool {
-	for _, f := range m.Fields {
-		if accessor(f) == "Unknown" || (realOneof(f) && f.Oneof.GoName == "Unknown") {
+	for _, o := range m.Oneofs {
+		if !o.Desc.IsSynthetic() && (name == oneofStorage(o) || name == "Get"+o.GoName) {
 			return true
 		}
 	}
 	return false
+}
+
+func optionalMethod(m *protogen.Message, name string) bool { return !upstreamMember(m, name) }
+
+// Fixed codec hooks are needed for staticproto.Message. Reject conflicts
+// explicitly instead of silently changing the upstream API or emitting Go
+// that cannot compile. ProtoExtensions is only a hook on extendable messages.
+func checkMethodNames(m *protogen.Message) error {
+	names := []string{"Reset", "ProtoNew", "ProtoValid", "ProtoEqual", "ProtoMerge",
+		"ProtoSize", "ProtoMarshal", "ProtoUnmarshal", "ProtoCheck", "ProtoUnknown", "ProtoSetUnknown"}
+	if extendable(m) {
+		names = append(names, "ProtoExtensions")
+	}
+	for _, name := range names {
+		if upstreamMember(m, name) {
+			return fmt.Errorf("mode=static: %s: upstream Go member %s conflicts with required codec hook %s; schema names are preserved (use mode=upstream or change the schema)", m.Desc.FullName(), name, name)
+		}
+	}
+	return nil
 }
 
 func genMessage(g *protogen.GeneratedFile, m *protogen.Message) {
@@ -178,8 +136,10 @@ func genMessage(g *protogen.GeneratedFile, m *protogen.Message) {
 	g.P("func (x *", m.GoIdent, ") Reset() { *x = ", m.GoIdent, "{} }")
 	g.P("func (x *", m.GoIdent, ") ProtoUnknown() []byte { if x == nil { return nil }; return x.unknownFields }")
 	g.P("func (x *", m.GoIdent, ") ProtoSetUnknown(v []byte) { x.unknownFields = v }")
-	if !hasUnknownField(m) {
+	if optionalMethod(m, "GetUnknown") {
 		g.P("func (x *", m.GoIdent, ") GetUnknown() []byte { return x.ProtoUnknown() }")
+	}
+	if optionalMethod(m, "GetUnknown") && optionalMethod(m, "SetUnknown") {
 		g.P("func (x *", m.GoIdent, ") SetUnknown(v []byte) { x.ProtoSetUnknown(v) }")
 	}
 	for _, o := range m.Oneofs {
@@ -193,8 +153,12 @@ func genMessage(g *protogen.GeneratedFile, m *protogen.Message) {
 			g.P("func (*", f.GoIdent, ") ", group, "() {}")
 		}
 		g.P("func (x *", m.GoIdent, ") Get", o.GoName, "() ", group, " { if x == nil { return nil }; return x.", oneofStorage(o), " }")
-		g.P("func (x *", m.GoIdent, ") Has", o.GoName, "() bool { return x.Get", o.GoName, "() != nil }")
-		g.P("func (x *", m.GoIdent, ") Clear", o.GoName, "() { x.", oneofStorage(o), " = nil }")
+		if optionalMethod(m, "Has"+o.GoName) {
+			g.P("func (x *", m.GoIdent, ") Has", o.GoName, "() bool { return x.Get", o.GoName, "() != nil }")
+		}
+		if optionalMethod(m, "Clear"+o.GoName) {
+			g.P("func (x *", m.GoIdent, ") Clear", o.GoName, "() { x.", oneofStorage(o), " = nil }")
+		}
 	}
 	for _, f := range m.Fields {
 		genAccessors(g, m, f)
@@ -217,28 +181,44 @@ func genAccessors(g *protogen.GeneratedFile, m *protogen.Message, f *protogen.Fi
 	}
 	g.P("return ", fallback)
 	g.P("}")
-	g.P("func (x *", m.GoIdent, ") Set", name, "(v ", typ, ") {")
+	if optionalMethod(m, "Set"+name) {
+		g.P("func (x *", m.GoIdent, ") Set", name, "(v ", typ, ") {")
+		genSetter(g, f, "v")
+		g.P("}")
+	}
+	if realOneof(f) {
+		if optionalMethod(m, "Has"+name) {
+			g.P("func (x *", m.GoIdent, ") Has", name, "() bool { w, _ := x.Get", f.Oneof.GoName, "().(*", f.GoIdent, "); return w != nil }")
+		}
+		if optionalMethod(m, "Clear"+name) {
+			g.P("func (x *", m.GoIdent, ") Clear", name, "() { if w, _ := x.Get", f.Oneof.GoName, "().(*", f.GoIdent, "); w != nil { x.", oneofStorage(f.Oneof), " = nil } }")
+		}
+	} else if f.Desc.HasPresence() {
+		if optionalMethod(m, "Has"+name) {
+			g.P("func (x *", m.GoIdent, ") Has", name, "() bool { return x != nil && x.", member, " != nil }")
+		}
+		if optionalMethod(m, "Clear"+name) {
+			g.P("func (x *", m.GoIdent, ") Clear", name, "() { x.", member, " = nil }")
+		}
+	}
+}
+
+// Share assignment semantics between optional setters and the wire decoder.
+// The decoder must not depend on conveniences that may have been omitted.
+func genSetter(g *protogen.GeneratedFile, f *protogen.Field, value string) {
 	if f.Desc.HasPresence() && f.Desc.Kind() == protoreflect.BytesKind {
-		g.P("if v == nil { v = []byte{} }")
+		g.P("if ", value, " == nil { ", value, " = []byte{} }")
 	}
 	switch {
 	case realOneof(f):
 		if f.Message != nil {
-			g.P("if v == nil { x.", oneofStorage(f.Oneof), " = nil; return }")
+			g.P("if ", value, " == nil { x.", oneofStorage(f.Oneof), " = nil; return }")
 		}
-		g.P("x.", oneofStorage(f.Oneof), " = &", f.GoIdent, "{", name, ": v}")
+		g.P("x.", oneofStorage(f.Oneof), " = &", f.GoIdent, "{", storage(f), ": ", value, "}")
 	case isPointer(f):
-		g.P("x.", member, " = &v")
+		g.P("x.", storage(f), " = &", value)
 	default:
-		g.P("x.", member, " = v")
-	}
-	g.P("}")
-	if realOneof(f) {
-		g.P("func (x *", m.GoIdent, ") Has", name, "() bool { w, _ := x.Get", f.Oneof.GoName, "().(*", f.GoIdent, "); return w != nil }")
-		g.P("func (x *", m.GoIdent, ") Clear", name, "() { if x.Has", name, "() { x.", oneofStorage(f.Oneof), " = nil } }")
-	} else if f.Desc.HasPresence() {
-		g.P("func (x *", m.GoIdent, ") Has", name, "() bool { return x != nil && x.", member, " != nil }")
-		g.P("func (x *", m.GoIdent, ") Clear", name, "() { x.", member, " = nil }")
+		g.P("x.", storage(f), " = ", value)
 	}
 }
 

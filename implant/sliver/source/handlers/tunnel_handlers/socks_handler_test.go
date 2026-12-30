@@ -14,11 +14,11 @@ import (
 	"testing/synctest"
 	"time"
 
-	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	"github.com/bishopfox/sliver/implant/sliver/source/transports"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
 	"github.com/things-go/go-socks5"
 	"github.com/things-go/go-socks5/statute"
+	"google.golang.org/protobuf/proto"
 )
 
 func newSocksTunnelState(onClose ...func()) *socksTunnelState {

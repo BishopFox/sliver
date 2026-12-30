@@ -1,16 +1,10 @@
 package assets
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
-	"go/ast"
-	"go/format"
-	"go/parser"
-	"go/token"
 	"os"
-	"strconv"
 
 	protobufs "github.com/bishopfox/sliver/protobuf"
 	"github.com/bishopfox/sliver/util/protogen"
@@ -52,11 +46,9 @@ func SetupGoPathContext(ctx context.Context, sourceDir string, includeDNS bool) 
 		if err != nil {
 			return fmt.Errorf("read protobuf helper %s: %w", name, err)
 		}
-		if name == "constants.go" {
-			source, err = staticProtobufHelper(source)
-			if err != nil {
-				return fmt.Errorf("prepare static protobuf helper %s: %w", name, err)
-			}
+		source, err = protogen.RewriteRuntimeImports(name, source)
+		if err != nil {
+			return fmt.Errorf("prepare static protobuf helper %s: %w", name, err)
 		}
 		file, err := root.OpenFile("protobuf/sliverpb/"+name, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
 		if err != nil {
@@ -68,40 +60,4 @@ func SetupGoPathContext(ctx context.Context, sourceDir string, includeDNS bool) 
 		}
 	}
 	return nil
-}
-
-// staticProtobufHelper changes only the runtime import in the staged copy of
-// shared helpers. Parsing preserves literals and comments containing that path.
-func staticProtobufHelper(source []byte) ([]byte, error) {
-	files := token.NewFileSet()
-	file, err := parser.ParseFile(files, "constants.go", source, parser.ParseComments)
-	if err != nil {
-		return nil, err
-	}
-	found := false
-	for _, imp := range file.Imports {
-		path, err := strconv.Unquote(imp.Path.Value)
-		if err != nil {
-			return nil, err
-		}
-		if path != "google.golang.org/protobuf/proto" {
-			continue
-		}
-		if found {
-			return nil, errors.New("protobuf helper has duplicate upstream runtime imports")
-		}
-		if imp.Name == nil {
-			imp.Name = ast.NewIdent("proto")
-		}
-		imp.Path.Value = strconv.Quote("github.com/sliverarmory/protoc-wasm/staticproto")
-		found = true
-	}
-	if !found {
-		return nil, errors.New("protobuf helper has no upstream runtime import")
-	}
-	var output bytes.Buffer
-	if err := format.Node(&output, files, file); err != nil {
-		return nil, err
-	}
-	return output.Bytes(), nil
 }

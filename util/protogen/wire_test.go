@@ -91,7 +91,8 @@ func staticWireGoTool(t *testing.T) (string, string) {
 
 func stageStaticWireRuntime(t *testing.T, root, workspace string) {
 	t.Helper()
-	modules, err := os.ReadFile(filepath.Join(root, "vendor", "modules.txt"))
+	implantVendor := filepath.Join(root, "implant", "sliver", "vendor")
+	modules, err := os.ReadFile(filepath.Join(implantVendor, "modules.txt"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +115,7 @@ func stageStaticWireRuntime(t *testing.T, root, workspace string) {
 	if err := os.MkdirAll(filepath.Dir(filepath.Join(workspace, runtimePath)), 0700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.CopyFS(filepath.Join(workspace, runtimePath), os.DirFS(filepath.Join(root, runtimePath))); err != nil {
+	if err := os.CopyFS(filepath.Join(workspace, runtimePath), os.DirFS(filepath.Join(implantVendor, filepath.FromSlash(module), "staticproto"))); err != nil {
 		t.Fatal(err)
 	}
 	manifest := fmt.Sprintf("# %s %s\n## explicit; go 1.25.0\n%s/staticproto\n%s/staticproto/wire\n", module, version, module, module)

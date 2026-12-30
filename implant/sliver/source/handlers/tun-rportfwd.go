@@ -26,12 +26,12 @@ import (
 	// {{end}}
 	"time"
 
-	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	rportfwd "github.com/bishopfox/sliver/implant/sliver/source/rportfwd"
 	"github.com/bishopfox/sliver/implant/sliver/source/tcpproxy"
 	"github.com/bishopfox/sliver/implant/sliver/source/transports"
 	"github.com/bishopfox/sliver/protobuf/commonpb"
 	pb "github.com/bishopfox/sliver/protobuf/sliverpb"
+	"google.golang.org/protobuf/proto"
 )
 
 var (

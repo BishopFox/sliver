@@ -14,7 +14,12 @@ The default `--go_opt=mode=upstream` uses `internal_gengo`.
 `--go_opt=mode=static` selects [internal_static](internal_static), which emits
 typed structs and binary codecs for [staticproto](../staticproto). The
 generator reads descriptors at generation time. Static output uses numeric
-tags and typed field operations. Keep schema names and string or byte defaults
+tags and typed field operations. Preserve upstream protogen's exported field,
+getter and oneof storage names. Optional methods yield to that API; required
+codec-hook collisions are generation errors, as documented in the
+[collision policy](../README.md#field-names-and-method-collisions). Codecs must
+not call optional convenience methods, including setters and presence helpers.
+Keep schema names and string or byte defaults
 out of generated literals. The caller supplies these values as described in
 the [static API guide](../README.md#static-go-messages). After changing static output,
 run `./tools/update-static-types.sh` and `go test ./...` from the repository

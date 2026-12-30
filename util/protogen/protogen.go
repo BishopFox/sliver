@@ -14,7 +14,7 @@ import (
 )
 
 // SourceRevision pins the compiler, generator and static runtime together.
-const SourceRevision = "e74b5b257e9752d185eddeba602e1a1aaabb392c"
+const SourceRevision = "de0639bb956269c8791533a5266b88737cf4df05"
 
 // Identity binds builder identity and retained build inputs to the published
 // compiler, generator and runtime revision.

@@ -9,7 +9,9 @@ import (
 	"github.com/sliverarmory/protoc-wasm/staticproto/wire"
 )
 
-// Message is implemented by pointers to static messages.
+// Message is implemented by pointers to static messages. Only codec hooks and
+// the upstream-compatible Reset method are required; convenience methods may
+// be omitted when their names collide with schema fields or getters.
 type Message interface {
 	ProtoNew() Message
 	ProtoValid() bool
@@ -19,11 +21,7 @@ type Message interface {
 	ProtoMarshal([]byte, MarshalOptions) ([]byte, error)
 	ProtoUnmarshal([]byte, UnmarshalOptions) error
 	ProtoCheck(UnmarshalOptions) error
-	CheckInitialized() error
 	Reset()
-	Size() int
-	MarshalAppend([]byte) ([]byte, error)
-	Unmarshal([]byte) error
 	ProtoUnknown() []byte
 	ProtoSetUnknown([]byte)
 }
@@ -68,7 +66,7 @@ func CheckInitialized(m Message) error {
 	if m == nil {
 		return nil
 	}
-	return m.CheckInitialized()
+	return m.ProtoCheck(UnmarshalOptions{RecursionLimit: RecursionLimit})
 }
 
 func Size(m Message) int { return MarshalOptions{}.Size(m) }
@@ -84,7 +82,7 @@ func (o MarshalOptions) Marshal(m Message) ([]byte, error) {
 	if m == nil {
 		return nil, nil
 	}
-	return m.ProtoMarshal(make([]byte, 0, m.Size()), o)
+	return m.ProtoMarshal(make([]byte, 0, m.ProtoSize(o)), o)
 }
 
 func MarshalAppend(dst []byte, m Message) ([]byte, error) {

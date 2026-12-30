@@ -46,7 +46,7 @@ import (
 	"github.com/bishopfox/sliver/implant/sliver/source/version"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
 
-	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
+	"google.golang.org/protobuf/proto"
 
 	// {{if .Config.IsService}}
 	"golang.org/x/sys/windows/svc"

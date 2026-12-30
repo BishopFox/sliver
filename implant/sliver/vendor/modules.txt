@@ -52,7 +52,7 @@ github.com/miekg/dns
 # github.com/pmezard/go-difflib v1.0.0
 ## explicit
 github.com/pmezard/go-difflib/difflib
-# github.com/sliverarmory/protoc-wasm v0.1.1-0.20261230023043-e74b5b257e97
+# github.com/sliverarmory/protoc-wasm v0.1.1-0.20261230051911-de0639bb9562
 ## explicit; go 1.25.0
 github.com/sliverarmory/protoc-wasm/staticproto
 github.com/sliverarmory/protoc-wasm/staticproto/wire

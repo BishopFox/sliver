@@ -31,8 +31,8 @@ import (
 	"time"
 
 	"github.com/bishopfox/sliver/implant/sliver/source/encoders"
-	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	"github.com/bishopfox/sliver/protobuf/dnspb"
+	"google.golang.org/protobuf/proto"
 )
 
 type errorEncoder struct {
@@ -45,11 +45,6 @@ func (e errorEncoder) Encode([]byte) ([]byte, error) {
 
 func (e errorEncoder) Decode([]byte) ([]byte, error) {
 	return nil, e.err
-}
-
-func dnsMessageWithSize(message *dnspb.DNSMessage, size uint32) *dnspb.DNSMessage {
-	setDNSMessageSize(message, size)
-	return message
 }
 
 const (
@@ -87,6 +82,29 @@ func randomData(size int) []byte {
 	buf := make([]byte, size)
 	rand.Read(buf)
 	return buf
+}
+
+func TestImplantProtobufDNSMessageSizeRoundTrip(t *testing.T) {
+	for _, size := range []uint32{0, 1, 1 << 31, ^uint32(0)} {
+		messages := []*dnspb.DNSMessage{
+			{Size: size},
+			{},
+		}
+		messages[1].Size = size
+		for _, message := range messages {
+			data, err := proto.Marshal(message)
+			if err != nil {
+				t.Fatal(err)
+			}
+			decoded := new(dnspb.DNSMessage)
+			if err := proto.Unmarshal(data, decoded); err != nil {
+				t.Fatal(err)
+			}
+			if decoded.Size != size || decoded.GetSize() != size {
+				t.Fatalf("decoded size = %d, want %d", decoded.Size, size)
+			}
+		}
+	}
 }
 
 func isBase32String(value string) bool {
@@ -174,7 +192,7 @@ func TestSplitBufferErrors(t *testing.T) {
 	}
 
 	encodeErr := errors.New("encode failed")
-	msg := dnsMessageWithSize(&dnspb.DNSMessage{Type: dnspb.DNSMessageType_DATA_FROM_IMPLANT}, 1)
+	msg := &dnspb.DNSMessage{Type: dnspb.DNSMessageType_DATA_FROM_IMPLANT, Size: 1}
 	if _, err := client.SplitBuffer(msg, errorEncoder{err: encodeErr}, []byte{1}); !errors.Is(err, encodeErr) {
 		t.Fatalf("Expected %s, got %v", encodeErr, err)
 	}
@@ -192,9 +210,10 @@ func TestSplitBufferErrors(t *testing.T) {
 func TestSplitBufferDomainConstraints(t *testing.T) {
 	client := NewDNSClient(parent1, opts)
 	testData := randomData(8192)
-	msg := dnsMessageWithSize(&dnspb.DNSMessage{
+	msg := &dnspb.DNSMessage{
 		Type: dnspb.DNSMessageType_DATA_FROM_IMPLANT,
-	}, uint32(len(testData)))
+		Size: uint32(len(testData)),
+	}
 	domains, err := client.SplitBuffer(msg, encoders.Base32Encoder{}, testData)
 	if err != nil {
 		t.Fatalf("Unexpected error splitting buffer: %s", err)
@@ -221,10 +240,11 @@ func TestSplitBufferDomainConstraints(t *testing.T) {
 func TestSendInitAllowsEmptyResponses(t *testing.T) {
 	client := NewDNSClient(parent1, opts)
 	testData := randomData(4096)
-	msg := dnsMessageWithSize(&dnspb.DNSMessage{
+	msg := &dnspb.DNSMessage{
 		Type: dnspb.DNSMessageType_INIT,
 		ID:   1,
-	}, uint32(len(testData)))
+		Size: uint32(len(testData)),
+	}
 	domains, err := client.SplitBuffer(msg, encoders.Base32Encoder{}, testData)
 	if err != nil {
 		t.Fatalf("Unexpected error splitting buffer: %s", err)
@@ -308,7 +328,7 @@ func TestReadBootstrapFragmentedResponse(t *testing.T) {
 			client.dnsSessionID = 42
 			client.noTXT = noTXT
 			data := randomData(3500)
-			manifest, err := proto.Marshal(dnsMessageWithSize(&dnspb.DNSMessage{Type: dnspb.DNSMessageType_MANIFEST, ID: 0x0100002a}, uint32(len(data))))
+			manifest, err := proto.Marshal(&dnspb.DNSMessage{Type: dnspb.DNSMessageType_MANIFEST, ID: 0x0100002a, Size: uint32(len(data))})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -332,11 +352,11 @@ func TestReadBootstrapRejectsInvalidManifestAndChunks(t *testing.T) {
 	client.dnsSessionID = 42
 	resolver := &bootstrapResolver{parent: parent1, data: randomData(3500)}
 	for _, manifest := range []*dnspb.DNSMessage{
-		dnsMessageWithSize(&dnspb.DNSMessage{Type: dnspb.DNSMessageType_INIT, ID: 42}, 3500),
-		dnsMessageWithSize(&dnspb.DNSMessage{Type: dnspb.DNSMessageType_MANIFEST, ID: 43}, 3500),
+		{Type: dnspb.DNSMessageType_INIT, ID: 42, Size: 3500},
+		{Type: dnspb.DNSMessageType_MANIFEST, ID: 43, Size: 3500},
 		{Type: dnspb.DNSMessageType_MANIFEST, ID: 42},
-		dnsMessageWithSize(&dnspb.DNSMessage{Type: dnspb.DNSMessageType_MANIFEST, ID: 42}, maxBootstrapSize+1),
-		dnsMessageWithSize(&dnspb.DNSMessage{Type: dnspb.DNSMessageType_MANIFEST, ID: 42, Data: []byte{1}}, 3500),
+		{Type: dnspb.DNSMessageType_MANIFEST, ID: 42, Size: maxBootstrapSize + 1},
+		{Type: dnspb.DNSMessageType_MANIFEST, ID: 42, Size: 3500, Data: []byte{1}},
 	} {
 		data, err := proto.Marshal(manifest)
 		if err != nil {
@@ -349,7 +369,7 @@ func TestReadBootstrapRejectsInvalidManifestAndChunks(t *testing.T) {
 	if resolver.queries != 0 {
 		t.Fatal("requested chunks for invalid manifest")
 	}
-	manifest, err := proto.Marshal(dnsMessageWithSize(&dnspb.DNSMessage{Type: dnspb.DNSMessageType_MANIFEST, ID: 42}, 3500))
+	manifest, err := proto.Marshal(&dnspb.DNSMessage{Type: dnspb.DNSMessageType_MANIFEST, ID: 42, Size: 3500})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -365,9 +385,10 @@ func TestReadBootstrapRejectsInvalidManifestAndChunks(t *testing.T) {
 }
 
 func clientSplitBuffer(t *testing.T, client *SliverDNSClient, encoder encoders.Encoder, testData []byte) {
-	msg := dnsMessageWithSize(&dnspb.DNSMessage{
+	msg := &dnspb.DNSMessage{
 		Type: dnspb.DNSMessageType_DATA_FROM_IMPLANT,
-	}, uint32(len(testData)))
+		Size: uint32(len(testData)),
+	}
 	domains, err := client.SplitBuffer(msg, encoder, testData)
 	if err != nil {
 		t.Fatalf("Unexpected error splitting buffer: %s", err)

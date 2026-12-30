@@ -7,9 +7,10 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"go/build"
+	"go/parser"
+	"go/token"
+	"io/fs"
 	"os"
-	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -17,7 +18,6 @@ import (
 
 	implant "github.com/bishopfox/sliver/implant/sliver"
 	protobufs "github.com/bishopfox/sliver/protobuf"
-	"github.com/bishopfox/sliver/protobuf/clientpb"
 	"github.com/bishopfox/sliver/server/build/core/workspace"
 	"github.com/bishopfox/sliver/util/protogen"
 )
@@ -30,80 +30,75 @@ func TestSliverCoreAdapterSourceCancellation(t *testing.T) {
 	}
 }
 
-func TestSliverCoreAdapterStaticProtobufSelection(t *testing.T) {
-	config := &clientpb.ImplantConfig{}
-	for _, name := range []string{implantUpstreamCodec, dnsUpstreamCodec} {
-		if _, include := sliverStagedPath(t.TempDir(), name, path.Base(name), config); include {
-			t.Fatalf("upstream codec %s was selected for an implant workspace", name)
+func TestSliverCoreAdapterStaticProtobufImports(t *testing.T) {
+	rewritten := 0
+	err := fs.WalkDir(implant.FS, "source", func(name string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
 		}
+		if entry.IsDir() || !strings.HasSuffix(name, ".go") {
+			return nil
+		}
+		if testSliverStaticProtobufImport(t, name) {
+			rewritten++
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, name := range []string{implantStaticCodec, dnsStaticCodec} {
-		t.Run(name, func(t *testing.T) {
-			source, err := implant.FS.ReadFile(name)
-			if err != nil {
-				t.Fatal(err)
-			}
-			original := bytes.Clone(source)
-			staged, err := selectSliverStaticProtobufSource(name, source)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !bytes.Equal(source, original) {
-				t.Fatal("codec selection modified canonical source")
-			}
-			directory := t.TempDir()
-			if err := os.WriteFile(filepath.Join(directory, path.Base(name)), staged, 0600); err != nil {
-				t.Fatal(err)
-			}
-			matches, err := build.Default.MatchFile(directory, path.Base(name))
-			if err != nil || !matches {
-				t.Fatalf("selected codec requires additional build tags: match=%t err=%v", matches, err)
-			}
-			if _, include := sliverStagedPath(directory, name, path.Base(name), config); !include {
-				t.Fatal("static codec was excluded from staged source")
-			}
-		})
-	}
-	if _, err := selectSliverStaticProtobufSource(implantStaticCodec, []byte("package protobufcodec\n")); err == nil {
-		t.Fatal("static codec with an unexpected build constraint was accepted")
-	}
-	unrelated := []byte("//go:build linux\n\npackage unrelated\n")
-	got, err := selectSliverStaticProtobufSource("source/unrelated.go", unrelated)
-	if err != nil || !bytes.Equal(got, unrelated) {
-		t.Fatalf("codec selection modified unrelated source: %v", err)
+	if rewritten == 0 {
+		t.Fatal("no upstream runtime imports were selected for the workspace")
 	}
 }
 
-func TestSliverCoreAdapterStaticProtobufLineEndings(t *testing.T) {
-	for _, name := range []string{implantStaticCodec, dnsStaticCodec} {
-		for _, ending := range []struct{ name, value string }{{"LF", "\n"}, {"CRLF", "\r\n"}} {
-			t.Run(name+"/"+ending.name, func(t *testing.T) {
-				body := []byte("package protobufcodec" + ending.value + ending.value + "// Preserve the staged body." + ending.value)
-				source := append([]byte("//go:build sliver_staticpb"+ending.value+ending.value), body...)
-				original := bytes.Clone(source)
-				got, err := selectSliverStaticProtobufSource(name, source)
-				if err != nil {
-					t.Fatal(err)
-				}
-				if !bytes.Equal(got, body) || !bytes.Equal(source, original) {
-					t.Fatal("codec selection changed the body or original input")
-				}
-			})
-		}
+func testSliverStaticProtobufImport(t *testing.T, name string) bool {
+	t.Helper()
+	source, err := implant.FS.ReadFile(name)
+	if err != nil {
+		t.Fatal(err)
 	}
+	original := bytes.Clone(source)
+	canonical := protobufSourceImports(t, name, source)
+	if canonical["github.com/sliverarmory/protoc-wasm/staticproto"] ||
+		canonical["github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"] {
+		t.Fatalf("canonical implant source %s uses a static runtime adapter", name)
+	}
+	staged, err := protogen.RewriteRuntimeImports(name, source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(source, original) {
+		t.Fatalf("staging modified canonical source %s", name)
+	}
+	if !canonical["google.golang.org/protobuf/proto"] {
+		if !bytes.Equal(staged, source) {
+			t.Fatalf("staging modified unrelated source %s", name)
+		}
+		return false
+	}
+	imports := protobufSourceImports(t, name, staged)
+	if imports["google.golang.org/protobuf/proto"] || !imports["github.com/sliverarmory/protoc-wasm/staticproto"] {
+		t.Fatalf("staged source %s did not select the static runtime", name)
+	}
+	return true
 }
 
-func TestSliverCoreAdapterStaticProtobufConstraintGuards(t *testing.T) {
-	for _, source := range []string{
-		"//go:build other\r\n\r\npackage protobufcodec\r\n",
-		"//go:build sliver_staticpb && windows\r\n\r\npackage protobufcodec\r\n",
-		"//go:build sliver_staticpb\r\npackage protobufcodec\r\n",
-		"//go:build sliver_staticpb\n",
-	} {
-		if _, err := selectSliverStaticProtobufSource(implantStaticCodec, []byte(source)); err == nil {
-			t.Fatalf("accepted malformed codec constraint: %q", source)
-		}
+func protobufSourceImports(t *testing.T, name string, source []byte) map[string]bool {
+	t.Helper()
+	file, err := parser.ParseFile(token.NewFileSet(), name, source, parser.ImportsOnly)
+	if err != nil {
+		t.Fatal(err)
 	}
+	imports := make(map[string]bool)
+	for _, imp := range file.Imports {
+		value, err := strconv.Unquote(imp.Path.Value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		imports[value] = true
+	}
+	return imports
 }
 
 func TestSliverCoreAdapterProtobufProvenance(t *testing.T) {

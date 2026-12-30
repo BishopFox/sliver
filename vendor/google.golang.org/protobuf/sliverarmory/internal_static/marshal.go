@@ -25,11 +25,9 @@ func wireType(f *protogen.Field) protowire.Type {
 	}
 }
 
-// Size and MarshalAppend share the same traversal and presence checks.
+// Sizing and marshaling share the same traversal and presence checks.
 func (c codec) marshal(m *protogen.Message) {
 	name := m.GoIdent.GoName
-	c.P("func (x *", name, ") Marshal() ([]byte,error) { return ", c.rt("Marshal"), "(x) }")
-	c.P("func (x *", name, ") Size() int {return x.ProtoSize(", c.rt("MarshalOptions"), "{})}")
 	c.P("func (x *", name, ") ProtoSize(o ", c.rt("MarshalOptions"), ") int {")
 	c.P("if x == nil { return 0 }")
 	if extendable(m) {
@@ -43,7 +41,6 @@ func (c codec) marshal(m *protogen.Message) {
 	}
 	c.P("return n")
 	c.P("}")
-	c.P("func (x *", name, ") MarshalAppend(b []byte)([]byte,error){return x.ProtoMarshal(b,", c.rt("MarshalOptions"), "{})}")
 	c.P("func (x *", name, ") ProtoMarshal(b []byte,o ", c.rt("MarshalOptions"), ")([]byte,error){")
 	c.checkNil(m, "b,")
 	unknown := "x.unknownFields"

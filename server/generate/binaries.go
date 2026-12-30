@@ -53,6 +53,7 @@ import (
 	"github.com/bishopfox/sliver/server/log"
 	"github.com/bishopfox/sliver/util"
 	utilEncoders "github.com/bishopfox/sliver/util/encoders"
+	"github.com/bishopfox/sliver/util/protogen"
 	"github.com/sliverarmory/beignet"
 	"github.com/sliverarmory/malasada"
 	"golang.org/x/mod/module"
@@ -943,9 +944,6 @@ func (SliverCoreAdapter) Executable(ctx context.Context, name string, build *cli
 }
 
 func sliverStagedPath(pkgDir, fsPath, name string, config *clientpb.ImplantConfig) (string, bool) {
-	if sliverUpstreamProtobufSource(fsPath) {
-		return "", false
-	}
 	if (name == "main.c" || name == "main.h") && !config.IsSharedLib && !config.IsShellcode {
 		return "", false
 	}
@@ -1045,9 +1043,11 @@ func renderSliverGoCode(ctx context.Context, name string, build *clientpb.Implan
 		if err != nil {
 			return err
 		}
-		data, err = selectSliverStaticProtobufSource(fsPath, data)
-		if err != nil {
-			return err
+		if path.Ext(f.Name()) == ".go" {
+			data, err = protogen.RewriteRuntimeImports(fsPath, data)
+			if err != nil {
+				return err
+			}
 		}
 		if err := os.MkdirAll(filepath.Dir(dest), 0700); err != nil {
 			return err

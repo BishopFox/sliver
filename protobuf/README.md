@@ -17,9 +17,10 @@ relocation. Generated bindings and the pinned static runtime are included in
 retained workspaces and exported source archives so they can rebuild offline.
 The compiler and generator run only on the builder.
 
-Implant source calls `implant/sliver/source/protobufcodec`. Ordinary repository
-tests select its upstream implementation. Workspace staging selects its static
-implementation without requiring an extra build tag. Schema and generator
+Tracked implant source and repository tests use the upstream protobuf API and
+field names. Workspace staging rewrites only the protobuf runtime import specs
+in its private source copy to select protoc-wasm's static binary API. Retained
+workspaces need no runtime adapter or extra build tag. Schema and generator
 provenance is written to `inputs/protobuf-generation.json` in the build workspace.
 
 See [the generator dependency notes](../util/protogen/README.md) before updating

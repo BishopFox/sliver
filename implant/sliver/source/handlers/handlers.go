@@ -42,10 +42,10 @@ import (
 	// {{end}}
 
 	"github.com/bishopfox/sliver/implant/sliver/source/handlers/matcher"
-	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	"github.com/bishopfox/sliver/implant/sliver/source/transports"
 	"github.com/bishopfox/sliver/protobuf/commonpb"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
+	"google.golang.org/protobuf/proto"
 )
 
 // RPCResponse - Request/response callback
@@ -175,16 +175,15 @@ func dirListHandler(data []byte, resp RPCResponse) {
 	}
 	if err == nil && rootDirInfo != nil && filter == "" {
 		// We should not get an error because we created the DirEntry object from the FileInfo object
-		rootFileInfo := &sliverpb.FileInfo{
+		dirList.Files = append(dirList.Files, &sliverpb.FileInfo{
 			Name:    ".", // Cannot use the name from the FileInfo / DirEntry because that is the name of the directory
+			Size:    rootDirInfo.Size(),
 			ModTime: rootDirInfo.ModTime().Unix(),
 			Mode:    rootDirInfo.Mode().String(),
 			Uid:     getUid(rootDirInfo),
 			Gid:     getGid(rootDirInfo),
 			IsDir:   rootDirInfo.IsDir(),
-		}
-		proto.SetFileInfoSize(rootFileInfo, rootDirInfo.Size())
-		dirList.Files = append(dirList.Files, rootFileInfo)
+		})
 	}
 
 	var match bool = false
@@ -207,7 +206,7 @@ func dirListHandler(data []byte, resp RPCResponse) {
 			fileInfo, err := dirEntry.Info()
 			sliverFileInfo := &sliverpb.FileInfo{}
 			if err == nil {
-				proto.SetFileInfoSize(sliverFileInfo, fileInfo.Size())
+				sliverFileInfo.Size = fileInfo.Size()
 				sliverFileInfo.ModTime = fileInfo.ModTime().Unix()
 				/* Send the time back to the client / server as the number of seconds
 				since epoch.  This will decouple formatting the time to display from the

@@ -8,12 +8,7 @@ replace github.com/reeflective/readline => github.com/moloch--/readline v0.0.0-2
 
 replace github.com/reeflective/console => github.com/moloch--/console v0.0.0-20261002031128-9c7d5fba75f5
 
-replace google.golang.org/protobuf/sliverarmory => github.com/sliverarmory/protoc-wasm/generator v0.0.0-20261230023043-e74b5b257e97
-
-require (
-	github.com/sliverarmory/protoc-wasm v0.1.1-0.20261230023043-e74b5b257e97
-	google.golang.org/protobuf/sliverarmory v0.0.0 // indirect
-)
+replace google.golang.org/protobuf/sliverarmory => github.com/sliverarmory/protoc-wasm/generator v0.0.0-20261230051911-de0639bb9562
 
 require (
 	charm.land/bubbles/v2 v2.0.0
@@ -68,6 +63,7 @@ require (
 	github.com/sliverarmory/beignet v0.0.5
 	github.com/sliverarmory/malasada v0.0.6
 	github.com/sliverarmory/opfor v0.0.2
+	github.com/sliverarmory/protoc-wasm v0.1.1-0.20261230051911-de0639bb9562
 	github.com/sliverarmory/reflektor v0.0.10
 	github.com/sliverarmory/wasm-donut v0.0.3
 	github.com/spf13/cobra v1.10.2
@@ -320,6 +316,7 @@ require (
 	google.golang.org/genproto v0.0.0-20260715232425-e75dac1f907d // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20260715232425-e75dac1f907d // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260819154853-08b0e4226688 // indirect
+	google.golang.org/protobuf/sliverarmory v0.0.0 // indirect
 	gopkg.in/go-playground/validator.v9 v9.31.0 // indirect
 	gopkg.in/jcmturner/aescts.v1 v1.0.1 // indirect
 	gopkg.in/jcmturner/dnsutils.v1 v1.0.1 // indirect

@@ -11,12 +11,6 @@ import (
 func (c codec) unmarshal(m *protogen.Message) {
 	name := m.GoIdent.GoName
 	opts := c.rt("UnmarshalOptions")
-	if m.Desc != nil {
-		c.P("func (x *", name, ") Unmarshal(b []byte) error {return ", c.rt("Unmarshal"), "(b,x)}")
-		c.P("// UnmarshalMerge merges partial wire data, deferring required-field checks to the caller.")
-		c.P("func (x *", name, ") UnmarshalMerge(b []byte,depth int)error{return x.ProtoUnmarshal(b,", opts, "{RecursionLimit:depth})}")
-		c.P("func (x *", name, ") CheckInitialized()error{return x.ProtoCheck(", opts, "{RecursionLimit:", c.rt("RecursionLimit"), "})}")
-	}
 	c.P("func (x *", name, ") ProtoUnmarshal(b []byte,o ", opts, ")error{")
 	c.P("if x==nil{return ", c.rt("ErrNil"), "}")
 	c.P("if o.RecursionLimit<=0{return ", c.rt("ErrDepth"), "}")
@@ -97,7 +91,7 @@ func (c codec) decodeField(f *protogen.Field) {
 			c.mergeChild("item", "d.Bytes")
 			c.P(dst, "=append(", dst, ",item)")
 		case realOneof(f):
-			c.P("child:=x.Get", accessor(f), "(); if child==nil { child=new(", f.Message.GoIdent, "); x.Set", accessor(f), "(child) }")
+			c.P("child:=x.Get", accessor(f), "(); if child==nil { child=new(", f.Message.GoIdent, "); x.", oneofStorage(f.Oneof), "=&", f.GoIdent, "{", storage(f), ":child} }")
 			c.mergeChild("child", "d.Bytes")
 		default:
 			c.P("if ", dst, "==nil {", dst, "=new(", f.Message.GoIdent, ")}")
@@ -108,7 +102,8 @@ func (c codec) decodeField(f *protogen.Field) {
 		if f.Desc.IsList() {
 			c.P(dst, "=append(", dst, ",", v, ")")
 		} else {
-			c.P("x.Set", accessor(f), "(", v, ")")
+			c.P("v := ", v)
+			genSetter(c.GeneratedFile, f, "v")
 		}
 	}
 }

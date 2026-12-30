@@ -30,11 +30,11 @@ import (
 	"github.com/bishopfox/sliver/implant/sliver/source/extension"
 	"github.com/bishopfox/sliver/implant/sliver/source/mount"
 	"github.com/bishopfox/sliver/implant/sliver/source/procdump"
-	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	"github.com/bishopfox/sliver/implant/sliver/source/taskrunner"
 	"github.com/bishopfox/sliver/protobuf/commonpb"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
 	"golang.org/x/sys/unix"
+	"google.golang.org/protobuf/proto"
 
 	// {{if .Config.Debug}}
 	"log"
@@ -213,16 +213,15 @@ func memfilesListHandler(_ []byte, resp RPCResponse) {
 	rootDirInfo, err := rootDirEntry.Info()
 	if err == nil {
 		// We should not get an error because we created the DirEntry object from the FileInfo object
-		rootFileInfo := &sliverpb.FileInfo{
+		dirList.Files = append(dirList.Files, &sliverpb.FileInfo{
 			Name:    ".", // Cannot use the name from the FileInfo / DirEntry because that is the name of the directory
+			Size:    rootDirInfo.Size(),
 			ModTime: rootDirInfo.ModTime().Unix(),
 			Mode:    rootDirInfo.Mode().String(),
 			Uid:     getUid(rootDirInfo),
 			Gid:     getGid(rootDirInfo),
 			IsDir:   rootDirInfo.IsDir(),
-		}
-		proto.SetFileInfoSize(rootFileInfo, rootDirInfo.Size())
-		dirList.Files = append(dirList.Files, rootFileInfo)
+		})
 	}
 
 	for _, dirEntry := range files {
@@ -230,7 +229,7 @@ func memfilesListHandler(_ []byte, resp RPCResponse) {
 		sliverFileInfo := &sliverpb.FileInfo{}
 		if err == nil {
 
-			proto.SetFileInfoSize(sliverFileInfo, fileInfo.Size())
+			sliverFileInfo.Size = fileInfo.Size()
 			sliverFileInfo.ModTime = fileInfo.ModTime().Unix()
 			sliverFileInfo.Mode = fileInfo.Mode().String()
 			// Check if this is a symlink, and if so, add the path the link points to

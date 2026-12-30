@@ -10,8 +10,8 @@ import (
 	"syscall"
 	"testing"
 
-	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
+	"google.golang.org/protobuf/proto"
 )
 
 func TestUnixPermissionHandlersRegistered(t *testing.T) {

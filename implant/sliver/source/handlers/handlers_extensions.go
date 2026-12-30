@@ -22,9 +22,9 @@ package handlers
 
 import (
 	"github.com/bishopfox/sliver/implant/sliver/source/extension"
-	proto "github.com/bishopfox/sliver/implant/sliver/source/protobufcodec"
 	"github.com/bishopfox/sliver/protobuf/commonpb"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
+	"google.golang.org/protobuf/proto"
 )
 
 type extensionFactory func(data []byte, id string, arch string, init string) extension.Extension
