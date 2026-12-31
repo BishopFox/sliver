@@ -3,6 +3,7 @@
 package c2_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -11,6 +12,8 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strconv"
 	"testing"
@@ -24,11 +27,14 @@ import (
 	"github.com/bishopfox/sliver/protobuf/commonpb"
 	"github.com/bishopfox/sliver/protobuf/rpcpb"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
+	"github.com/bishopfox/sliver/server/assets"
 	"github.com/bishopfox/sliver/server/certs"
+	"github.com/bishopfox/sliver/server/configs"
 	"github.com/bishopfox/sliver/server/core"
 	serverCrypto "github.com/bishopfox/sliver/server/cryptography"
 	"github.com/bishopfox/sliver/server/db"
 	"github.com/bishopfox/sliver/server/db/models"
+	"github.com/bishopfox/sliver/server/generate"
 	"github.com/bishopfox/sliver/server/transport"
 	"google.golang.org/protobuf/proto"
 	uuid "uuid"
@@ -41,6 +47,93 @@ func TestDNS_EndToEndPingRPC(t *testing.T) {
 		t.Run(fmt.Sprintf("AAAA=%t", noTXT), func(t *testing.T) {
 			testDNSEndToEndPingRPC(t, noTXT)
 		})
+	}
+}
+
+func TestDNS_AV1GarbledImplantPingRPC(t *testing.T) {
+	t.Cleanup(func() {
+		for _, session := range core.Sessions.All() {
+			core.Sessions.Remove(session.ID)
+		}
+	})
+	certs.SetupCAs()
+	assets.Setup(false, false)
+	grpcServer, grpcListener, err := transport.LocalListener()
+	if err != nil {
+		t.Fatalf("start local grpc listener: %v", err)
+	}
+	t.Cleanup(func() {
+		grpcServer.Stop()
+		_ = grpcListener.Close()
+	})
+	rpcConn, err := dialBufConn(context.Background(), grpcListener)
+	if err != nil {
+		t.Fatalf("dial grpc/bufconn: %v", err)
+	}
+	t.Cleanup(func() { _ = rpcConn.Close() })
+	rpcClient := rpcpb.NewSliverRPCClient(rpcConn)
+	dnsParent := "av1.example.com."
+	dnsPort := freeUDPPort(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	dnsListener, err := rpcClient.StartDNSListener(ctx, &clientpb.DNSListenerReq{
+		Domains: []string{dnsParent}, Canaries: false, Host: "127.0.0.1", Port: dnsPort,
+	})
+	if err != nil {
+		t.Fatalf("StartDNSListener: %v", err)
+	}
+	t.Cleanup(func() {
+		if job := core.Jobs.Get(int(dnsListener.JobID)); job != nil {
+			job.JobCtrl <- true
+		}
+		_ = db.DeleteListener(dnsListener.JobID)
+	})
+	config := &clientpb.ImplantConfig{
+		GOOS: runtime.GOOS, GOARCH: runtime.GOARCH, Format: clientpb.OutputFormat_EXECUTABLE,
+		IncludeDNS: true, ObfuscateSymbols: true, NetGoEnabled: true,
+		ReconnectInterval: int64(time.Second), MaxConnectionErrors: 20,
+		C2: []*clientpb.ImplantC2{{URL: fmt.Sprintf("dns://%s?resolvers=127.0.0.1:%d&timeout=250ms&retry-wait=50ms&retry-count=10&max-errors=10&workers-per-resolver=1", dnsParent, dnsPort)}},
+	}
+	build, err := generate.GenerateConfig("av1-dns-garbled", config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.SaveImplantBuild(build); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Session().Where("name = ?", build.Name).Delete(&models.ImplantBuild{}).Error })
+	adapter := generate.SliverCoreAdapter{}
+	output, err := adapter.Compile(ctx, build.Name, build, config, configs.GenerateDefaultHTTPC2Config().ImplantConfig)
+	if err != nil {
+		t.Fatalf("compile garbled DNS implant: %v", err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(filepath.Dir(filepath.Dir(output))) })
+	var logs bytes.Buffer
+	implant := exec.Command(output)
+	implant.Stdout = &logs
+	implant.Stderr = &logs
+	if err := implant.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if implant.Process != nil {
+			_ = implant.Process.Kill()
+		}
+		_ = implant.Wait()
+		if logs.Len() > 0 {
+			t.Logf("garbled DNS implant logs:\n%s", logs.Bytes())
+		}
+	})
+	sessionID := waitForSessionID(t, 30*time.Second)
+	const nonce = int32(0x61d15)
+	pingResp, err := rpcClient.Ping(ctx, &sliverpb.Ping{
+		Nonce: nonce, Request: &commonpb.Request{SessionID: sessionID, Timeout: int64(10 * time.Second)},
+	})
+	if err != nil {
+		t.Fatalf("Ping garbled DNS implant: %v", err)
+	}
+	if pingResp.Nonce != nonce {
+		t.Fatalf("ping nonce mismatch: %d != %d", pingResp.Nonce, nonce)
 	}
 }
 

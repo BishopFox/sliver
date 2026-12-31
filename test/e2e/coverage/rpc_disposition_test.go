@@ -121,10 +121,10 @@ func TestGlobalMarkdownExposesFiniteRPCDenominator(t *testing.T) {
 		RPCDispositions: ComprehensiveRPCDispositions(),
 	}))
 	for _, required := range []string{
-		"finite implant-command denominator is 67 unique methods: 41 covered",
-		"26 explicitly deferred",
+		"finite implant-command denominator is 67 unique methods: 42 covered",
+		"25 explicitly deferred",
 		"| Ping | COVERED |",
-		"| Reconfigure | DEFERRED |",
+		"| Reconfigure | COVERED |",
 		"| ExecWasmExtension | DEFERRED |",
 	} {
 		if !strings.Contains(markdown, required) {

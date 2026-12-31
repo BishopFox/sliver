@@ -105,8 +105,8 @@ func TestComprehensiveCommandMarkdownHasEighteenTargetColumns(t *testing.T) {
 		t.Fatalf("AggregateDirectory() error = %v", err)
 	}
 	lines := strings.Split(strings.TrimSuffix(string(renderCommandMarkdown(report)), "\n"), "\n")
-	if got, want := len(lines), 43; got != want {
-		t.Fatalf("Markdown lines = %d, want %d (header, delimiter, and 41 unique commands)", got, want)
+	if got, want := len(lines), 44; got != want {
+		t.Fatalf("Markdown lines = %d, want %d (header, delimiter, and 42 unique commands)", got, want)
 	}
 
 	wantHeader := []string{
@@ -133,7 +133,7 @@ func TestComprehensiveCommandMarkdownHasEighteenTargetColumns(t *testing.T) {
 		}
 		rows[columns[0]] = columns[1:]
 	}
-	if got, want := len(rows), 41; got != want {
+	if got, want := len(rows), 42; got != want {
 		t.Fatalf("unique command rows = %d, want %d", got, want)
 	}
 	for _, status := range rows["Ping"] {

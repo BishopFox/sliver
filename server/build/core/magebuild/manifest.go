@@ -17,6 +17,7 @@ type GoConfig struct {
 	HTTPSPROXY  string
 	Obfuscation bool
 	GOGARBLE    string
+	GarbleSeed  string
 }
 
 // GoManifest is the v1 input consumed by the built-in Sliver Magefile target.

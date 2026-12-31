@@ -62,3 +62,10 @@ dist/
 .downloaded_assets
 /server/build/core/minimal/vendor.tar.gz
 /server/build/core/minimal/vendor.tar.gz.inputs
+
+# Local AV0 artifacts and reports
+/av0/
+/av0-*/
+/*.av0.json
+/CUTE_CHANCE
+/WONDERFUL_PUBLISHER

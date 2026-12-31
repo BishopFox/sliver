@@ -6,42 +6,108 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
+	"reflect"
 	"runtime"
+	"sort"
+	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/bishopfox/sliver/protobuf/commonpb"
-	"github.com/bishopfox/sliver/protobuf/dnspb"
-	"github.com/bishopfox/sliver/protobuf/sliverpb"
+	_ "github.com/bishopfox/sliver/protobuf/commonpb"
+	_ "github.com/bishopfox/sliver/protobuf/dnspb"
+	_ "github.com/bishopfox/sliver/protobuf/sliverpb"
 	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
 )
 
 // Compile the static bindings in a separate module because their import paths
 // intentionally match the upstream bindings used by this test process.
 func TestGenerateUpstreamWireCompatibility(t *testing.T) {
-	probe := buildStaticWireProbe(t)
-	cases := []struct {
-		name    string
-		message proto.Message
-	}{
-		{"ping", &sliverpb.Ping{Nonce: -12345, Request: &commonpb.Request{Async: true, Timeout: 1 << 35, BeaconID: "beacon", SessionID: "session"}, Response: &commonpb.Response{Err: "test response", Async: true, BeaconID: "beacon", TaskID: "task"}}},
-		{"file-info", &sliverpb.FileInfo{Name: "large-file", Size: 1 << 40, ModTime: 1700000000, Mode: "-rw-------", Uid: "1000", Gid: "1000"}},
-		{"ps", &sliverpb.Ps{Processes: []*commonpb.Process{
-			{Pid: 123, Ppid: 1, Executable: "one", Owner: "user", Architecture: "amd64", CmdLine: []string{"one", "--argument", "value with spaces"}},
-			{Pid: 456, Ppid: 123, Executable: "two", SessionID: 7, CmdLine: []string{"two", ""}},
-		}, Response: &commonpb.Response{TaskID: "processes"}}},
-		{"dns", &dnspb.DNSMessage{Type: dnspb.DNSMessageType(12345), ID: 0x12345678, Start: 127, Stop: 16384, Size: 1 << 31, Data: []byte{0, 1, 127, 128, 255}}},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			assertStaticWireRoundTrip(t, probe, tc.name, tc.message)
+	messages := upstreamWireMessages(t)
+	probe := buildStaticWireProbe(t, messages)
+	exercised := make(map[protoreflect.FullName]bool, len(messages))
+	for _, tc := range messages {
+		t.Run(string(tc.descriptor.FullName()), func(t *testing.T) {
+			for _, variant := range []string{"populated", "zero", "present-empty-nested"} {
+				t.Run(variant, func(t *testing.T) {
+					message := tc.messageType.New().Interface()
+					switch variant {
+					case "populated":
+						populateWireMessage(message.ProtoReflect(), make(map[protoreflect.FullName]bool))
+					case "present-empty-nested":
+						populateEmptyNestedWireMessage(message.ProtoReflect())
+					}
+					exercised[tc.descriptor.FullName()] = true
+					assertStaticWireRoundTrip(t, probe, string(tc.descriptor.FullName()), message)
+				})
+			}
 		})
 	}
+	if len(exercised) != len(messages) {
+		t.Fatalf("exercised %d of %d schema messages", len(exercised), len(messages))
+	}
+	t.Logf("exercised all %d schema messages", len(exercised))
 }
 
-func buildStaticWireProbe(t *testing.T) string {
+type upstreamWireMessage struct {
+	descriptor  protoreflect.MessageDescriptor
+	messageType protoreflect.MessageType
+	goType      reflect.Type
+}
+
+func upstreamWireMessages(t *testing.T) []upstreamWireMessage {
+	t.Helper()
+	files := []string{
+		"commonpb/common.proto",
+		"sliverpb/sliver.proto",
+		"dnspb/dns.proto",
+	}
+	var messages []upstreamWireMessage
+	seen := make(map[protoreflect.FullName]bool)
+	var visit func(protoreflect.MessageDescriptors)
+	visit = func(descriptors protoreflect.MessageDescriptors) {
+		for i := 0; i < descriptors.Len(); i++ {
+			descriptor := descriptors.Get(i)
+			if !descriptor.IsMapEntry() {
+				if seen[descriptor.FullName()] {
+					t.Fatalf("duplicate schema message %s", descriptor.FullName())
+				}
+				seen[descriptor.FullName()] = true
+				messageType, err := protoregistry.GlobalTypes.FindMessageByName(descriptor.FullName())
+				if err != nil {
+					t.Fatalf("find upstream Go type for %s: %v", descriptor.FullName(), err)
+				}
+				goType := reflect.TypeOf(messageType.New().Interface())
+				if goType.Kind() != reflect.Pointer || goType.Elem().Kind() != reflect.Struct {
+					t.Fatalf("unexpected upstream Go type for %s: %s", descriptor.FullName(), goType)
+				}
+				messages = append(messages, upstreamWireMessage{
+					descriptor:  descriptor,
+					messageType: messageType,
+					goType:      goType.Elem(),
+				})
+			}
+			visit(descriptor.Messages())
+		}
+	}
+	for _, name := range files {
+		file, err := protoregistry.GlobalFiles.FindFileByPath(name)
+		if err != nil {
+			t.Fatalf("find upstream schema %s: %v", name, err)
+		}
+		visit(file.Messages())
+	}
+	if !seen["sliverpb.RegistryDeleteKeyReq"] {
+		t.Fatal("schema enumeration omitted sliverpb.RegistryDeleteKeyReq")
+	}
+	return messages
+}
+
+func buildStaticWireProbe(t *testing.T, messages []upstreamWireMessage) string {
 	t.Helper()
 	root, err := filepath.Abs(filepath.Join("..", ".."))
 	if err != nil {
@@ -52,7 +118,7 @@ func buildStaticWireProbe(t *testing.T) string {
 		t.Fatal(err)
 	}
 	stageStaticWireRuntime(t, root, workspace)
-	if err := os.WriteFile(filepath.Join(workspace, "main.go"), []byte(staticWireProbe), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(workspace, "main.go"), []byte(staticWireProbeSource(messages)), 0600); err != nil {
 		t.Fatal(err)
 	}
 	suffix := ""
@@ -124,6 +190,134 @@ func stageStaticWireRuntime(t *testing.T, root, workspace string) {
 	}
 }
 
+func staticWireProbeSource(messages []upstreamWireMessage) string {
+	packages := make(map[string]bool)
+	for _, message := range messages {
+		packages[message.goType.PkgPath()] = true
+	}
+	imports := make([]string, 0, len(packages))
+	for pkg := range packages {
+		imports = append(imports, pkg)
+	}
+	sort.Strings(imports)
+	var importCases strings.Builder
+	for _, pkg := range imports {
+		fmt.Fprintf(&importCases, "\t%s\n", strconv.Quote(pkg))
+	}
+	var switchCases strings.Builder
+	for _, message := range messages {
+		fmt.Fprintf(&switchCases, "\tcase %s: message = &%s.%s{}\n",
+			strconv.Quote(string(message.descriptor.FullName())),
+			path.Base(message.goType.PkgPath()), message.goType.Name())
+	}
+	return strings.NewReplacer(
+		"// @IMPORTS@", importCases.String(),
+		"// @CASES@", switchCases.String(),
+	).Replace(staticWireProbe)
+}
+
+func populateWireMessage(message protoreflect.Message, ancestors map[protoreflect.FullName]bool) {
+	name := message.Descriptor().FullName()
+	if ancestors[name] {
+		return
+	}
+	ancestors[name] = true
+	defer delete(ancestors, name)
+
+	fields := message.Descriptor().Fields()
+	for i := 0; i < fields.Len(); i++ {
+		field := fields.Get(i)
+		switch {
+		case field.IsMap():
+			values := message.Mutable(field).Map()
+			for j := 0; j < 2; j++ {
+				value := values.NewValue()
+				if isWireMessage(field.MapValue()) {
+					if ancestors[field.MapValue().Message().FullName()] {
+						continue
+					}
+					populateWireMessage(value.Message(), ancestors)
+				} else {
+					value = wireScalarValue(field.MapValue(), j)
+				}
+				values.Set(wireScalarValue(field.MapKey(), j).MapKey(), value)
+			}
+		case field.IsList():
+			values := message.Mutable(field).List()
+			for j := 0; j < 2; j++ {
+				value := values.NewElement()
+				if isWireMessage(field) {
+					if ancestors[field.Message().FullName()] {
+						continue
+					}
+					populateWireMessage(value.Message(), ancestors)
+				} else {
+					value = wireScalarValue(field, j)
+				}
+				values.Append(value)
+			}
+		case isWireMessage(field):
+			if ancestors[field.Message().FullName()] {
+				continue
+			}
+			value := message.NewField(field)
+			populateWireMessage(value.Message(), ancestors)
+			message.Set(field, value)
+		default:
+			message.Set(field, wireScalarValue(field, 0))
+		}
+	}
+}
+
+func populateEmptyNestedWireMessage(message protoreflect.Message) {
+	fields := message.Descriptor().Fields()
+	for index := 0; index < fields.Len(); index++ {
+		field := fields.Get(index)
+		if isWireMessage(field) && !field.IsList() && !field.IsMap() {
+			message.Set(field, message.NewField(field))
+		}
+	}
+}
+
+func isWireMessage(field protoreflect.FieldDescriptor) bool {
+	return field.Kind() == protoreflect.MessageKind || field.Kind() == protoreflect.GroupKind
+}
+
+func wireScalarValue(field protoreflect.FieldDescriptor, index int) protoreflect.Value {
+	switch field.Kind() {
+	case protoreflect.BoolKind:
+		return protoreflect.ValueOfBool(index%2 == 0)
+	case protoreflect.EnumKind:
+		values := field.Enum().Values()
+		value := values.Get(0)
+		for i := 0; i < values.Len(); i++ {
+			if values.Get(i).Number() != 0 {
+				value = values.Get(i)
+				break
+			}
+		}
+		return protoreflect.ValueOfEnum(value.Number())
+	case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.Sfixed32Kind:
+		return protoreflect.ValueOfInt32(int32(-12345 - index))
+	case protoreflect.Int64Kind, protoreflect.Sint64Kind, protoreflect.Sfixed64Kind:
+		return protoreflect.ValueOfInt64(int64(-1234567890123) - int64(index))
+	case protoreflect.Uint32Kind, protoreflect.Fixed32Kind:
+		return protoreflect.ValueOfUint32(^uint32(0) - uint32(index))
+	case protoreflect.Uint64Kind, protoreflect.Fixed64Kind:
+		return protoreflect.ValueOfUint64(^uint64(0) - uint64(index))
+	case protoreflect.FloatKind:
+		return protoreflect.ValueOfFloat32(float32(123.5 + float64(index)))
+	case protoreflect.DoubleKind:
+		return protoreflect.ValueOfFloat64(-123456.75 - float64(index))
+	case protoreflect.StringKind:
+		return protoreflect.ValueOfString(fmt.Sprintf("%s-value-%d-\u00e9", field.Name(), index))
+	case protoreflect.BytesKind:
+		return protoreflect.ValueOfBytes([]byte{0, byte(index + 1), 0x7f, 0x80, 0xff})
+	default:
+		panic(fmt.Sprintf("unsupported scalar kind %s for %s", field.Kind(), field.FullName()))
+	}
+}
+
 func assertStaticWireRoundTrip(t *testing.T, probe, name string, message proto.Message) {
 	t.Helper()
 	want := proto.Clone(message)
@@ -167,9 +361,8 @@ import (
     "os"
     "strings"
 
-    "github.com/bishopfox/sliver/protobuf/dnspb"
-    "github.com/bishopfox/sliver/protobuf/sliverpb"
     "github.com/sliverarmory/protoc-wasm/staticproto"
+// @IMPORTS@
 )
 
 func main() {
@@ -182,10 +375,7 @@ func main() {
 func run() error {
     var message staticproto.Message
     switch os.Args[1] {
-    case "ping": message = &sliverpb.Ping{}
-    case "file-info": message = &sliverpb.FileInfo{}
-    case "ps": message = &sliverpb.Ps{}
-    case "dns": message = &dnspb.DNSMessage{}
+// @CASES@
     default: return fmt.Errorf("unknown fixture %q", os.Args[1])
     }
     input, err := io.ReadAll(os.Stdin)

@@ -154,6 +154,7 @@ func (s *suite) localStep(name string, scenario string, fn func() error) error {
 func (s *suite) exerciseCommands(target implantTarget, remoteRoot string, transport string) error {
 	var commandErrors []error
 	commandErrors = appendIfError(commandErrors, s.exercisePing(target, transport))
+	commandErrors = appendIfError(commandErrors, s.exerciseReconfigure(target, transport))
 	commandErrors = appendIfError(commandErrors, s.exerciseFilesystem(target, remoteRoot, transport))
 	commandErrors = appendIfError(commandErrors, s.exerciseNetwork(target, transport))
 	commandErrors = appendIfError(commandErrors, s.exerciseEnvironment(target, transport))
@@ -192,6 +193,37 @@ func (s *suite) exercisePing(target implantTarget, transport string) error {
 		}
 		if response.Nonce != nonce {
 			return fmt.Errorf("nonce mismatch: got %d, want %d", response.Nonce, nonce)
+		}
+		return nil
+	})
+}
+
+func (s *suite) exerciseReconfigure(target implantTarget, transport string) error {
+	return s.step(target, transport, "Reconfigure", "reconnect interval update followed by ping", func() error {
+		request := &sliverpb.ReconfigureReq{ReconnectInterval: int64(2 * time.Second)}
+		if target.beacon != nil {
+			request.BeaconInterval = target.beacon.Interval
+			request.BeaconJitter = target.beacon.Jitter
+			request.C2URI = target.beacon.ActiveC2
+		} else {
+			request.C2URI = target.session.ActiveC2
+		}
+		_, err := invokeRPC(s, target, "Reconfigure", func(ctx context.Context, requestMetadata *commonpb.Request) (*sliverpb.Reconfigure, error) {
+			request.Request = requestMetadata
+			return s.rpc.Reconfigure(ctx, request)
+		}, func(response *sliverpb.Reconfigure) *commonpb.Response { return response.GetResponse() })
+		if err != nil {
+			return err
+		}
+		const nonce = int32(0x51ec0f16)
+		response, err := invokeRPC(s, target, "Ping after Reconfigure", func(ctx context.Context, requestMetadata *commonpb.Request) (*sliverpb.Ping, error) {
+			return s.rpc.Ping(ctx, &sliverpb.Ping{Nonce: nonce, Request: requestMetadata})
+		}, func(response *sliverpb.Ping) *commonpb.Response { return response.GetResponse() })
+		if err != nil {
+			return err
+		}
+		if response.Nonce != nonce {
+			return fmt.Errorf("nonce mismatch after reconfigure: got %d, want %d", response.Nonce, nonce)
 		}
 		return nil
 	})

@@ -21,6 +21,8 @@ package gogo
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"fmt"
 	"os"
 	"os/exec"
@@ -59,6 +61,7 @@ type GoConfig struct {
 
 	Obfuscation bool
 	GOGARBLE    string
+	GarbleSeed  string
 }
 
 // GetGoRootDir - Get the path to GOROOT
@@ -158,7 +161,18 @@ func GarbleCmdContext(ctx context.Context, config GoConfig, cwd string, command 
 		return nil, fmt.Errorf("%s", fmt.Sprintf("Invalid compiler target: %s", target))
 	}
 	garbleBinPath := goToolPath(config.GOROOT, "garble")
-	garbleFlags := []string{"-seed=random", "-literals", "-literals-shared", "-literals-shared-short", "-tiny"}
+	seed := os.Getenv("SLIVER_GARBLE_SEED")
+	if seed == "" {
+		seed = config.GarbleSeed
+	}
+	if seed == "" || seed == "random" {
+		seedBytes := make([]byte, 8)
+		if _, err := rand.Read(seedBytes); err != nil {
+			return nil, fmt.Errorf("generate garble seed: %w", err)
+		}
+		seed = base64.RawStdEncoding.EncodeToString(seedBytes)
+	}
+	garbleFlags := []string{"-seed=" + seed, "-reflect-table=encoded", "-literals", "-literals-shared", "-literals-shared-short", "-tiny"}
 	command = append(garbleFlags, command...)
 	cmd := exec.CommandContext(ctx, garbleBinPath, command...)
 	cmd.Dir = cwd

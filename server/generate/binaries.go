@@ -1003,6 +1003,9 @@ func renderSliverGoCode(ctx context.Context, name string, build *clientpb.Implan
 		}
 	}()
 	goConfig.ProjectDir = project.Root
+	if err := prepareGarbleBuild(goConfig); err != nil {
+		return "", err
+	}
 	srcDir := project.SourceDir
 	// Generate workspace protobufs and stage their helpers before rendering the implant.
 	if err := assets.SetupGoPathContext(ctx, srcDir, config.IncludeDNS); err != nil {
@@ -1239,6 +1242,9 @@ func renderSliverGoCode(ctx context.Context, name string, build *clientpb.Implan
 		buildLog.Infof("Renamed imports (%d files updated)", importResult.FilesUpdated)
 	}
 
+	if err := recordGarbleBuild(project, goConfig); err != nil {
+		return "", err
+	}
 	staged = true
 	return sliverPkgDir, nil
 }

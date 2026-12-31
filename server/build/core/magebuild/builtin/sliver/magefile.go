@@ -7,6 +7,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -33,6 +35,7 @@ type goConfig struct {
 	HTTPSPROXY  string
 	Obfuscation bool
 	GOGARBLE    string
+	GarbleSeed  string
 }
 
 type goManifest struct {
@@ -90,7 +93,18 @@ func Build(ctx context.Context, manifestPath string) error {
 	compiler := filepath.Join(manifest.GoConfig.GOROOT, "bin", executableName("go"))
 	if manifest.GoConfig.Obfuscation {
 		compiler = filepath.Join(manifest.GoConfig.GOROOT, "bin", executableName("garble"))
-		args = append([]string{"-seed=random", "-literals", "-literals-shared", "-literals-shared-short", "-tiny"}, args...)
+		seed := os.Getenv("SLIVER_GARBLE_SEED")
+		if seed == "" {
+			seed = manifest.GoConfig.GarbleSeed
+		}
+		if seed == "" || seed == "random" {
+			seedBytes := make([]byte, 8)
+			if _, err := rand.Read(seedBytes); err != nil {
+				return fmt.Errorf("generate garble seed: %w", err)
+			}
+			seed = base64.RawStdEncoding.EncodeToString(seedBytes)
+		}
+		args = append([]string{"-seed=" + seed, "-reflect-table=encoded", "-literals", "-literals-shared", "-literals-shared-short", "-tiny"}, args...)
 	}
 	cmd := exec.CommandContext(ctx, compiler, args...)
 	cmd.Dir = manifest.SourceDir
