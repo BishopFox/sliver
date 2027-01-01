@@ -165,7 +165,7 @@ func parseUserColonHashNewline(filePath string, hashType clientpb.HashType) (*cl
 			HashType: hashType,
 		})
 	}
-	return creds, nil
+	return creds, scanner.Err()
 }
 
 func parseHashNewline(filePath string, hashType clientpb.HashType) (*clientpb.Credentials, error) {
@@ -184,7 +184,7 @@ func parseHashNewline(filePath string, hashType clientpb.HashType) (*clientpb.Cr
 			HashType: hashType,
 		})
 	}
-	return creds, nil
+	return creds, scanner.Err()
 }
 
 func parseCSV(filePath string, hashType clientpb.HashType) (*clientpb.Credentials, error) {
@@ -209,5 +209,5 @@ func parseCSV(filePath string, hashType clientpb.HashType) (*clientpb.Credential
 			HashType: hashType,
 		})
 	}
-	return creds, nil
+	return creds, scanner.Err()
 }
