@@ -66,7 +66,7 @@ import (
 
 	// {{end}}
 
-	// {{if not .Config.IncludeNamePipe}}
+	// {{if or .Config.IncludeMTLS .Config.IncludeWG .Config.IncludeHTTP .Config.IncludeDNS .Config.IncludeTCP}}
 	"net/url"
 	"sync"
 	// {{end}}

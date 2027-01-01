@@ -12,7 +12,7 @@ import (
 
 func exampleProfile(t *testing.T) Profile {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "build-pipeline", "examples", "profile-windows-exe.yaml"))
+	raw, err := os.ReadFile(filepath.Join("testdata", "profile-windows-exe.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func TestBuildProfileCanonicalYAMLRoundTrip(t *testing.T) {
 }
 
 func TestBuildProfileRejectsUnsafeYAMLAndFields(t *testing.T) {
-	yaml, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "build-pipeline", "examples", "profile-windows-exe.yaml"))
+	yaml, err := os.ReadFile(filepath.Join("testdata", "profile-windows-exe.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}

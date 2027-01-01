@@ -196,6 +196,7 @@ func ComprehensiveRPCDispositions() []RPCDisposition {
 
 	add(RPCCommandCovered, true, "exercised by ComprehensiveCatalog",
 		"Ping",
+		"Reconfigure",
 		"Ps",
 		"Terminate",
 		"Ifconfig",
@@ -239,7 +240,6 @@ func ComprehensiveRPCDispositions() []RPCDisposition {
 	)
 
 	deferred := []RPCDisposition{
-		{Method: "Reconfigure", Reason: "changes callback behavior; reconnect transition assertions are not yet isolated"},
 		{Method: "ProcessDump", Reason: "captures process memory and has no bounded disposable fixture"},
 		{Method: "RunAs", Reason: "requires managed credentials and platform privileges"},
 		{Method: "Impersonate", Reason: "requires a managed token source and identity rollback"},

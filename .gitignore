@@ -62,3 +62,22 @@ dist/
 .downloaded_assets
 /server/build/core/minimal/vendor.tar.gz
 /server/build/core/minimal/vendor.tar.gz.inputs
+
+# Local AV0 artifacts and reports
+/av0/
+/av0-*/
+/*.av0.json
+/CUTE_CHANCE
+/WONDERFUL_PUBLISHER
+
+# Local AV0/AV1 test sources and evidence
+/docs/av0.md
+/docs/av1.md
+/server/assets/toolchain_test.go
+/server/generate/av0_*.go
+/server/generate/garble_test.go
+/server/generate/staticscan/
+/server/generate/testdata/
+/server/rpc/rpc-generate_shared_generate_test.go
+/util/cmd/av0-scan/
+/util/protogen/presence_wire_test.go

@@ -21,6 +21,8 @@ package gogo
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
@@ -32,6 +34,42 @@ func TestGoBuildContextHonorsCancellationBeforeToolExecution(t *testing.T) {
 	_, err := GoBuildContext(ctx, GoConfig{}, "source", "destination", "", nil, nil, "", "")
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("canceled build returned %v", err)
+	}
+}
+
+func TestGarbleCmdUsesExplicitSeedAndReflectionEncoding(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake compiler fixture is a POSIX shell script")
+	}
+	root := t.TempDir()
+	bin := filepath.Join(root, "bin")
+	if err := os.Mkdir(bin, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(bin, "go"), []byte("#!/bin/sh\necho linux/amd64\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(bin, "garble"), []byte("#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$FAKE_GARBLE_LOG\"\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	logPath := filepath.Join(root, "garble.log")
+	t.Setenv("FAKE_GARBLE_LOG", logPath)
+	t.Setenv("SLIVER_GARBLE_SEED", "")
+	config := GoConfig{GOOS: "linux", GOARCH: "amd64", GOROOT: root, GarbleSeed: "QVYwLXJlcHJvZHVjaWJsZS1zZWVk"}
+	if _, err := GarbleCmd(config, root, []string{"version"}); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(logPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, argument := range []string{"-seed=QVYwLXJlcHJvZHVjaWJsZS1zZWVk", "-reflect-table=encoded", "version"} {
+		if !strings.Contains(string(data), argument+"\n") {
+			t.Fatalf("garble invocation missing %q: %s", argument, data)
+		}
+	}
+	if strings.Contains(string(data), "-seed=random") {
+		t.Fatalf("compatibility path used a random seed: %s", data)
 	}
 }
 

@@ -97,6 +97,7 @@ func TestGoDriverPreservesGoAndGarbleInvocation(t *testing.T) {
 	}
 	logPath := filepath.Join(root, "compiler.log")
 	t.Setenv("FAKE_COMPILER_LOG", logPath)
+	t.Setenv("SLIVER_GARBLE_SEED", "")
 	request := Request{
 		GoConfig: gogo.GoConfig{
 			ProjectDir: root, GOOS: "linux", GOARCH: "amd64", GOROOT: root,
@@ -124,8 +125,15 @@ func TestGoDriverPreservesGoAndGarbleInvocation(t *testing.T) {
 	assertInvocation("/bin/go", "build", "-mod=vendor", "-buildmode=c-shared", "netgo", "-s -w", request.Destination, "CC=zig cc", "CGO_ENABLED=1")
 
 	request.GoConfig.Obfuscation = true
+	request.GoConfig.GarbleSeed = "QVYwLXJlcHJvZHVjaWJsZS1zZWVk"
 	if _, err := Default().Build(context.Background(), GoDriverID, request); err != nil {
 		t.Fatal(err)
 	}
-	assertInvocation("/bin/garble", "-seed=random", "-literals", "-tiny", "build", "GOGARBLE=github.com/bishopfox/sliver/implant/sliver/source")
+	assertInvocation("/bin/garble", "-seed=QVYwLXJlcHJvZHVjaWJsZS1zZWVk", "-reflect-table=encoded", "-literals", "-tiny", "build", "GOGARBLE=github.com/bishopfox/sliver/implant/sliver/source")
+
+	t.Setenv("SLIVER_GARBLE_SEED", "QVYwLXJlcHJvZHVjaWJsZS1zZWVk")
+	if _, err := Default().Build(context.Background(), GoDriverID, request); err != nil {
+		t.Fatal(err)
+	}
+	assertInvocation("/bin/garble", "-seed=QVYwLXJlcHJvZHVjaWJsZS1zZWVk", "-reflect-table=encoded", "-literals", "-tiny", "build")
 }

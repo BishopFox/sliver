@@ -1,173 +1,149 @@
-# Implant build pipeline roadmap
+## Static signature reduction roadmap (unpacked implants)
 
-Status: implementation in progress. This document tracks implementation of server-side core and transform specs, build pipelines, and YAML profiles. Check off a milestone only after its exit criteria are demonstrated; update the status and evidence as work lands.
+Status: proposed. This track reduces static antivirus signatures in generated Darwin, Linux, and Windows executables. It does not depend on UPX or another executable packer, and it does not attempt to address runtime behavior, memory scanning, network detection, SmartScreen reputation, Gatekeeper, or notarization except where they affect test interpretation.
 
-## Scope and decisions
+### Scope, evidence, and repository ownership
 
-- `builtin/sliver` is the default core. Existing `generate`, `generate beacon`, and `profiles generate` commands remain usable.
-- Core and transform specs are versioned YAML files kept on the server. Built-in, administrator-provided, and remote-builder-advertised specs appear in one catalog. The catalog distinguishes **supported** definitions from **currently available** executors.
-- A user-provided core initially requires a preinstalled server or builder integration. YAML cannot provide arbitrary commands or upload source code for execution.
-- Every initial core speaks the existing Sliver wire protocol and command schema. New runtime protocol adapters and other compiler drivers are future work.
-- Specs can describe every Go build mode (`archive`, `c-archive`, `c-shared`, `default`, `exe`, `pie`, `plugin`, `shared`), while each core advertises only outputs it actually implements. The Sliver adapter retains Go with Zig cross-compilation and optional Garble obfuscation. Go build modes and operator-facing output formats are separate fields.
-- Profiles store the complete pipeline as server-side YAML. A build freezes its resolved plan and spec digests, while credentials and other per-build secrets are generated separately.
-- Remote builder selection is automatic unless a builder is pinned. Among compatible online remote builders with fresh capacity reports, select the highest available memory rounded to the nearest decimal MB (1 MB = 1,000,000 bytes), then the highest effective logical CPU core count, then the lexicographically smallest stable builder name. A pin bypasses ranking but still requires a compatible, online builder.
+- Scan the final generated PE, ELF, or Mach-O file, not only the intermediate Go core. Shellcode converters and other transforms remain separate pipeline steps and are not substitutes for reducing signatures in the generated executable.
+- Keep canonical `.proto` schemas, numeric message IDs, field numbers, wire types, and server-side upstream bindings compatible unless a task explicitly changes the contract.
+- Treat descriptor encoding, reflection-table encoding, symbol renaming, and function-layout randomization as in-executable transformations, not packing.
+- Prefer pinned, reproducible changes over post-link byte patching. Record every random seed and toolchain identity needed to reproduce an artifact.
+- Keep `go` repository modifications optional and confined to AV6. AV0–AV5 use existing Go compiler/linker behavior plus changes in `sliver`, `garble`, and `protoc-wasm`.
+- A successful callback is not sufficient runtime validation. Exercise the commands and transports affected by each transformation.
 
-## Current behavior to preserve
-
-The current generator supports Sliver executables, Windows service executables, shared libraries, and a `c-archive` packaged with headers as a ZIP. Shellcode already has implicit core-build and conversion stages: Windows PIE to Donut, macOS arm64 shared library to Beignet, and Linux amd64/arm64 shared library to Malasada. Shellcode encoders currently run in a separate RPC, sometimes after the server has saved the unencoded artifact.
-
-The Sliver core currently targets Darwin amd64/arm64, Linux 386/amd64/arm64, and Windows 386/amd64/arm64. Its transport inventory includes mTLS, HTTP, HTTPS, DNS, WireGuard, named pipe, and TCP pivot. Named pipe is Windows-only; named pipe and TCP pivot belong to session builds rather than beacon builds. Treat target, mode, protocol, core output, and transform support as valid combinations, not a Cartesian product.
-
-Existing profiles contain one `ImplantConfig`. Remote builders advertise a `sliver` template and compiler targets, remain registered only while connected, and return one final file. The new implementation must migrate those contracts without changing what an existing operator command means.
-
-### Starting points in the repository
-
-| Concern | Current code |
-| --- | --- |
-| Generate RPC and external build dispatch | [`server/rpc/rpc-generate.go`](server/rpc/rpc-generate.go) |
-| Sliver compilation, source rendering, and shellcode conversion | [`server/generate/binaries.go`](server/generate/binaries.go), [`server/generate/donut.go`](server/generate/donut.go) |
-| Embedded Sliver source and dependencies | [`implant/sliver/implant.go`](implant/sliver/implant.go), [`implant/sliver/`](implant/sliver/) |
-| Console generation and profiles | [`client/command/generate/`](client/command/generate/) |
-| Shellcode encoder implementations | [`server/encoders/shellcode/`](server/encoders/shellcode/) |
-| Remote builder registration and execution | [`server/core/builders.go`](server/core/builders.go), [`server/build/builder/builder.go`](server/build/builder/builder.go) |
-| Protobuf and persistent models | [`protobuf/clientpb/client.proto`](protobuf/clientpb/client.proto), [`protobuf/rpcpb/services.proto`](protobuf/rpcpb/services.proto), [`server/db/models/implant.go`](server/db/models/implant.go), [`server/db/sql.go`](server/db/sql.go) |
-
-## Target contracts
-
-### Specs, artifacts, and providers
-
-- A **CoreSpec** identifies an immutable name/version/digest, runtime protocol, installed executor ID, typed options, valid mode/protocol/target/output combinations, and toolchain needs. A core build returns an artifact with kind, container format where applicable, target OS/architecture, Go build mode where applicable, entry symbols, size, and checksum.
-- A **TransformSpec** identifies an immutable name/version/digest, installed executor ID, typed options, and precise input/output artifact rules. Donut, Malasada, Beignet, and each shellcode encoder are separate transforms. An encoder accepts and returns shellcode for its declared architecture.
-- A **provider** is the server or a connected remote builder that can execute an exact spec digest for a particular capability tuple. A spec remains listed when its last remote provider disconnects, with availability shown separately.
-- A **BuildProfile** contains target, mode, C2 settings, core reference and requested core output, ordered transforms and options, final output, and an automatic or pinned provider policy. The server stores canonical YAML and an immutable resolved snapshot per build. Profile YAML contains no generated private keys.
-- A **BuildPlan** names every step, selected artifact type, spec digest, provider policy, and final output. Planning validates all input/output edges and either returns a complete plan or a specific incompatibility or unavailable-provider error.
-
-### Remote capacity and selection
-
-- Builders report available memory in bytes and effective logical CPU cores at registration and on periodic status updates. The server computes and displays integer decimal MB using nearest-MB rounding, and records when it received the report.
-- Selection first filters by connection, fresh status, exact spec digest, target, mode/protocol where relevant, input/output type, toolchain, and authorization. It then applies memory, CPU, and stable-name ordering. A pinned builder is checked against the same compatibility and availability rules.
-- Freeze the chosen builder and capacity report in the build record. Define the status freshness window and account for in-flight assignments before enabling concurrent automatic scheduling, so repeated requests do not all select a stale high-memory winner.
-- Builder advertisements are capability claims, not permission to run arbitrary YAML. Dispatch and upload validate the assigned builder, operator identity, step, spec digest, target, artifact type, size, and checksum.
-
-## Milestones
-
-| Milestone | Deliverable | Depends on | Owner | Status |
+| Phase | Repositories | Deliverable | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| M0 | Freeze contracts and baseline behavior | — | Codex | In progress |
-| M1 | Server YAML catalog and console inventory | M0 | Codex | In progress |
-| M2 | Planner, typed artifacts, and build records | M1 | Codex | In progress |
-| M3 | Isolated Sliver core adapter | M2 | Codex | In progress |
-| M3.5 | Private source staging and Mage core build handoff | M3 | Codex | In progress |
-| M4 | Server-owned transform pipeline | M3.5 | Codex | In progress |
-| M5 | Remote step execution and capacity scheduler | M2, M4 | Codex | In progress |
-| M6 | Server-side YAML profiles and legacy migration | M2, M4 | Codex | In progress |
-| M7 | Non-Sliver core proof and release validation | M5, M6 | Codex | In progress |
+| AV0 | `sliver` | Reproducible static-signature baseline and final-artifact test harness | — | In progress |
+| AV1 | `garble`, `sliver` | Encoded garble reflection restoration table and reproducible seeds | AV0 | Complete |
+| AV2 | `garble`, `sliver` | Standard-`pclntab` compatibility profile, function-layout randomization, and metadata cleanup | AV1 | Proposed |
+| AV3 | `protoc-wasm`, `sliver` | Minimal and optionally renamed static protobuf API for plain builds and defense in depth | AV1 | Proposed |
+| AV4 | `garble`, `sliver` | Reachability pruning and remaining garble/code-pattern signature reduction | AV1, AV2, AV3 | Proposed |
+| AV5 | `sliver`, plus test changes in `garble` and `protoc-wasm` | Cross-platform static and runtime acceptance | AV4 | Proposed |
+| AV6 | `go`, `garble`, `sliver` | Optional upstreamable Go compiler/runtime enhancements | AV5; only if earlier phases leave demonstrated gaps | Proposed, optional |
 
-### M0 — Contract and baseline
+Make changes directly in the correct existing local repo, be sure to push to github and verify CI is green before incorperating changes in non-sliver repos. For Sliver keep everying in the existing branch and run tests locally:
+~/git/sliver
+~/git/garble
+~/git/go
+~/git/protoc-wasm
 
-- [x] Record the current generate/profile flags, defaults, aliases, RPC behavior, target and format matrix, and all profile consumers. Include service semantics and the current `archive` = Go `c-archive` ZIP distinction.
-- [x] Define versioned YAML schemas for CoreSpec, TransformSpec, and BuildProfile, including canonical names, immutable versions, digests, typed options, capability rules, and strict unknown-field handling.
-- [x] Define artifact kinds and container types so PE executable, ELF shared library, Mach-O shared library, Go archive, C archive bundle, and architecture-specific shellcode cannot be confused.
-- [x] Define the `sliver-v1` runtime contract and how an alternate core declares the subset of existing commands it implements.
-- [x] Set the remote capacity freshness window, CPU/memory measurement rules, in-flight scheduling policy, and deterministic final tie rule.
+### Initial evidence (2026-12-30, local)
 
-**Exit:** Reviewed schemas and examples can express every existing Sliver path and every Go build mode without advertising unsupported Sliver outputs. The baseline matrix is an executable acceptance list for later milestones.
+- The static implant dependency closure contains `staticproto`, `staticproto/wire`, `commonpb`, and `sliverpb`, without the upstream descriptor runtime. Raw descriptors, struct-tag schema names, `ProtoReflect`, `protoimpl`, and `protoreflect` are absent from the inspected garbled binaries. Do not reintroduce descriptors solely to encode them again.
+- `CUTE_CHANCE` and `WONDERFUL_PUBLISHER` each contain all 192 Sliver/common message type names, all 241 generated Sliver getters, and all 525 exported Sliver message methods. `RegistryDeleteKeyReq` occurs once in Mach-O read-only data in each file.
+- The names are plaintext entries in garble's linker-generated obfuscated-name/original-name reflection restoration table. Source-level `-literals` obfuscation does not cover this linker-injected data.
+- Both garbled samples use nonstandard per-build `pclntab` magic. A plain Darwin comparison build used standard `0xfffffff1` magic and retained 104/186 Sliver message types, compared with 186/186 under garble.
+- A source-level type rename with a compatibility alias removed `RegistryDeleteKeyReq`, and a getter rename removed `GetMAC`, in a successful garbled test build. Removing `MsgNumber` alone did not change garble's name counts.
+- The current build uses `-trimpath`, random garble seeds, literal obfuscation, and tiny mode. Garble seeds are not yet retained in the workspace manifest, so retained-source garbled rebuilds are not byte-reproducible.
 
-**M0 evidence (2026-11-19, local; approved for M1/M2 work):** [Legacy behavior and profile consumers](docs/build-pipeline/legacy-baseline.md), [executable acceptance matrix](docs/build-pipeline/legacy-acceptance.json), [versioned schemas, examples, and digest rules](docs/build-pipeline/README.md), and [artifact, runtime, and capacity contracts](docs/build-pipeline/contracts.md). `python3 tools/check-build-pipeline-baseline.py` passed 32 target/output routes (64 session/beacon cases), 10 edge cases, and 7 protocol cases. `python3 docs/build-pipeline/validate_examples.py` passed 14 immutable specs and 8 profiles; negative checks rejected unknown fields, invalid named-pipe target, duplicate YAML keys/options, invalid digest/version, and unsafe integers. These are source and contract checks, not compiled-implant or live E2E evidence. The user approved proceeding with M1 and M2 together. M0 remains In progress until an implementing PR and its test evidence are recorded.
+### AV0 — Baseline and static-analysis harness
 
-### M1 — Catalog and introspection
+**Repositories:** `sliver`
 
-- [x] Ship built-in Sliver and transform YAML with the server. Store administrator and remote spec YAML snapshots server-side, indexed by digest, version, source, provider, and last-seen state.
-- [x] Validate specs on import and registration. Reject malformed YAML, unknown executors, duplicate name/version with different content, and invalid capability rules. Permit only installed executor IDs.
-- [x] Add read-only catalog RPCs and `cores list`, `cores info <name>`, `transforms list`, and `transforms info <name>`. Show supported tuples, compiler requirements, source, digest, and available providers. Add target and availability filters and server-backed completions.
-- [x] Preserve remote-advertised definitions after disconnect, marked unavailable. Keep live provider status separate from immutable spec content.
+- [x] Add a reusable generation matrix for final, unpacked executables on representative Darwin, Linux, and Windows architectures. Include session and beacon builds, garbled and non-garbled compatibility builds, and relevant transport/feature combinations. Keep shared-library, archive, and shellcode coverage explicit rather than inferring it from executable results.
+- [x] Record artifact SHA-256, size, Go/garble/protoc-wasm revisions, complete effective build flags, seeds, target, feature set, and whether the result was compile-only or live-tested.
+- [x] Add raw-byte and format-aware checks for original generated message, enum, field, getter, and method names; `sliverpb`, `commonpb`, `dnspb`, `staticproto`, `protoc-wasm`, and source/build paths; descriptor markers; Go build information; and `pclntab` magic. Do not rely only on `strings`, fixed offsets, or original Mach-O symbol tables.
+- [x] Import the report's Defender combinations as regression fixtures, while avoiding assertions that short generic names such as `Register`, `Ping`, `ProtoSize`, or `DescriptorSize` are unique to Sliver.
+- [x] Add representative public YARA coverage for Sliver protobuf/runtime strings, multi-format Sliver rules, garble itself, and transport code patterns. Keep exact AV verdicts separate from open-source YARA matches.
+- [ ] Capture a pre-change Defender oracle result for Windows candidates and equivalent static scanner results for ELF and Mach-O. The oracle harness is implemented; record the actual engine result on a Windows builder before AV1. Document Defender signature versions and treat a changed verdict as evidence only when the callback and command checks still pass.
+- [x] Add wire-compatibility fixtures for every schema message, including `RegistryDeleteKeyReq`, nested requests/responses, unknown fields, maps, packed fields, optional presence, and deterministic output. Compare static output with canonical upstream bindings.
+- [x] Add a reproducibility check proving that identical retained source, toolchain, configuration, and seeds produce identical bytes, and that different seeds change the intended metadata/layout without changing behavior.
 
-**Exit:** The console can inspect every built-in and registered spec; an offline remote spec remains visible and cannot be selected for a build. Restarting the server preserves administrator and remote snapshots.
+**Exit:** CI or a documented local harness can generate the same final-artifact matrix, scan it, and report exact remaining signatures and runtime coverage. Baseline failures distinguish descriptor strings, Go reflection names, garble/runtime markers, and code patterns.
 
-**M1 evidence (2026-11-19, local):** `server/build/catalog` embeds one Sliver core and six transforms; package tests pass for malformed/unknown spec rejection, immutable digest and conflict checks, atomic remote registration, administrator reload, and offline remote snapshots after restart. Catalog RPC tests pass for exact YAML, target/availability filtering, and online/offline remote inventory. The `cores` and `transforms` console commands and server-backed completions compile and their filter tests pass. See the [implementation guide](docs/build-pipeline/m1-m2-implementation.md). No connected live builder or console session was exercised.
+Implementation and operator evidence: [`docs/av0.md`](docs/av0.md). Local validation on 2026-12-30 passed all 36 final-artifact matrix cases, the fixed-seed reproducibility checks, and `./go-tests.sh --unit-only`; external Defender verdicts remain an explicit pre-AV1 evidence gap rather than being inferred from YARA.
 
-### M2 — Planner and build records
+### AV1 — Encode garble's reflection restoration table
 
-- [x] Add server-side plan and execution APIs with a neutral build request, typed artifacts, step states, progress, and failure details. Keep existing Generate RPCs as compatibility entry points during migration.
-- [x] Resolve requested final output to a compatible core output and ordered transform path. Honor explicit steps, reject ambiguous or incompatible paths, and expose a non-executing `generate --plan` preview.
-- [x] Map current `generate` flags to `builtin/sliver` by default. Reject unknown formats with a capability error rather than silently selecting an executable.
-- [x] Store the original neutral request, resolved step graph, spec digests, selected providers, toolchain identity, artifact hashes, and final output metadata with each M2 local build. Preserve final bytes so `regenerate` retrieves the recorded output, regardless of later profile or catalog edits. Remote step records extend this contract in M5.
+**Repositories:** `garble` for the transformation and tests; `sliver` for build integration, seed persistence, and final-artifact tests.
 
-**Exit:** Planning produces the same route on repeated identical inputs, identifies missing capabilities before compile, and never mutates a stored plan when a spec or profile changes.
+- [x] **`garble`:** Add an opt-in reflection-table encoding mode covering the alternating obfuscated-name/original-name pairs emitted by `embedGarbleReflectNames`. Derive the encoding key from the build seed and include the mode in garble's action/cache identity.
+- [x] **`garble`:** Decode the table at the beginning of `_originalNamesInit`, before constructing the replacer. Preserve typelink sorting, interface method matching, `reflect.Type.String`, `MethodByName`, `FieldByName`, and existing runtime initialization constraints.
+- [x] **`garble`:** Reuse existing literal-decoder machinery where practical. If a new decoder is introduced, keep its static code signature generic and avoid a fixed key such as a global one-byte XOR constant. The key may be embedded; this is obfuscation, not cryptographic protection.
+- [x] **`garble`:** Add focused script tests using types with distinctive names and reflection-based field/method lookups. Assert that original names are absent from the file but restored correctly at runtime, including after `-tiny` and with literal obfuscation enabled.
+- [x] **`garble`:** Test empty tables, large tables, non-ASCII names, fixed-seed reproducibility, different seeds, and all supported Darwin/Linux/Windows architectures. Confirm that encoded arbitrary bytes remain valid Go string data until decoded.
+- [x] **`sliver`:** Generate each workspace's garble seed once, pass it explicitly instead of `-seed=random`, and retain it in private build material. Apply this to both the Mage and compatibility build paths.
+- [x] **`sliver`:** Record garble version, reflection-table mode, generated-source hashes, and relevant schema/toolchain provenance. Do not put secrets in generic build records or command arguments.
+- [x] **`sliver`:** Repin the garble asset/toolchain and build garbled implants with table encoding enabled. Verify that the original Sliver/common message and accessor names disappear from the final artifact without reintroducing `sliverpb` descriptors.
+- [x] **`sliver`:** Exercise reflection-sensitive behavior and affected commands, not just mTLS callback. Include registry operations, interface enumeration, port forwarding, reconfiguration, extension calls, and DNS when enabled.
 
-**M2 evidence (2026-11-19, local):** Planner tests pass for direct and Windows/macOS/Linux shellcode routes, explicit encoder suffixes, ambiguity, capability and toolchain rejection, deterministic plan hashes, and frozen stored plans. RPC tests pass for non-executing repeat previews, typed records and checksum-checked artifacts, failed-record states, and revised final bytes. Console tests cover format errors, WireGuard preview without IP allocation, beacon mode, and debug/obfuscation parity. `./go-tests.sh --offline-build-pipeline` passed the five changed package groups using `sliver_lint` assets; tagged `go build` and `python3 tools/check-build-pipeline-baseline.py` passed. `make pb` regenerated the stubs and changed Go files were formatted. The normal `./go-tests.sh --unit-only` gate stopped before tests because generated asset ZIPs were absent; `make .downloaded_assets` packed Go assets but failed to download/verify Zig 0.15.2 from configured mirrors. The full unit, compilation, and live implant E2E gates remain unverified.
+Implementation and operator evidence: [`docs/av1.md`](docs/av1.md). Garble implementation: `moloch--/garble@529bf2fb0a9d5e7f3024a3644c21c5fca207782b`, released as `v1.27.5d` with all six CI jobs passing.
 
-The M2 compatibility compiler reports route steps after its monolithic call, so only its final artifact has an observed byte hash. Optional shellcode encoding remains outside the recorded server pipeline until M4. A rare post-build record-write failure can leave the record artifact at an older revision; `regenerate` falls back to the database artifact when its checksum differs. The M1/M2 milestone statuses remain In progress until an implementing PR and passing normal test evidence are linked.
+**Exit:** Final garbled artifacts contain no unapproved original schema-derived names, reflection behavior remains compatible, all focused garble tests pass, and Sliver's static/runtime matrix shows no wire or command regressions. If original names still occur elsewhere, classify their source before expanding the transformation.
 
-### M3 — Sliver core isolation
+### AV2 — Compatibility profiles, layout randomization, and metadata cleanup
 
-- [x] Move Sliver source embedding, template rendering, dependency/vendor setup, certificate and key preparation, and output-specific compilation behind a Sliver core adapter. The generic planner and executor do not import Sliver source packages or interpret Sliver-only `ImplantConfig` flags.
-- [x] Keep Go execution behind a compiler adapter using the existing Go, Zig, and Garble toolchain behavior. Leave an explicit driver boundary for a future compiler type.
-- [x] Move server/client imports of implant-only transport constants or helpers into neutral shared packages where needed. Keep the implant's dependency on the shared `sliverpb` wire contract explicit.
-- [x] Preserve direct executable, service, shared-library, and `c-archive` bundle behavior, including current entry exports and filenames. Declare only proven target/output tuples in the built-in spec.
+**Repositories:** `garble` for standard-magic support; `sliver` for profiles, linker flags, provenance, and validation. Use the existing Go linker; no `go` repository change is required in this phase.
 
-**Exit:** Direct Sliver builds pass the baseline matrix and keep the same runtime behavior. A new core adapter can be registered without changing Sliver generation functions or generic planner code.
+- [ ] **`garble`:** Add a pinned `-pclntab-magic=random|standard` option or equivalent profile. Standard mode must update the generated header and runtime verification consistently while leaving entry-offset obfuscation independent.
+- [ ] **`garble`:** Tie the standard value to the supported Go toolchain version and reject unsupported layouts rather than silently writing an obsolete magic value.
+- [ ] **`sliver`:** Expose a Windows compatibility profile using standard-magic garble. A/B test it against ordinary garble and `--skip-symbols`; do not assume unknown magic is the only `Gracing.I` trigger.
+- [ ] **`sliver`:** If detections persist, test `-tiny`, shared literal decoders, and garble runtime signatures independently. Keep profiles explicit and reproducible rather than randomly toggling flags without recording them.
+- [ ] **`sliver`:** Pass a separate, nonzero per-build seed through the existing linker `-randlayout=<seed>` option. Record the seed and test function layout differences, runtime behavior, cgo, shared libraries, archives, and shellcode converters.
+- [ ] **`sliver`:** Treat `-randlayout` as a code-layout mitigation, not a string fix. Check whether target YARA rules match within one function; use source-level dispatch variation in AV4 only for demonstrated residual rules.
+- [ ] **`sliver`:** Continue using `-trimpath`. For non-debug, non-garbled outputs, consistently apply `-buildvcs=false` and `-ldflags="-s -w -buildid="` where compatible with the output mode.
+- [ ] **`sliver`:** Preserve required platform metadata, including macOS `LC_UUID` and the GNU build-ID note used by the Linux shellcode/Malasada path. Do not remove notes blindly when external linking or a converter requires them.
+- [ ] **`sliver`:** Confirm that plain-build module information and `staticproto` import paths are either acceptable or addressed by AV3. Remember that `-s -w` does not remove `pclntab`, runtime type names, or Go build information.
 
-**M3 evidence (2026-11-19, local):** The adapter registry, neutral executor, Go driver, legacy wrappers, and synthetic alternate-core RPC test pass `./go-tests.sh --offline-build-pipeline`. The preferred `docker build --target test --build-arg GO_TESTS_FLAGS=--skip-generate .` passed on Linux/arm64 after compiling server and client and running the normal package and C2 test suite. Targeted `./go-tests.sh --generate-only` runs with unpacked Go, Zig, and Garble assets compiled 46 direct cases available on that image: 16 executables, 6 Windows services, 12 shared libraries, and 12 C archive bundles, spanning session and beacon. The tests check output names, PE/ELF/Mach-O structure, service and `StartW` entrypoints, archive contents, and ZIP checksums. A real `ExecuteBuild` test compiled a native executable and verified its stored SHA-256, `GetBuildArtifact` bytes, and legacy `regenerate` bytes. The existing `TestComprehensiveE2E` driver passed on Linux/arm64 with native mTLS session and beacon implants, including live connection and command execution (1024.94 seconds). The initial archive run exposed false Darwin cross-compiler availability; `GetCompilerTargets` now checks for an installed compiler before advertising cross-OS CGo outputs. The Linux image has no osxcross, so Darwin shared libraries and archives are unavailable there; native Darwin validation still requires a macOS runner. `python3 tools/check-build-pipeline-baseline.py` passed the 32-route static inventory. M3 remains In progress until the roadmap's implementing PR and passing CI evidence are linked.
+**Exit:** The Windows compatibility profile has measured verdicts and working callbacks; standard magic is verified by format-aware parsing; different `-randlayout` seeds produce working, layout-distinct artifacts; and non-garbled metadata is consistent across supported output paths.
 
-### M3.5 — Private source and Mage build handoff
+### AV3 — Minimal and optionally renamed static protobuf APIs
 
-- [x] Stage each core's source byte-for-byte in a unique private app-directory workspace. Sliver explicitly renders only its own staged copy; another installed core can skip rendering and keep literal template delimiters.
-- [x] Prepare server-owned implant cryptographic material before compile and pass a private material-file reference to the core build. Keep secret values out of command arguments, environment values, and generic build records.
-- [x] Let an installed core bind a digest-pinned Magefile and target. Compile the trusted Magefile programmatically for the server host, then run its target per build with cancellation and a private manifest; preserve Mage CLI compatibility.
-- [x] Accept one declared primary output from `bin/result.json`, validate its frozen artifact type and target, compute size and SHA-256, and hand typed bytes to the rest of the pipeline.
-- [x] Bound and validate source ZIP/TAR extraction and produced ZIP/AR inspection; reject traversal, links, duplicate names, malformed members, and excessive expansion.
+**Repositories:** `protoc-wasm` for generator/runtime options and tests; `sliver` for workspace staging, type-aware rewrites, dependency repinning, and integration.
 
-**Exit:** Direct Sliver output builds use Mage with unchanged compiler flags and runtime behavior; an alternate core with its own Magefile builds from a literal copied source tree. Produced archives cannot escape their workspace or bypass artifact validation. Run the direct build matrix and a live native session/beacon exercise before treating runtime parity as proven.
+- [ ] **`protoc-wasm`:** Add an implant-oriented minimal API mode that emits required codec hooks and only used getters, setters, and convenience methods. Keep canonical upstream generation unchanged.
+- [ ] **`protoc-wasm`:** Add an optional deterministic or seeded implementation-name mapping for message, enum, nested, and oneof types. Generate compatibility aliases such as `type RegistryDeleteKeyReq = implementationName` where aliases do not reintroduce runtime strings.
+- [ ] **`protoc-wasm`:** Support field/accessor renaming through a generator-provided map. Avoid global textual replacement and avoid compatibility getter wrappers when the goal is to remove the original getter name.
+- [ ] **`sliver`:** Apply the map after template rendering with a type-aware staged-source pass. Include platform-specific files, cross-package `commonpb`/`dnspb` references, helper files, and all selected transport/feature combinations. Keep required `staticproto.Message` hook names stable unless the runtime changes in lockstep.
+- [ ] **`sliver`:** For plain builds, neutralize both package clauses and import paths for `sliverpb` and, where useful, `staticproto`/`wire`. Add explicit import aliases so staged callers continue to compile. Use sufficiently long, neutral names when adjacency-gap signatures are in scope.
+- [ ] **`protoc-wasm`/`sliver`:** Optionally emit a platform/feature-specific message closure. Prune corresponding `MsgNumber` and helper references when declarations are omitted; do not assume removing `MsgNumber` alone changes garble's reflection table.
+- [ ] **`protoc-wasm`/`sliver`:** Preserve numeric protocol constants and unknown-field behavior. Do not add `StaticName` methods or raw descriptors unless required.
+- [ ] **`sliver`:** Publish generator changes upstream in `protoc-wasm`, then repin `util/protogen`, root dependencies/vendor, `implant/sliver/go-mod`, and implant vendor together. Do not maintain generator changes only in Sliver's vendored copy.
+- [ ] **`sliver`:** Clarify or retire test-only legacy `rewriteProtobufStructTags` and `xorPBRawBytes` paths so maintainers do not assume they affect descriptor-free implants.
 
-**M3.5 evidence (2026-11-19, local):** `./go-tests.sh --offline-build-pipeline` passed the workspace, Mage runner, artifact acceptance, catalog, compiler, adapter, archive safety, RPC, and console tests. The schema validator accepted 14 immutable specs and 8 profiles. A Linux/arm64 Docker build using the current source and the previously bundled toolchain assets unpacked Go and Zig with the hardened extractors, then passed all 46 advertised direct build cases (16 executables, 6 services, 12 shared libraries, 12 C archive bundles) across session and beacon modes. The native `ExecuteBuild` test passed artifact retrieval, SHA-256, legacy regeneration, and a new assertion that the private workspace was removed. The comprehensive E2E driver passed native mTLS session and beacon connection and command checks with a 1-second beacon interval (`119.37s`). Live E2E for other transports and native macOS/Windows remains unverified for M3.5.
+**Exit:** Plain and garbled compatibility builds compile for every target/feature combination; original names selected for removal are absent; unused accessor metadata is reduced; upstream/static wire fixtures pass; and canonical server bindings remain unchanged.
 
-See [the source and Mage handoff](docs/build-pipeline/mage-core-builds.md). M3.5 remains In progress until an implementing PR and passing CI evidence are linked. M4 owns execution and recording of every transform as a separate step.
+### AV4 — Reachability pruning and residual garble/code-pattern reduction
 
-### M4 — Transform pipeline and final artifacts
+**Repositories:** `garble` for reflection reachability and optional name modes; `sliver` for remaining first-party code-shape and integration work.
 
-- [x] Wrap Donut, Beignet, and Malasada as typed transforms with their existing platform, architecture, entry-symbol, and option constraints.
-- [x] Wrap Shikata Ga Nai, XOR, and dynamic XOR as shellcode-to-shellcode transforms with the current architecture matrix. Retain existing encoder RPCs as compatibility wrappers.
-- [x] Move generation-time post-processing, including applicable PE metadata spoofing, into ordered server-owned steps. Represent `profiles stage` compression, encryption, and size framing as typed steps while keeping listener setup separate from artifact creation.
-- [x] Save and checksum the final post-transform bytes on the server before returning them. Keep intermediate artifacts scoped to the build and apply an explicit retention policy.
+- [ ] **`garble`:** Extend reflection archive records with owning package/type information and filter restoration pairs using final linker reachability after dead-code analysis. Preserve types reachable through typelinks and reflection rather than only direct code references.
+- [ ] **`garble`:** Verify that unreachable platform-specific messages no longer contribute restoration-table entries or method names, and measure table/binary size changes against the plain-build baseline.
+- [ ] **`garble`:** If runtime restoration is insufficient, add an opt-in `reflect-names=original|obfuscated` mode or package-scoped equivalent. Rewrite constant method/field lookup names where required, and document changed reflection-visible names.
+- [ ] **`garble`:** Test selective modes with JSON/gob, `MethodByName`, `FieldByName`, package-qualified type strings, generic interfaces, and cross-package reflection. Prefer AV1 table encoding when exact original-name semantics must remain.
+- [ ] **`sliver`:** Monitor residual `garble:literal:v1`, `Proto*`, static-runtime error, and garble runtime markers. Combine them with Sliver-specific names in test rules to avoid low-specificity false positives.
+- [ ] **`sliver`:** For demonstrated transport/handler code-pattern signatures, add seeded source-level variation in independent registration order, map literals versus incremental registration, and switch versus table dispatch. Preserve initialization dependencies and command behavior; do not randomize for its own sake.
+- [ ] **`sliver`:** Re-run the complete static matrix after each profile change. A change that removes one rule but introduces a stable garble/runtime signature is not an unconditional improvement.
 
-**Exit:** Existing Windows, macOS, and Linux shellcode requests resolve to their current core artifact and converter. The downloaded file, stored final file, and recorded SHA-256 are identical after optional encoding or other requested transforms.
+**Exit:** Unreachable message names are pruned without reflection regressions, remaining garble markers are documented, and targeted code-pattern rules either no longer match or have an explicit accepted residual.
 
-**M4 evidence (2026-11-19, local):** The resolved executor records each observed intermediate artifact, runs pinned local converters and encoders, and stores only final bytes. Legacy `Generate`, `GenerateStage`, and generation-time PE metadata use the same ordered executor; neutral `ExecuteBuild` carries bounded per-build material that is excluded from the stored plan. `./go-tests.sh --offline-build-pipeline`, Docker `./go-tests.sh --skip-generate`, the 32-route baseline inventory, schema example validation, and `git diff --check` passed. Separate Linux/arm64 Docker generation gates compiled Linux/amd64 and Windows/amd64 shellcode with XOR, a Windows stage with size framing, zlib, and AES, and a Bufnet PE metadata build. The tests verified returned, stored, regenerated, and recorded final bytes and SHA-256. Planner and adapter tests cover the macOS arm64 Beignet route and the platform/architecture matrix; native macOS shellcode execution remains unverified. M4 remains In progress until an implementing PR and passing CI evidence are linked.
+### AV5 — Cross-platform acceptance and release evidence
 
-### M5 — Remote execution and resource-aware selection
+**Repositories:** `sliver` for acceptance and release gates; `garble` and `protoc-wasm` for their focused regression suites.
 
-- [x] Extend builder registration/status messages to advertise exact spec digests, capability tuples, toolchain availability, effective CPU cores, and available memory. Refresh dynamic capacity without replacing immutable spec definitions.
-- [x] Add authenticated, assigned step requests and typed artifact exchange. The server validates compatibility at dispatch and validates uploaded results before accepting the next step. Keep the old event/file RPCs for legacy configurations until their neutral options are represented.
-- [x] Select a compatible remote builder by rounded available decimal MB, then effective CPU cores, then stable name. Support an optional builder pin in commands and profiles. Exclude disconnected or stale-status builders from automatic selection.
-- [x] Prevent concurrent assignments from treating the same reported free memory as uncommitted capacity. Record the report and selection decision for each step.
-- [x] Expose the reported CPU cores, rounded available MB, report age, spec support, and availability in builder inventory.
+- [ ] Run garble's focused deterministic tests with `go test -short` and its relevant testscript cases. Run all Sliver Go tests through `./go-tests.sh`; use the preferred Docker test target where available and the full generation path for build changes.
+- [ ] Run `protoc-wasm` generator/runtime suites, upstream/static wire comparisons, API compatibility checks, and race/initialization tests appropriate to the changed reflection runtime.
+- [ ] Scan final unpacked PE, ELF, and Mach-O artifacts using AV0 raw-byte, format-aware, Defender-fixture, and YARA checks. Record accepted residuals and avoid claiming that one clean engine or signature version proves universal evasion.
+- [ ] Exercise live session and beacon callbacks plus affected commands on all three desktop OS families. Record transport and architecture coverage separately, and do not count successful compilation as live E2E.
+- [ ] Rebuild retained workspaces with fixed seeds and prove byte reproducibility. Rebuild with different seeds and verify that encoded names/layout change while wire messages and runtime behavior remain compatible.
+- [ ] Validate direct executables first, then relevant service, shared-library, archive, and shellcode outputs. Scan the actual saved/downloaded final bytes and verify their recorded SHA-256.
+- [ ] Document operator-facing profile selection, debugging limitations, garble reverse/seed requirements, reflection-visible name changes, and fallback to non-garbled or AV3 minimal-source builds.
+- [ ] Link implementing PRs and evidence in this roadmap. Mark a phase complete only when all required tasks are checked and no required target remains untested without an explicit gap.
 
-**Exit:** Automated and live two-builder exercises prove memory ordering, CPU and name ties, optional pinning, stale/offline exclusion, and concurrent assignment behavior. A wrong builder, spec, target, artifact type, or checksum cannot complete an assigned step.
+**Exit:** The selected no-packer profiles reduce the targeted static signatures on Darwin, Linux, and Windows with reproducible artifacts, passing wire/runtime tests, and documented residuals. AV6 starts only for remaining demonstrated limitations.
 
-**M5 evidence (2026-11-19, local):** The [M5 implementation guide](docs/build-pipeline/m5-remote-execution.md) describes registration, status, selection, reservations, assigned steps, and compatibility routing. `./go-tests.sh --offline-build-pipeline` passed 19 package groups on macOS and Linux against the final source. Scheduler tests cover decimal MB rounding, memory/CPU/name ties, pins, stale/offline exclusion, target-specific toolchains, concurrent and exclusive unknown-estimate reservations. Builder tests cover Linux cgroup CPU and memory ancestors, process affinity, and failed capacity readings. Builder and RPC tests reject wrong builder identity, spec, target, artifact type, checksum, and toolchain identity; dedicated notification tests cover broker saturation, full queues, disconnect cancellation, and worker reconnection after quarantine. `TestTwoBuilderAssignedStepStreams` tests two authenticated registration streams and the recorded candidate order. `TestTwoBuilderLiveWorkersExecuteAssignedTransforms` starts two actual builder workers in-process; they fetch assigned steps, execute XOR, submit typed outputs, and route the second assignment to the other builder while the first has an exclusive reservation. A private-network Docker exercise rebuilt the final source, ran the server and builder in separate containers, pinned and compiled a `builtin/sliver` Linux/amd64 core, and retrieved a 15,503,587-byte ELF with SHA-256 `71cb76bfb62255378521a71d6f704f716c70b64b9c53e18f3f3a8fdfc10ce0d5`; the client verified its ELF magic, size, and checksum against the successful build record. The Docker test target built server/client and passed the focused suite; the final source passed the same suite in a Linux container with the repository mounted. Tagged server and builder builds, `make pb`, and `git diff --check` passed. Remote validation in CI remains unverified, so M5 stays In progress.
+### AV6 — Optional Go compiler/runtime enhancements
 
-### M6 — YAML profiles and existing consumers
+**Repositories:** `go` for optional compiler/linker/runtime changes; `garble` for integration; `sliver` for final profiles and acceptance. This is the only phase that requires a modified Go toolchain.
 
-- [x] Store canonical BuildProfile YAML on the server; add profile import, export, validation, and readable detail commands. Keep `profiles new` and `profiles new beacon` as flag/form front ends that save the equivalent YAML.
-- [x] Backfill existing `ImplantConfig` profiles non-destructively and idempotently. Keep older client requests working while the new profile APIs are adopted.
-- [x] Make `profiles generate` execute its full ordered pipeline. Revalidate any permitted command-line override and store the resulting per-build plan.
-- [x] Update profile consumers, including stage listeners, `psexec`, backdoor, and DLL hijack, to check the profile's final artifact type rather than legacy format flags.
-- [x] Decide profile deletion semantics before migration: recommended behavior is to preserve completed builds and snapshots, with an explicit artifact purge action.
+- [ ] **`go`:** If earlier garble table encoding is insufficient, prototype opt-in reflection-name payload encoding around `cmd/compile/internal/reflectdata.dnameData` and consistent decoding in `internal/abi.Name.Name`. Preserve flags, lengths, typelink ordering, interface matching, and initialization behavior.
+- [ ] **`go`:** Measure decoding allocations and runtime overhead, especially during early package initialization and interface-heavy workloads. Cache only where semantics and memory use justify it.
+- [ ] **`go`:** If code-pattern signatures remain after `-randlayout`, prototype seeded basic-block/SSA ordering or variable per-function alignment. Prove deterministic fixed-seed output and correct code generation on every required architecture.
+- [ ] **`go`/`garble`:** Keep ordinary Go output unchanged unless the new options are enabled. Ensure garble's patched compiler/linker tools compose with the new reflection, layout, magic, and tiny-mode behavior.
+- [ ] **`sliver`:** Make the modified Go toolchain an explicit opt-in asset/profile, with version identity and fallback to the standard pinned toolchain. Do not impose a Go fork on all operators unless the measured benefit justifies maintenance cost.
+- [ ] **`go`/`sliver`:** Run Go toolchain tests relevant to reflection, linker, SSA, and executable formats, then repeat the complete AV5 matrix. Upstream generally useful options where practical to reduce fork maintenance.
 
-**Exit:** Existing profiles still generate their previous output; YAML import/export round-trips; a profile edit or deletion cannot silently change a completed build's frozen plan. Profile consumers accept or reject pipelines by final output type.
-
-**M6 evidence (2026-11-19, local and Linux/arm64):** The [M6 profile guide](docs/build-pipeline/m6-yaml-profiles.md) documents import, validation, export, generation, per-build inputs, migration diagnostics, stage behavior, consumer types, and deletion. `./go-tests.sh --offline-build-pipeline` passed 23 focused package groups on the final source, including canonical YAML round-trip, 255-byte name boundaries, idempotent backfill, revisions and tombstones, secret-free legacy snapshots, complete migrated transform-sequence checks, profile deletion retaining completed builds, the client save-path regression, and all four consumer compatibility checks. The preferred Docker test target with `GO_TESTS_FLAGS=--skip-generate` compiled the server and client and passed the full Linux/arm64 unit and C2 transport suite; a mounted final-source Linux run passed the 23 focused package groups after the client save-path fix. Final Docker `./go-tests.sh --generate-only --run 'TestM6(AuthoredProfileBuildFreezesSnapshot|MigratedProfileBuildPreservesLegacyConfig)'` built an authored YAML native core and a migrated beacon profile through the new profile RPC (23.475s and 8.776s). Those tests verified final artifact bytes and SHA-256, preserved legacy beacon/C2 configuration, and checked that editing or deleting a profile does not change its completed record. `make pb`, `gofmt`, and `git diff --check` passed. No live implant C2 connection was exercised specifically for M6; the earlier M3 and M3.5 live Sliver exercises remain the runtime baseline. M6 remains In progress until an implementing PR and passing CI evidence are linked.
-
-### M7 — Alternate core and release acceptance
-
-- [x] Add a preinstalled non-Sliver core integration or representative test fixture that speaks `sliver-v1`, declares its real capability subset, and builds locally and through a remote provider. Do not add source-bundle upload or a second runtime protocol in this milestone.
-- [x] Document spec authoring, installed executor registration, profile YAML, builder metrics, automatic selection and pinning, migration, and diagnostics.
-- [ ] Complete the compatibility and E2E matrix below and record exact commands, platforms, results, and remaining coverage gaps. Remove legacy paths only after their replacement and compatibility tests pass.
-
-**Exit:** An alternate core works without changes to generic planner or Sliver adapter code, and the final artifact is usable through the existing Sliver server protocol. All release gates below have recorded evidence.
-
-**M7 local acceptance (2026-11-19/20):** The installed `fixture/minimal-sliver-v1` core declares Linux/amd64, Linux/arm64, and Darwin/arm64 session executables over mTLS. The [M7 acceptance matrix](docs/build-pipeline/m7-acceptance.md) records exact commands and coverage. The two-commit clean branch based on `origin/master` passed 27 focused package groups on macOS/arm64 and Linux/arm64, plus 106 groups in the preferred Linux/arm64 Docker test target. The full Linux generation path passed `server/generate` plus 10 tagged RPC artifact tests, including the alternate-core target matrix, local live mTLS Ping, authenticated in-process worker, and separate-process worker over gRPC with final artifact verification and live Ping. Native macOS/arm64 passed all three M7 live cases, including a separate worker process. Independent code reviews led to catalog registration, client compatibility, archive/output validation, credential logging, transactional artifact-save, and legacy builder-disconnect cleanup fixes. The milestone remains In progress because no implementing PR or terminal CI evidence is linked, and remaining target/transport coverage is explicit in the matrix.
+**Exit:** Optional compiler/runtime changes provide measurable additional static-signature reduction over AV1–AV5, without reflection, initialization, code-generation, reproducibility, or cross-platform regressions. If the improvement is marginal, retain the standard Go toolchain and do not ship the fork.
 
 ## Release gates and evidence
 

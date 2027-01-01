@@ -155,6 +155,7 @@ func (GoDriver) Build(ctx context.Context, request Request) ([]byte, error) {
 			CGO: request.GoConfig.CGO, CC: request.GoConfig.CC, CXX: request.GoConfig.CXX,
 			HTTPPROXY: request.GoConfig.HTTPPROXY, HTTPSPROXY: request.GoConfig.HTTPSPROXY,
 			Obfuscation: request.GoConfig.Obfuscation, GOGARBLE: request.GoConfig.GOGARBLE,
+			GarbleSeed: request.GoConfig.GarbleSeed,
 		},
 		MaterialPath: request.MaterialPath, SourceDir: request.SourceDir,
 		Destination: request.Destination, BuildMode: request.BuildMode,
@@ -177,7 +178,7 @@ func (GoDriver) Build(ctx context.Context, request Request) ([]byte, error) {
 		Stdout: &stdout, Stderr: &stderr,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("run core Mage target: %w", err)
+		return nil, fmt.Errorf("run core Mage target: %w: %s%s", err, stdout.Bytes(), stderr.Bytes())
 	}
 	if err := validateGoBuildResult(resultPath, filepath.Base(request.Destination)); err != nil {
 		return nil, err
@@ -235,7 +236,7 @@ func mageRuntimeEnv(extra []string) []string {
 		"PATHEXT": true, "LOCALAPPDATA": true, "APPDATA": true,
 		"HTTP_PROXY": true, "HTTPS_PROXY": true, "NO_PROXY": true,
 		"http_proxy": true, "https_proxy": true, "no_proxy": true,
-		"SSL_CERT_FILE": true, "SSL_CERT_DIR": true,
+		"SSL_CERT_FILE": true, "SSL_CERT_DIR": true, "SLIVER_GARBLE_SEED": true,
 		"SDKROOT": true, "DEVELOPER_DIR": true, "MACOSX_DEPLOYMENT_TARGET": true,
 	}
 	values := make([]string, 0, len(allowed)+len(extra))

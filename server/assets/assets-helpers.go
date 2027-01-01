@@ -40,7 +40,6 @@ import (
 	"strconv"
 	"strings"
 
-	protobufs "github.com/bishopfox/sliver/protobuf"
 	"github.com/bishopfox/sliver/util"
 	"github.com/ulikunitz/xz"
 	"golang.org/x/text/unicode/norm"
@@ -223,124 +222,6 @@ func setupGo(appDir string) error {
 		return err
 	}
 
-	garbleFileName := "garble"
-	if runtime.GOOS == "windows" {
-		garbleFileName = "garble.exe"
-	}
-	garbleAssetPath := path.Join("fs", runtime.GOOS, runtime.GOARCH, garbleFileName)
-	garbleFile, err := assetsFs.ReadFile(garbleAssetPath)
-	if err != nil {
-		setupLog.Errorf("Static asset not found: %s", garbleFile)
-		return err
-	}
-	garbleLocalPath := filepath.Join(appDir, "go", "bin", garbleFileName)
-	err = os.WriteFile(garbleLocalPath, garbleFile, 0700)
-	if err != nil {
-		setupLog.Errorf("Failed to write garble %s", err)
-		return err
-	}
-
-	return nil
-}
-
-// SetupGoPath - Extracts dependencies to goPathSrc
-func SetupGoPath(goPathSrc string, includeDNS bool) error {
-	if err := os.MkdirAll(goPathSrc, 0700); err != nil {
-		return fmt.Errorf("create implant source directory %s: %w", goPathSrc, err)
-	}
-
-	// Sliver PB
-	sliverpbGoSrc, err := protobufs.FS.ReadFile("sliverpb/sliver.pb.go")
-	if err != nil {
-		setupLog.Info("Static asset not found: sliver.pb.go")
-		return err
-	}
-	sliverpbConstSrc, err := protobufs.FS.ReadFile("sliverpb/constants.go")
-	if err != nil {
-		setupLog.Info("Static asset not found: constants.go")
-		return err
-	}
-	sliverpbCapabilitiesSrc, err := protobufs.FS.ReadFile("sliverpb/capabilities.go")
-	if err != nil {
-		setupLog.Info("Static asset not found: capabilities.go")
-		return err
-	}
-	sliverpbTransportTimingSrc, err := protobufs.FS.ReadFile("sliverpb/transport_timing.go")
-	if err != nil {
-		setupLog.Info("Static asset not found: transport_timing.go")
-		return err
-	}
-	sliverpbGoSrc, err = xorPBRawBytes(sliverpbGoSrc)
-	if err != nil {
-		return fmt.Errorf("obfuscate sliverpb descriptor: %w", err)
-	}
-	sliverpbGoSrc, err = rewriteProtobufStructTags(sliverpbGoSrc)
-	if err != nil {
-		return fmt.Errorf("obfuscate sliverpb tags: %w", err)
-	}
-	sliverpbDir := filepath.Join(goPathSrc, "protobuf", "sliverpb")
-	setupLog.Infof("Creating sliverpb directory: %s", sliverpbDir)
-	if err := os.MkdirAll(sliverpbDir, 0700); err != nil {
-		return fmt.Errorf("create sliverpb directory: %w", err)
-	}
-	if err := os.WriteFile(filepath.Join(sliverpbDir, "sliver.pb.go"), sliverpbGoSrc, 0600); err != nil {
-		return fmt.Errorf("write sliver.pb.go: %w", err)
-	}
-	if err := os.WriteFile(filepath.Join(sliverpbDir, "constants.go"), sliverpbConstSrc, 0600); err != nil {
-		return fmt.Errorf("write sliverpb constants.go: %w", err)
-	}
-	if err := os.WriteFile(filepath.Join(sliverpbDir, "capabilities.go"), sliverpbCapabilitiesSrc, 0600); err != nil {
-		return fmt.Errorf("write sliverpb capabilities.go: %w", err)
-	}
-	if err := os.WriteFile(filepath.Join(sliverpbDir, "transport_timing.go"), sliverpbTransportTimingSrc, 0600); err != nil {
-		return fmt.Errorf("write sliverpb transport_timing.go: %w", err)
-	}
-
-	// Common PB
-	commonpbSrc, err := protobufs.FS.ReadFile("commonpb/common.pb.go")
-	if err != nil {
-		setupLog.Info("Static asset not found: common.pb.go")
-		return err
-	}
-	commonpbSrc, err = xorPBRawBytes(commonpbSrc)
-	if err != nil {
-		return fmt.Errorf("obfuscate commonpb descriptor: %w", err)
-	}
-	commonpbSrc, err = rewriteProtobufStructTags(commonpbSrc)
-	if err != nil {
-		return fmt.Errorf("obfuscate commonpb tags: %w", err)
-	}
-	commonpbDir := filepath.Join(goPathSrc, "protobuf", "commonpb")
-	if err := os.MkdirAll(commonpbDir, 0700); err != nil {
-		return fmt.Errorf("create commonpb directory: %w", err)
-	}
-	if err := os.WriteFile(filepath.Join(commonpbDir, "common.pb.go"), commonpbSrc, 0600); err != nil {
-		return fmt.Errorf("write common.pb.go: %w", err)
-	}
-
-	// DNS PB
-	if includeDNS {
-		dnspbSrc, err := protobufs.FS.ReadFile("dnspb/dns.pb.go")
-		if err != nil {
-			setupLog.Info("Static asset not found: dns.pb.go")
-			return err
-		}
-		dnspbSrc, err = xorPBRawBytes(dnspbSrc)
-		if err != nil {
-			return fmt.Errorf("obfuscate dnspb descriptor: %w", err)
-		}
-		dnspbSrc, err = rewriteProtobufStructTags(dnspbSrc)
-		if err != nil {
-			return fmt.Errorf("obfuscate dnspb tags: %w", err)
-		}
-		dnspbDir := filepath.Join(goPathSrc, "protobuf", "dnspb")
-		if err := os.MkdirAll(dnspbDir, 0700); err != nil {
-			return fmt.Errorf("create dnspb directory: %w", err)
-		}
-		if err := os.WriteFile(filepath.Join(dnspbDir, "dns.pb.go"), dnspbSrc, 0600); err != nil {
-			return fmt.Errorf("write dns.pb.go: %w", err)
-		}
-	}
 	return nil
 }
 

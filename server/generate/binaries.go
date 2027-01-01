@@ -53,6 +53,7 @@ import (
 	"github.com/bishopfox/sliver/server/log"
 	"github.com/bishopfox/sliver/util"
 	utilEncoders "github.com/bishopfox/sliver/util/encoders"
+	"github.com/bishopfox/sliver/util/protogen"
 	"github.com/sliverarmory/beignet"
 	"github.com/sliverarmory/malasada"
 	"golang.org/x/mod/module"
@@ -406,7 +407,7 @@ func linuxShellcode(ctx context.Context, name string, build *clientpb.ImplantBui
 	buildLog.Infof("CXX: %s", goConfig.CXX)
 
 	config.IsSharedLib = true
-	pkgPath, err := renderSliverGoCode(name, build, config, goConfig, pbC2Implant)
+	pkgPath, err := renderSliverGoCode(ctx, name, build, config, goConfig, pbC2Implant)
 	if err != nil {
 		return "", err
 	}
@@ -493,7 +494,7 @@ func darwinShellcode(ctx context.Context, name string, build *clientpb.ImplantBu
 	}
 
 	config.IsSharedLib = true
-	pkgPath, err := renderSliverGoCode(name, build, config, goConfig, pbC2Implant)
+	pkgPath, err := renderSliverGoCode(ctx, name, build, config, goConfig, pbC2Implant)
 	if err != nil {
 		return "", err
 	}
@@ -568,7 +569,7 @@ func windowsShellcode(ctx context.Context, name string, build *clientpb.ImplantB
 		Obfuscation: config.ObfuscateSymbols,
 		GOGARBLE:    allGoPrivate,
 	}
-	pkgPath, err := renderSliverGoCode(name, build, config, goConfig, pbC2Implant)
+	pkgPath, err := renderSliverGoCode(ctx, name, build, config, goConfig, pbC2Implant)
 	if err != nil {
 		return "", err
 	}
@@ -655,7 +656,7 @@ func (SliverCoreAdapter) SharedLibrary(ctx context.Context, name string, build *
 	buildLog.Infof(" CC: %s", goConfig.CC)
 	buildLog.Infof("CXX: %s", goConfig.CXX)
 
-	pkgPath, err := renderSliverGoCode(name, build, config, goConfig, pbC2Implant)
+	pkgPath, err := renderSliverGoCode(ctx, name, build, config, goConfig, pbC2Implant)
 	if err != nil {
 		return "", err
 	}
@@ -820,7 +821,7 @@ func (SliverCoreAdapter) Archive(ctx context.Context, name string, build *client
 	buildLog.Infof("CXX: %s", goConfig.CXX)
 
 	config.IsSharedLib = true
-	pkgPath, err := renderSliverGoCode(name, build, config, goConfig, pbC2Implant)
+	pkgPath, err := renderSliverGoCode(ctx, name, build, config, goConfig, pbC2Implant)
 	if err != nil {
 		return "", err
 	}
@@ -902,7 +903,7 @@ func (SliverCoreAdapter) Executable(ctx context.Context, name string, build *cli
 		GOGARBLE:    allGoPrivate,
 	}
 
-	pkgPath, err := renderSliverGoCode(name, build, config, goConfig, pbC2Implant)
+	pkgPath, err := renderSliverGoCode(ctx, name, build, config, goConfig, pbC2Implant)
 	if err != nil {
 		return "", err
 	}
@@ -966,9 +967,17 @@ func cleanupFailedSliverWorkspace(goConfig *gogo.GoConfig, config *clientpb.Impl
 	}
 }
 
-// renderSliverGoCode stages the core source unchanged before applying Sliver's
-// explicitly selected source renderer to the staged copy.
-func renderSliverGoCode(name string, build *clientpb.ImplantBuild, config *clientpb.ImplantConfig, goConfig *gogo.GoConfig, pbC2Implant *clientpb.HTTPC2ImplantConfig) (string, error) {
+// renderSliverGoCode prepares workspace protobufs and selects their runtime
+// before applying Sliver's source renderer to the private staged copy.
+//
+//nolint:gocyclo // Keep per-build workspace staging and failure cleanup in one lifecycle.
+func renderSliverGoCode(ctx context.Context, name string, build *clientpb.ImplantBuild, config *clientpb.ImplantConfig, goConfig *gogo.GoConfig, pbC2Implant *clientpb.HTTPC2ImplantConfig) (string, error) {
+	if ctx == nil {
+		return "", fmt.Errorf("missing build context")
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
 	target := fmt.Sprintf("%s/%s", config.GOOS, config.GOARCH)
 	if _, ok := gogo.ValidCompilerTargets(*goConfig)[target]; !ok {
 		return "", fmt.Errorf("invalid compiler target: %s", target)
@@ -994,10 +1003,16 @@ func renderSliverGoCode(name string, build *clientpb.ImplantBuild, config *clien
 		}
 	}()
 	goConfig.ProjectDir = project.Root
+	if err := prepareGarbleBuild(goConfig); err != nil {
+		return "", err
+	}
 	srcDir := project.SourceDir
-	// Extract GOPATH dependency files before rendering the implant.
-	if err := assets.SetupGoPath(srcDir, config.IncludeDNS); err != nil {
+	// Generate workspace protobufs and stage their helpers before rendering the implant.
+	if err := assets.SetupGoPathContext(ctx, srcDir, config.IncludeDNS); err != nil {
 		return "", fmt.Errorf("setup implant source in %s: %w", srcDir, err)
+	}
+	if err := recordImplantProtobufGeneration(project, config.IncludeDNS); err != nil {
+		return "", err
 	}
 	err = util.ChmodR(srcDir, 0600, 0700) // Ensures src code files are writable
 	if err != nil {
@@ -1011,12 +1026,14 @@ func renderSliverGoCode(name string, build *clientpb.ImplantBuild, config *clien
 		return "", err
 	}
 
-	// Stage the embedded core byte-for-byte. The renderer below may mutate only
-	// this private per-build copy; other cores use the same copy stage without a
-	// renderer and retain literal template delimiters.
+	// Stage the embedded core and select its static protobuf runtime. Rendering
+	// and source selection mutate only this private per-build copy.
 	err = fs.WalkDir(implant.FS, ".", func(fsPath string, f fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
+		}
+		if err := ctx.Err(); err != nil {
+			return err
 		}
 		if f.IsDir() {
 			return nil
@@ -1028,6 +1045,12 @@ func renderSliverGoCode(name string, build *clientpb.ImplantBuild, config *clien
 		data, err := implant.FS.ReadFile(fsPath)
 		if err != nil {
 			return err
+		}
+		if path.Ext(f.Name()) == ".go" {
+			data, err = protogen.RewriteRuntimeImports(fsPath, data)
+			if err != nil {
+				return err
+			}
 		}
 		if err := os.MkdirAll(filepath.Dir(dest), 0700); err != nil {
 			return err
@@ -1055,6 +1078,9 @@ func renderSliverGoCode(name string, build *clientpb.ImplantBuild, config *clien
 	err = fs.WalkDir(implant.FS, ".", func(fsPath string, f fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
+		}
+		if err := ctx.Err(); err != nil {
+			return err
 		}
 		if f.IsDir() {
 			return nil
@@ -1166,6 +1192,9 @@ func renderSliverGoCode(name string, build *clientpb.ImplantBuild, config *clien
 		if err != nil {
 			return err
 		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 
 		if d.IsDir() {
 			return os.MkdirAll(filepath.Join(sliverPkgDir, path), 0700)
@@ -1213,6 +1242,9 @@ func renderSliverGoCode(name string, build *clientpb.ImplantBuild, config *clien
 		buildLog.Infof("Renamed imports (%d files updated)", importResult.FilesUpdated)
 	}
 
+	if err := recordGarbleBuild(project, goConfig); err != nil {
+		return "", err
+	}
 	staged = true
 	return sliverPkgDir, nil
 }

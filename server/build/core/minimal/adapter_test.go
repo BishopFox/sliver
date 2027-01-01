@@ -550,7 +550,7 @@ func TestMinimalC2SettingsContract(t *testing.T) {
 }
 
 func TestAuthoredMinimalProfilePlans(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "docs", "build-pipeline", "examples", "profile-zerg.yaml"))
+	raw, err := os.ReadFile(filepath.Join("testdata", "profile-zerg.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -578,7 +578,7 @@ func TestAuthoredMinimalProfilePlans(t *testing.T) {
 }
 
 func TestAuthoredMinimalBeaconProfilePlans(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "docs", "build-pipeline", "examples", "profile-zerg-beacon.yaml"))
+	raw, err := os.ReadFile(filepath.Join("testdata", "profile-zerg-beacon.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}

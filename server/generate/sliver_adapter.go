@@ -27,6 +27,7 @@ import (
 	"github.com/bishopfox/sliver/server/db/models"
 	"github.com/bishopfox/sliver/server/gogo"
 	"github.com/bishopfox/sliver/util"
+	"github.com/bishopfox/sliver/util/protogen"
 )
 
 const sliverExecutorID = "builtin-sliver-go-v1"
@@ -239,14 +240,15 @@ func sliverToolchainIdentity() string {
 	if digest, err := magebuild.BuiltinSliverDigest(); err == nil {
 		mageIdentity += " " + digest
 	}
+	toolchainIdentity := mageIdentity + "; " + protogen.Identity()
 	versionFile := filepath.Join(gogo.GetGoRootDir(assets.GetRootAppDir()), "VERSION")
 	if data, err := os.ReadFile(versionFile); err == nil {
 		fields := strings.Fields(string(data))
 		if len(fields) != 0 {
-			return mageIdentity + "; bundled " + fields[0]
+			return toolchainIdentity + "; bundled " + fields[0]
 		}
 	}
-	return mageIdentity + "; server runtime " + runtime.Version()
+	return toolchainIdentity + "; server runtime " + runtime.Version()
 }
 
 // Prepare creates Sliver's per-build keys and certificates. It is exported for

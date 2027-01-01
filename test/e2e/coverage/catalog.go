@@ -51,6 +51,7 @@ func ComprehensiveCatalog() []CommandExpectation {
 
 	catalog := []CommandExpectation{
 		portable("Ping", "exact nonce round trip"),
+		portable("Reconfigure", "reconnect interval update followed by ping"),
 		portable("Pwd", "initial working directory"),
 		portable("Mkdir", "recursive nested directory"),
 		portable("Ls", "directory and wildcard metadata"),

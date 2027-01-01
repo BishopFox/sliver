@@ -135,6 +135,9 @@ under certain conditions; type 'licenses' for details.`)
 		saveAssetVersion(appDir)
 		unpackDefaultTrafficEncoders(force)
 	}
+	if err := setupGarble(appDir); err != nil {
+		setupLog.Errorf("Failed to setup Garble: %s", err)
+	}
 	setupLog.Infof("Initialized english encoder with %d words", len(English()))
 }
 

@@ -348,47 +348,14 @@ func TestRewriteProtobufStructTagsRejectsMissingTags(t *testing.T) {
 	}
 }
 
-func TestSetupGoPathRewritesAllImplantProtobufFieldTags(t *testing.T) {
-	destination := t.TempDir()
-	if err := SetupGoPath(destination, true); err != nil {
-		t.Fatalf("prepare implant protobuf source: %v", err)
-	}
-	for _, tc := range []struct {
-		path       string
-		fieldCount int
-	}{
-		{"sliverpb/sliver.pb.go", 655},
-		{"commonpb/common.pb.go", 19},
-		{"dnspb/dns.pb.go", 6},
-	} {
-		t.Run(tc.path, func(t *testing.T) {
-			original, err := protobufs.FS.ReadFile(tc.path)
-			if err != nil {
-				t.Fatal(err)
-			}
-			generated, err := os.ReadFile(filepath.Join(destination, "protobuf", filepath.FromSlash(tc.path)))
-			if err != nil {
-				t.Fatal(err)
-			}
-			before := protobufFieldTags(t, original)
-			after := protobufFieldTags(t, generated)
-			if len(before) != tc.fieldCount || len(after) != len(before) {
-				t.Fatalf("protobuf field tags = %d original, %d generated; want %d each", len(before), len(after), tc.fieldCount)
-			}
-			for i := range before {
-				assertRewrittenProtobufFieldTag(t, i, before[i], after[i])
-			}
-		})
-	}
-}
-
-func TestSetupGoPathReportsTransformedFileWriteErrors(t *testing.T) {
+func TestSetupGoPathReportsGeneratedFileWriteErrors(t *testing.T) {
 	for _, tc := range []struct {
 		name       string
 		path       string
 		includeDNS bool
 	}{
 		{"sliver", "protobuf/sliverpb/sliver.pb.go", false},
+		{"helper", "protobuf/sliverpb/constants.go", false},
 		{"common", "protobuf/commonpb/common.pb.go", false},
 		{"dns", "protobuf/dnspb/dns.pb.go", true},
 	} {

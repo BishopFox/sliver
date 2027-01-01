@@ -157,11 +157,11 @@ func TestAggregateEmptyDirectoryCreatesComprehensiveNotRunReport(t *testing.T) {
 	if err != nil {
 		t.Fatalf("AggregateDirectory() error = %v", err)
 	}
-	if report.Summary.Recorded != 0 || report.Summary.NotRun != 1320 || report.Summary.Skip != 696 || report.Summary.TotalCells != 2016 {
+	if report.Summary.Recorded != 0 || report.Summary.NotRun != 1356 || report.Summary.Skip != 696 || report.Summary.TotalCells != 2052 {
 		t.Fatalf("unexpected empty-input summary: %+v", report.Summary)
 	}
-	if got := len(report.NotRunIdentities()); got != 1320 {
-		t.Fatalf("NotRunIdentities() count = %d, want 1320", got)
+	if got := len(report.NotRunIdentities()); got != 1356 {
+		t.Fatalf("NotRunIdentities() count = %d, want 1356", got)
 	}
 	if _, err := AggregateDirectory(t.TempDir(), Dimensions{}); err == nil || !strings.Contains(err.Error(), "no per-target coverage JSON reports") {
 		t.Fatalf("AggregateDirectory() with inferred empty dimensions error = %v, want no-reports error", err)
@@ -318,8 +318,8 @@ func TestComprehensiveDimensions(t *testing.T) {
 	if got := strings.Join(dimensions.ImplantModes, ","); got != "session,beacon" {
 		t.Fatalf("implant modes = %q", got)
 	}
-	if len(dimensions.Commands) != 56 {
-		t.Fatalf("commands = %d, want 56", len(dimensions.Commands))
+	if len(dimensions.Commands) != 57 {
+		t.Fatalf("commands = %d, want 57", len(dimensions.Commands))
 	}
 	for _, expectation := range dimensions.Commands {
 		if len(expectation.SupportedTargets) == 0 {
