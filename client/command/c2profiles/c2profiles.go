@@ -251,7 +251,7 @@ func C2ConfigToJSON(profileName string, profile *clientpb.HTTPC2Config) (*assets
 		MaxFileGen:         int(profile.ImplantConfig.MaxFileGen),
 		MinFileGen:         int(profile.ImplantConfig.MinFileGen),
 		MaxPathGen:         int(profile.ImplantConfig.MaxPathGen),
-		MinPathGen:         int(profile.ImplantConfig.MinFileGen),
+		MinPathGen:         int(profile.ImplantConfig.MinPathGen),
 		MaxPathLength:      int(profile.ImplantConfig.MaxPathLength),
 		MinPathLength:      int(profile.ImplantConfig.MinPathLength),
 		Extensions:         profile.ImplantConfig.Extensions,
