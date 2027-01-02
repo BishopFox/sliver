@@ -23,6 +23,18 @@ type envelopeIdentity struct {
 	set   bool
 }
 
+func (identity *envelopeIdentity) check(keyID [32]byte) error {
+	if identity == nil {
+		return nil
+	}
+	identity.mu.Lock()
+	defer identity.mu.Unlock()
+	if identity.set && identity.keyID != keyID {
+		return errors.New("envelope signing identity changed within connection")
+	}
+	return nil
+}
+
 func (identity *envelopeIdentity) accept(keyID [32]byte) error {
 	if identity == nil {
 		return nil
@@ -101,14 +113,17 @@ func readSignedEnvelopeForIdentity(r io.Reader, identity *envelopeIdentity) (*sl
 	if header.PayloadLength == 0 {
 		return nil, errors.New("zero envelope length")
 	}
+	if err := identity.check(header.KeyID); err != nil {
+		return nil, err
+	}
+	key, err := lookupImplantSigKey(header.KeyID)
+	if err != nil {
+		return nil, err
+	}
 	if _, err := io.ReadFull(r, prefix[signatures.HeaderSize:]); err != nil {
 		return nil, err
 	}
 	payload, err := readSocketEnvelopeData(r, int(header.PayloadLength), socketEnvelopeDiskSpoolThreshold)
-	if err != nil {
-		return nil, err
-	}
-	key, err := lookupImplantSigKey(header.KeyID)
 	if err != nil {
 		return nil, err
 	}
