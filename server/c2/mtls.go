@@ -23,11 +23,13 @@ import (
 	"bytes"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
 	"net"
 	"sync"
+	"time"
 
 	consts "github.com/bishopfox/sliver/client/constants"
 	"github.com/bishopfox/sliver/protobuf/sliverpb"
@@ -48,7 +50,13 @@ const (
 	mtlsYamuxPreface = "MUX/1"
 
 	mtlsYamuxMaxConcurrentStreams = 128
-	mtlsYamuxMaxConcurrentSends   = 64
+	mtlsYamuxMaxConcurrentSends  = 64
+
+	// mtlsHandshakeTimeout bounds how long the server waits for an
+	// incoming mTLS connection to complete the TLS handshake and send
+	// the yamux preface.  Without a timeout a slow or stuck peer can
+	// hold a goroutine (and the accepted socket) indefinitely.
+	mtlsHandshakeTimeout = 30 * time.Second
 )
 
 var (
@@ -106,11 +114,42 @@ func handleSliverConnection(conn net.Conn) {
 		implantConn.Close()
 	}()
 
+	// Perform the TLS handshake explicitly so that handshake errors
+	// (expired certs, CA mismatch, protocol version) are reported
+	// separately from application-level protocol issues.
+	if tlsConn, ok := conn.(*tls.Conn); ok {
+		conn.SetDeadline(time.Now().Add(mtlsHandshakeTimeout))
+		if err := tlsConn.Handshake(); err != nil {
+			mtlsLog.Warnf("TLS handshake failed for %s: %v", conn.RemoteAddr(), err)
+			return
+		}
+		conn.SetDeadline(time.Time{}) // clear
+	}
+
+	// Read the yamux preface with a timeout.  We close the connection
+	// from a goroutine if the preface is not received in time, because
+	// SetReadDeadline on *tls.Conn may not interrupt a pending Read
+	// that is blocked inside the TLS record layer.
+	prefaceDone := make(chan struct{})
+	defer close(prefaceDone)
+	go func() {
+		select {
+		case <-prefaceDone:
+		case <-time.After(mtlsHandshakeTimeout):
+			mtlsLog.Warnf("Timed out waiting for yamux preface from %s", conn.RemoteAddr())
+			conn.Close()
+		}
+	}()
+
 	br := bufio.NewReader(conn)
 	bufferedConn := &mtlsBufferedConn{Conn: conn, r: br}
 
 	preface, err := br.Peek(len(mtlsYamuxPrefaceBytes))
-	if err == nil && bytes.Equal(preface, mtlsYamuxPrefaceBytes) {
+	if err != nil {
+		mtlsLog.Warnf("Failed to read yamux preface from %s: %v", conn.RemoteAddr(), err)
+		return
+	}
+	if bytes.Equal(preface, mtlsYamuxPrefaceBytes) {
 		if _, err := br.Discard(len(mtlsYamuxPrefaceBytes)); err != nil {
 			mtlsLog.Errorf("Failed to discard yamux preface: %v", err)
 			return
@@ -118,7 +157,8 @@ func handleSliverConnection(conn net.Conn) {
 		handleSliverConnectionYamux(bufferedConn, implantConn)
 		return
 	}
-	mtlsLog.Warnf("Rejecting legacy mtls connection (missing yamux preface) from %s", conn.RemoteAddr())
+	mtlsLog.Warnf("Rejecting connection from %s: expected yamux preface %q, got 0x%s",
+		conn.RemoteAddr(), mtlsYamuxPreface, hex.EncodeToString(preface))
 }
 
 type mtlsBufferedConn struct {
